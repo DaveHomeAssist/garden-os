@@ -2,7 +2,11 @@ import { Actions } from '../game/store.js';
 import { getPhaseLabel } from '../game/phase-machine.js';
 import { createSeasonState } from '../game/state.js';
 import { deleteCampaign, exportBestAvailableSave, importSaveSlot } from '../game/save.js';
-import { saveBackupFilename, saveTargetDescription } from '../game/save-target.js';
+import {
+  FREEPLAY_SAVE_TARGET,
+  saveBackupFilename,
+  saveTargetDescription,
+} from '../game/save-target.js';
 import { showSeasonJournalSheet, showBugReportsSheet } from './pause-panels.js';
 import { showStoryLogSheet } from './story-log.js';
 import { setButtonInteractive, setElementInteractive } from './focus-state.js';
@@ -35,6 +39,12 @@ export function createPauseController({
   const bugCancel = document.getElementById('bug-cancel');
   const hudScore = document.getElementById('hud-score');
   const targetDescription = saveTargetDescription(slot);
+  const isFreePlay = slot === FREEPLAY_SAVE_TARGET;
+  const restartButton = document.getElementById('pause-restart');
+  if (isFreePlay) {
+    const restartTitle = restartButton?.querySelector('.pause-action__title');
+    if (restartTitle) restartTitle.textContent = 'Restart Season';
+  }
 
   let pauseMenuOpen = false;
 
@@ -218,8 +228,11 @@ export function createPauseController({
     importInput.click();
   });
 
-  document.getElementById('pause-restart')?.addEventListener('click', () => {
-    if (!confirm('Restart this chapter? Your current grid progress will be lost.')) return;
+  restartButton?.addEventListener('click', () => {
+    const restartPrompt = isFreePlay
+      ? 'Restart this Free Play season? Your current grid progress will be lost.'
+      : 'Restart this chapter? Your current grid progress will be lost.';
+    if (!confirm(restartPrompt)) return;
     const state = getState();
     dispatch({
       type: Actions.RESET_SEASON,
@@ -236,7 +249,7 @@ export function createPauseController({
     });
     closePauseMenu();
     updateHUD();
-    showToast('Chapter restarted.', 1800);
+    showToast(isFreePlay ? 'Free Play season restarted.' : 'Chapter restarted.', 1800);
   });
 
   document.getElementById('pause-main-menu')?.addEventListener('click', () => {

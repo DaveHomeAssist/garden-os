@@ -34,7 +34,7 @@ function mountPauseDom() {
       <button id="pause-bugs" type="button">Bugs</button>
       <button id="pause-export" type="button">Export</button>
       <button id="pause-import" type="button">Import</button>
-      <button id="pause-restart" type="button">Restart</button>
+      <button id="pause-restart" type="button"><span class="pause-action__title">Restart Chapter</span></button>
       <button id="pause-main-menu" type="button">Main Menu</button>
       <button id="pause-profile" type="button">Profile</button>
       <button id="pause-new" type="button">Delete</button>
@@ -160,6 +160,20 @@ describe('Free Play pause persistence controls', () => {
       }),
     }));
     expect(dispatch.mock.calls[0][0].payload.season.grid).toHaveLength(64);
+    controller.dispose();
+  });
+
+  it('uses season language when restarting Free Play', () => {
+    const { controller, showToast } = createHarness();
+
+    expect(document.querySelector('#pause-restart .pause-action__title').textContent)
+      .toBe('Restart Season');
+    document.getElementById('pause-restart').click();
+
+    expect(confirm).toHaveBeenCalledWith(
+      'Restart this Free Play season? Your current grid progress will be lost.',
+    );
+    expect(showToast).toHaveBeenCalledWith('Free Play season restarted.', 1800);
     controller.dispose();
   });
 });
