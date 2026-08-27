@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createGameState } from '../game/state.js';
+import { createGameState, createSandboxState } from '../game/state.js';
 import { Actions, Store } from '../game/store.js';
+import { FREEPLAY_SAVE_TARGET } from '../game/save-target.js';
 import {
   IndexedDbAuthorityJournal,
   AUTHORITY_URL_KEY,
@@ -164,6 +165,35 @@ afterEach(() => {
 });
 
 describe('authority IndexedDB cache', () => {
+  it('persists Free Play under an independent authority session pointer', async () => {
+    const indexedDB = createFakeIndexedDB();
+    const storage = createLocalStorage();
+    const store = new Store(createSandboxState());
+    const persistence = createStoryAuthorityPersistence(store, {
+      indexedDB,
+      slot: FREEPLAY_SAVE_TARGET,
+      storage,
+    });
+
+    expect(persistence.available).toBe(true);
+    expect(storage.getItem('gos-story-authority-session-freeplay')).toBe(persistence.sessionId);
+    expect(storage.getItem('gos-story-authority-session-0')).toBeNull();
+
+    await persistence.flush();
+    persistence.cleanup();
+  });
+
+  it('rejects unknown authority save targets', () => {
+    const persistence = createStoryAuthorityPersistence(new Store(createGameState()), {
+      indexedDB: createFakeIndexedDB(),
+      slot: 'another-world',
+      storage: createLocalStorage(),
+    });
+
+    expect(persistence.available).toBe(false);
+    expect(persistence.sessionId).toBeNull();
+  });
+
   it('resolves authority URL from operator settings, runtime globals, and meta tags', () => {
     const storage = createLocalStorage();
     const document = {

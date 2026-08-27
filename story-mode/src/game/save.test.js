@@ -248,6 +248,32 @@ describe('save', () => {
     expect(restored.season.season).toBe('winter');
   });
 
+  it('restores Free Play from its independent authority snapshot', async () => {
+    const indexedDB = createFakeIndexedDB();
+    const state = createSandboxState();
+    state.campaign.worldState.currentZone = 'forest_edge';
+    const sessionId = 'session-freeplay';
+    localStorage.setItem(sessionPointerKey(FREEPLAY_SAVE_TARGET), sessionId);
+
+    await writeAuthoritySnapshot({
+      indexedDB,
+      sessionId,
+      slot: FREEPLAY_SAVE_TARGET,
+      state,
+    });
+
+    const restored = await loadBestAvailableSave(FREEPLAY_SAVE_TARGET, {
+      indexedDB,
+      storage: localStorage,
+    });
+
+    expect(restored.source).toBe('authority');
+    expect(restored.campaign).toMatchObject({
+      sandbox: true,
+      worldState: { currentZone: 'forest_edge' },
+    });
+  });
+
   it('lists an authority snapshot save when local campaign storage is empty', async () => {
     const indexedDB = createFakeIndexedDB();
     const state = createGameState();

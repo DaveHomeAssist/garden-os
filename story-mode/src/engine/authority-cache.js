@@ -1,4 +1,5 @@
 import { createActionEnvelope } from './authoritative-engine.js';
+import { isPersistentSaveTarget } from '../game/save-target.js';
 
 const DB_NAME = 'gos-story-authority-v1';
 const DB_VERSION = 1;
@@ -61,8 +62,9 @@ function normalizeAuthorityUrl(url) {
   return typeof url === 'string' && url.trim() ? url.trim().replace(/\/$/, '') : null;
 }
 
-function sessionPointerKey(slot) {
-  return `${SESSION_POINTER_PREFIX}-${slot}`;
+function sessionPointerKey(saveTarget) {
+  if (!isPersistentSaveTarget(saveTarget)) return null;
+  return `${SESSION_POINTER_PREFIX}-${saveTarget}`;
 }
 
 function randomSessionId() {
@@ -72,13 +74,14 @@ function randomSessionId() {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function ensureSessionPointer(slot, storage = globalThis.localStorage) {
+function ensureSessionPointer(saveTarget, storage = globalThis.localStorage) {
   const safeStorage = getStorage(storage);
-  const key = sessionPointerKey(slot);
+  const key = sessionPointerKey(saveTarget);
+  if (!key) return null;
   const existing = safeStorage?.getItem(key);
   if (existing) return existing;
   const sessionId = randomSessionId();
-  safeStorage?.setItem(key, sessionId);
+  safeStorage?.setItem?.(key, sessionId);
   return sessionId;
 }
 
@@ -934,7 +937,7 @@ function createStoryAuthorityPersistence(store, {
   verifyAck,
 } = {}) {
   const journal = new IndexedDbAuthorityJournal({ indexedDB });
-  if (!store?.subscribe || slot < 0 || !journal.available) {
+  if (!store?.subscribe || !isPersistentSaveTarget(slot) || !journal.available) {
     return {
       available: false,
       cleanup() {},
