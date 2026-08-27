@@ -1,7 +1,7 @@
 import { Actions } from '../game/store.js';
 import { getPhaseLabel } from '../game/phase-machine.js';
 import { createSeasonState } from '../game/state.js';
-import { deleteCampaign, exportSaveSlot, importSaveSlot } from '../game/save.js';
+import { deleteCampaign, exportBestAvailableSave, importSaveSlot } from '../game/save.js';
 import { saveBackupFilename, saveTargetDescription } from '../game/save-target.js';
 import { showSeasonJournalSheet, showBugReportsSheet } from './pause-panels.js';
 import { showStoryLogSheet } from './story-log.js';
@@ -159,9 +159,9 @@ export function createPauseController({
     }
   });
 
-  document.getElementById('pause-export')?.addEventListener('click', () => {
-    persistState();
-    const backup = exportSaveSlot(slot);
+  document.getElementById('pause-export')?.addEventListener('click', async () => {
+    await persistState();
+    const backup = await exportBestAvailableSave(slot);
     if (!backup) {
       showToast(`Nothing saved in this ${targetDescription} to export yet.`, 2200);
       return;

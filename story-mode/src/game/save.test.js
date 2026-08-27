@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAMPAIGN_SCHEMA_VERSION, createGameState, createSandboxState } from './state.js';
 import {
   deleteCampaign,
+  exportBestAvailableSave,
   exportSaveSlot,
   hasSaveTarget,
   importSaveSlot,
@@ -271,6 +272,38 @@ describe('save', () => {
     expect(restored.campaign).toMatchObject({
       sandbox: true,
       worldState: { currentZone: 'forest_edge' },
+    });
+  });
+
+  it('exports the current Free Play authority snapshot when local save keys are empty', async () => {
+    const indexedDB = createFakeIndexedDB();
+    const state = createSandboxState();
+    state.campaign.worldState.currentZone = 'market_square';
+    state.season.activeTool = 'water';
+    const sessionId = 'session-freeplay-export';
+    localStorage.setItem(sessionPointerKey(FREEPLAY_SAVE_TARGET), sessionId);
+
+    await writeAuthoritySnapshot({
+      indexedDB,
+      sessionId,
+      slot: FREEPLAY_SAVE_TARGET,
+      state,
+    });
+
+    const backup = await exportBestAvailableSave(FREEPLAY_SAVE_TARGET, {
+      indexedDB,
+      storage: localStorage,
+    });
+
+    expect(localStorage.getItem('gos-freeplay-campaign')).toBeNull();
+    expect(backup).toMatchObject({
+      format: 'garden-os-story-save',
+      slot: FREEPLAY_SAVE_TARGET,
+      campaign: {
+        sandbox: true,
+        worldState: { currentZone: 'market_square' },
+      },
+      season: { activeTool: 'water' },
     });
   });
 

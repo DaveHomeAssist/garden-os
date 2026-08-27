@@ -235,9 +235,20 @@ export function loadCampaign(slot) {
 const SAVE_BACKUP_FORMAT = 'garden-os-story-save';
 const SAVE_BACKUP_VERSION = 1;
 
-export function exportSaveSlot(slot) {
-  if (!isPersistentSaveTarget(slot)) return null;
-  const campaign = loadCampaign(slot);
+function seasonForStorage(season) {
+  if (!season || typeof season !== 'object') return null;
+  return {
+    ...season,
+    campaign: undefined,
+    grid: {
+      cells: Array.isArray(season.grid) ? season.grid : (season.grid?.cells ?? []),
+      cols: season.gridCols ?? season.grid?.cols ?? 8,
+      rows: season.gridRows ?? season.grid?.rows ?? 4,
+    },
+  };
+}
+
+function buildSaveBackup(slot, campaign, season) {
   if (!campaign) return null;
   return {
     format: SAVE_BACKUP_FORMAT,
@@ -245,8 +256,20 @@ export function exportSaveSlot(slot) {
     exportedAt: new Date().toISOString(),
     slot,
     campaign,
-    season: loadSeasonState(slot),
+    season: seasonForStorage(season),
   };
+}
+
+export function exportSaveSlot(slot) {
+  if (!isPersistentSaveTarget(slot)) return null;
+  const campaign = loadCampaign(slot);
+  return buildSaveBackup(slot, campaign, loadSeasonState(slot));
+}
+
+export async function exportBestAvailableSave(slot, options = {}) {
+  if (!isPersistentSaveTarget(slot)) return null;
+  const restored = await loadBestAvailableSave(slot, options);
+  return buildSaveBackup(slot, restored.campaign, restored.season);
 }
 
 export function importSaveSlot(payload, slot) {
@@ -293,15 +316,7 @@ export function saveSeasonState(season, slot) {
   if (!season || !isPersistentSaveTarget(slot)) return null;
   try {
     // Save a copy without the circular campaign reference
-    const toSave = {
-      ...season,
-      campaign: undefined,
-      grid: {
-        cells: Array.isArray(season.grid) ? season.grid : (season.grid?.cells ?? []),
-        cols: season.gridCols ?? season.grid?.cols ?? 8,
-        rows: season.gridRows ?? season.grid?.rows ?? 4,
-      },
-    };
+    const toSave = seasonForStorage(season);
     localStorage.setItem(seasonStorageKey(slot), JSON.stringify(toSave));
     corruptSeasonSlots.delete(slot);
     return toSave;

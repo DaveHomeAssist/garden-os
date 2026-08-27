@@ -53,13 +53,17 @@ function mountPauseDom() {
   `;
 }
 
-function createHarness() {
+function createHarness({ persistState: persistStateOverride } = {}) {
   const state = createSandboxState();
   const dispatch = vi.fn();
-  const persistState = vi.fn(() => {
-    saveCampaign(state.campaign, FREEPLAY_SAVE_TARGET);
-    saveSeasonState(state.season, FREEPLAY_SAVE_TARGET);
-  });
+  const persistState = vi.fn(() => (
+    persistStateOverride
+      ? persistStateOverride(state)
+      : (() => {
+        saveCampaign(state.campaign, FREEPLAY_SAVE_TARGET);
+        saveSeasonState(state.season, FREEPLAY_SAVE_TARGET);
+      })()
+  ));
   const cleanupGame = vi.fn();
   const remount = vi.fn();
   const stopLoop = vi.fn();
@@ -107,7 +111,7 @@ describe('Free Play pause persistence controls', () => {
     controller.dispose();
   });
 
-  it('downloads Free Play backups with a world-specific filename', () => {
+  it('waits for persistence before downloading the current Free Play backup', async () => {
     let downloadedFilename = null;
     vi.stubGlobal('URL', {
       createObjectURL: vi.fn(() => 'blob:freeplay-backup'),
@@ -116,11 +120,19 @@ describe('Free Play pause persistence controls', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function recordDownload() {
       downloadedFilename = this.download;
     });
-    const { controller } = createHarness();
+    const { controller } = createHarness({
+      async persistState(state) {
+        await Promise.resolve();
+        saveCampaign(state.campaign, FREEPLAY_SAVE_TARGET);
+        saveSeasonState(state.season, FREEPLAY_SAVE_TARGET);
+      },
+    });
 
     document.getElementById('pause-export').click();
 
-    expect(downloadedFilename).toMatch(/^garden-os-freeplay-\d{4}-\d{2}-\d{2}\.json$/);
+    await vi.waitFor(() => {
+      expect(downloadedFilename).toMatch(/^garden-os-freeplay-\d{4}-\d{2}-\d{2}\.json$/);
+    });
     controller.dispose();
   });
 
