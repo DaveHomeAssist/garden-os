@@ -10,6 +10,9 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ## [Unreleased]
 ### Added
+- Added resumable Free Play with an independent local and authority-backed save,
+  so returning players continue the same sandbox world without consuming a
+  Story Mode slot or depending on chapter completion.
 - Added Export Save Backup and Import Save Backup to the Story Mode pause menu
   so a save slot can be downloaded as JSON and restored later, closing the
   data-loss path where Danger Zone deletes destroyed the only copy of a save.

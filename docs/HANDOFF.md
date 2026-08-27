@@ -1,9 +1,9 @@
 ---
 Status: Active
-Document Version: 1.3
+Document Version: 1.4
 Compatible With: Garden OS v4.3, Story Mode v0.1, Schema v1, Season Engine v4
 Owner: Dave Robertson
-Last Updated: 2026-08-09
+Last Updated: 2026-08-27
 Artifact Class: Ref
 ---
 
@@ -118,6 +118,10 @@ Story Mode currently includes:
 - intervention targeting flow
 - winter review flow
 - keepsakes, recipe matches, and carry-forward campaign state
+- standalone resumable Free Play using the named `freeplay` save target
+  (`gos-freeplay-campaign` / `gos-freeplay-season`) and its own authority-session
+  pointer; Free Play does not consume a Story slot and is not unlocked by or
+  converted from Chapter 12
 - mobile-responsive HUD/panel work
 - front-of-bed camera/scenery reorientation
 
