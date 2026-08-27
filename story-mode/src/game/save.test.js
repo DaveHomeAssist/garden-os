@@ -307,6 +307,40 @@ describe('save', () => {
     });
   });
 
+  it('ignores authority snapshots whose campaign mode does not match the target', async () => {
+    const indexedDB = createFakeIndexedDB();
+    const storyState = createGameState();
+    const freePlayState = createSandboxState();
+
+    await writeAuthoritySnapshot({
+      indexedDB,
+      sessionId: 'session-story-mismatch',
+      slot: 0,
+      state: storyState,
+    });
+    localStorage.setItem(
+      sessionPointerKey(FREEPLAY_SAVE_TARGET),
+      'session-story-mismatch',
+    );
+
+    await writeAuthoritySnapshot({
+      indexedDB,
+      sessionId: 'session-freeplay-mismatch',
+      slot: FREEPLAY_SAVE_TARGET,
+      state: freePlayState,
+    });
+    localStorage.setItem(sessionPointerKey(1), 'session-freeplay-mismatch');
+
+    await expect(loadAuthoritySnapshotSave(FREEPLAY_SAVE_TARGET, {
+      indexedDB,
+      storage: localStorage,
+    })).resolves.toBeNull();
+    await expect(loadAuthoritySnapshotSave(1, {
+      indexedDB,
+      storage: localStorage,
+    })).resolves.toBeNull();
+  });
+
   it('lists an authority snapshot save when local campaign storage is empty', async () => {
     const indexedDB = createFakeIndexedDB();
     const state = createGameState();
@@ -521,5 +555,48 @@ describe('save', () => {
     expect(importSaveSlot(backup, FREEPLAY_SAVE_TARGET)).toMatchObject({ ok: true });
     expect(loadCampaign(FREEPLAY_SAVE_TARGET).sandbox).toBe(true);
     expect(loadCampaign(0)).not.toBeNull();
+  });
+
+  it('rejects a Story Mode backup without replacing the Free Play world', () => {
+    const story = createGameState();
+    story.campaign.currentChapter = 4;
+    saveCampaign(story.campaign, 0);
+    const storyBackup = exportSaveSlot(0);
+
+    const freePlay = createSandboxState();
+    freePlay.campaign.worldState.currentZone = 'market_square';
+    saveCampaign(freePlay.campaign, FREEPLAY_SAVE_TARGET);
+
+    const result = importSaveSlot(storyBackup, FREEPLAY_SAVE_TARGET);
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('Story Mode'),
+    });
+    expect(loadCampaign(FREEPLAY_SAVE_TARGET)).toMatchObject({
+      sandbox: true,
+      worldState: { currentZone: 'market_square' },
+    });
+  });
+
+  it('rejects a Free Play backup without replacing a Story Mode slot', () => {
+    const freePlay = createSandboxState();
+    saveCampaign(freePlay.campaign, FREEPLAY_SAVE_TARGET);
+    const freePlayBackup = exportSaveSlot(FREEPLAY_SAVE_TARGET);
+
+    const story = createGameState();
+    story.campaign.currentChapter = 4;
+    saveCampaign(story.campaign, 1);
+
+    const result = importSaveSlot(freePlayBackup, 1);
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('Free Play'),
+    });
+    expect(loadCampaign(1)).toMatchObject({
+      currentChapter: 4,
+      sandbox: false,
+    });
   });
 });

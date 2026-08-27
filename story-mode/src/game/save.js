@@ -16,6 +16,7 @@ import {
 } from '../engine/authority-cache.js';
 import { normalizePlayerProfile } from '../data/player-profile.js';
 import {
+  FREEPLAY_SAVE_TARGET,
   STORY_SAVE_SLOT_COUNT,
   campaignStorageKey,
   isPersistentSaveTarget,
@@ -248,6 +249,13 @@ function seasonForStorage(season) {
   };
 }
 
+function isCampaignCompatibleWithTarget(campaign, target) {
+  if (!campaign || !isPersistentSaveTarget(target)) return false;
+  return target === FREEPLAY_SAVE_TARGET
+    ? campaign.sandbox === true
+    : campaign.sandbox !== true;
+}
+
 function buildSaveBackup(slot, campaign, season) {
   if (!campaign) return null;
   return {
@@ -282,6 +290,12 @@ export function importSaveSlot(payload, slot) {
   const campaign = normalizeCampaignSave(payload.campaign);
   if (!campaign) {
     return { ok: false, error: 'This backup has no campaign data.' };
+  }
+  if (slot === FREEPLAY_SAVE_TARGET && !isCampaignCompatibleWithTarget(campaign, slot)) {
+    return { ok: false, error: 'A Story Mode backup cannot replace a Free Play world.' };
+  }
+  if (isStorySaveSlot(slot) && !isCampaignCompatibleWithTarget(campaign, slot)) {
+    return { ok: false, error: 'A Free Play backup cannot replace a Story Mode save slot.' };
   }
   const season = normalizeSeasonSave(payload.season);
   try {
@@ -357,8 +371,10 @@ export async function loadAuthoritySnapshotSave(slot, {
   try {
     const snapshot = await journal.readSnapshot(sessionId);
     if (!snapshot?.state) return null;
+    const campaign = normalizeCampaignSave(snapshot.state.campaign);
+    if (snapshot.slot !== slot || !isCampaignCompatibleWithTarget(campaign, slot)) return null;
     return {
-      campaign: normalizeCampaignSave(snapshot.state.campaign),
+      campaign,
       season: normalizeSeasonSave(snapshot.state.season),
       sessionId,
       snapshot,
