@@ -154,8 +154,10 @@ Store actions continue through the existing subscription:
 - Story Mode save enumeration remains numeric and never displays the Free Play
   target as a fourth campaign slot.
 - Existing numeric backup payloads remain valid. Free Play backups store
-  `slot: "freeplay"`, but import always writes to the currently selected target
-  rather than trusting the payload's source target.
+  `slot: "freeplay"`, but import writes only to the currently selected compatible
+  target rather than trusting the payload's source target. Cross-mode imports
+  are rejected so Story campaigns cannot become Free Play worlds and Free Play
+  worlds cannot occupy Story slots.
 
 ## Error Handling
 
