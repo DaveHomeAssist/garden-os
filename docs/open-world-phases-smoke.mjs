@@ -11,7 +11,7 @@ const result = spawnSync(
   {
     cwd: storyModeDir,
     stdio: 'inherit',
-    shell: false,
+    shell: process.platform === 'win32',
   },
 );
 
