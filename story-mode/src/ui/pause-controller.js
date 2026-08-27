@@ -2,6 +2,7 @@ import { Actions } from '../game/store.js';
 import { getPhaseLabel } from '../game/phase-machine.js';
 import { createSeasonState } from '../game/state.js';
 import { deleteCampaign, exportSaveSlot, importSaveSlot } from '../game/save.js';
+import { saveBackupFilename, saveTargetDescription } from '../game/save-target.js';
 import { showSeasonJournalSheet, showBugReportsSheet } from './pause-panels.js';
 import { showStoryLogSheet } from './story-log.js';
 import { setButtonInteractive, setElementInteractive } from './focus-state.js';
@@ -33,6 +34,7 @@ export function createPauseController({
   const bugSend = document.getElementById('bug-send');
   const bugCancel = document.getElementById('bug-cancel');
   const hudScore = document.getElementById('hud-score');
+  const targetDescription = saveTargetDescription(slot);
 
   let pauseMenuOpen = false;
 
@@ -80,7 +82,7 @@ export function createPauseController({
       <div class="palette-header read-only-sheet__header">
         <div>
           <div class="palette-title">Gardener Profile</div>
-          <div class="read-only-sheet__subtitle">Saved with this campaign slot</div>
+          <div class="read-only-sheet__subtitle">Saved with this ${targetDescription}</div>
         </div>
         <button type="button" class="palette-dismiss read-only-sheet__close" data-close="true" aria-label="Close gardener profile">&times;</button>
       </div>
@@ -95,7 +97,7 @@ export function createPauseController({
     const editor = createPlayerProfileEditor({
       initialProfile: state.campaign.playerProfile,
       title: 'Edit Gardener',
-      subtitle: 'These choices update the in-scene character and future save slot label.',
+      subtitle: `These choices update the in-scene character and this ${targetDescription}.`,
       submitLabel: 'Save Profile',
       cancelLabel: 'Close',
       onSubmit(profile) {
@@ -161,7 +163,7 @@ export function createPauseController({
     persistState();
     const backup = exportSaveSlot(slot);
     if (!backup) {
-      showToast('Nothing saved in this slot to export yet.', 2200);
+      showToast(`Nothing saved in this ${targetDescription} to export yet.`, 2200);
       return;
     }
     const stamp = new Date().toISOString().slice(0, 10);
@@ -169,7 +171,7 @@ export function createPauseController({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `garden-os-save-slot-${slot + 1}-${stamp}.json`;
+    link.download = saveBackupFilename(slot, stamp);
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -197,7 +199,7 @@ export function createPauseController({
         showToast('That file is not a valid save backup.', 2600);
         return;
       }
-      if (!confirm('Replace the save in this slot with the imported backup? The current progress in this slot will be overwritten.')) return;
+      if (!confirm(`Replace the ${targetDescription} with the imported backup? Current progress will be overwritten.`)) return;
       const result = importSaveSlot(payload, slot);
       if (!result.ok) {
         showToast(result.error ?? 'Import failed.', 2600);
@@ -222,7 +224,13 @@ export function createPauseController({
     dispatch({
       type: Actions.RESET_SEASON,
       payload: {
-        season: createSeasonState(state.campaign.currentChapter, state.season.season, state.campaign),
+        season: createSeasonState(
+          state.campaign.currentChapter,
+          state.season.season,
+          state.campaign,
+          state.season.gridCols,
+          state.season.gridRows,
+        ),
         selectedCropId: null,
       },
     });
@@ -244,7 +252,7 @@ export function createPauseController({
   });
 
   document.getElementById('pause-new')?.addEventListener('click', () => {
-    if (!confirm('Delete this save slot and return to the title screen? This cannot be undone. Tip: use Export Save Backup first if you want a copy.')) return;
+    if (!confirm(`Delete this ${targetDescription} and return to the title screen? This cannot be undone. Tip: use Export Save Backup first if you want a copy.`)) return;
     deleteCampaign(slot);
     closePauseMenu();
     stopLoop();
