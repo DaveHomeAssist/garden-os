@@ -15,23 +15,17 @@ import {
   sessionPointerKey,
 } from '../engine/authority-cache.js';
 import { normalizePlayerProfile } from '../data/player-profile.js';
+import {
+  STORY_SAVE_SLOT_COUNT,
+  campaignStorageKey,
+  isPersistentSaveTarget,
+  isStorySaveSlot,
+  seasonStorageKey,
+} from './save-target.js';
 
-const SAVE_SLOTS = 3;
 const ACTIVE_SLOT_KEY = 'gos-story-active-slot';
 const corruptCampaignSlots = new Set();
 const corruptSeasonSlots = new Set();
-
-function isValidSlot(slot) {
-  return Number.isInteger(slot) && slot >= 0 && slot < SAVE_SLOTS;
-}
-
-function campaignKey(slot) {
-  return `gos-story-slot-${slot}-campaign`;
-}
-
-function seasonKey(slot) {
-  return `gos-story-slot-${slot}-season`;
-}
 
 function normalizeCampaignSave(parsed) {
   if (!parsed || typeof parsed !== 'object') return null;
@@ -92,12 +86,12 @@ function normalizeSeasonSave(parsed) {
 }
 
 function getSessionPointer(slot, storage = globalThis.localStorage) {
-  if (!isValidSlot(slot) || !storage?.getItem) return null;
+  if (!isPersistentSaveTarget(slot) || !storage?.getItem) return null;
   return storage.getItem(sessionPointerKey(slot));
 }
 
 function deleteAuthoritySessionPointer(slot, storage = globalThis.localStorage) {
-  if (!isValidSlot(slot) || !storage?.removeItem) return;
+  if (!isPersistentSaveTarget(slot) || !storage?.removeItem) return;
   storage.removeItem(sessionPointerKey(slot));
 }
 
@@ -153,15 +147,23 @@ function buildSaveEntry(slot, campaign, { isCorrupt = false } = {}) {
 export function getActiveSaveSlot() {
   const raw = localStorage.getItem(ACTIVE_SLOT_KEY);
   const slot = raw !== null ? parseInt(raw, 10) : 0;
-  return slot >= 0 && slot < SAVE_SLOTS ? slot : 0;
+  return isStorySaveSlot(slot) ? slot : 0;
 }
 
 export function setActiveSaveSlot(slot) {
+  if (!isStorySaveSlot(slot)) return false;
   localStorage.setItem(ACTIVE_SLOT_KEY, String(slot));
+  return true;
+}
+
+export function hasSaveTarget(target, storage = globalThis.localStorage) {
+  if (!isPersistentSaveTarget(target) || !storage?.getItem) return false;
+  return storage.getItem(campaignStorageKey(target)) !== null
+    || Boolean(getSessionPointer(target, storage));
 }
 
 export function saveCampaign(campaign, slot) {
-  if (!campaign || !isValidSlot(slot)) return null;
+  if (!campaign || !isPersistentSaveTarget(slot)) return null;
   const worldState = {
     ...DEFAULT_WORLD_STATE,
     ...(campaign.worldState ?? {}),
@@ -204,7 +206,7 @@ export function saveCampaign(campaign, slot) {
     updatedAt: new Date().toISOString(),
   };
   try {
-    localStorage.setItem(campaignKey(slot), JSON.stringify(toSave));
+    localStorage.setItem(campaignStorageKey(slot), JSON.stringify(toSave));
     corruptCampaignSlots.delete(slot);
     return toSave;
   } catch (e) {
@@ -214,9 +216,9 @@ export function saveCampaign(campaign, slot) {
 }
 
 export function loadCampaign(slot) {
-  if (!isValidSlot(slot)) return null;
+  if (!isPersistentSaveTarget(slot)) return null;
   try {
-    const raw = localStorage.getItem(campaignKey(slot));
+    const raw = localStorage.getItem(campaignStorageKey(slot));
     if (!raw) {
       corruptCampaignSlots.delete(slot);
       return null;
@@ -234,7 +236,7 @@ const SAVE_BACKUP_FORMAT = 'garden-os-story-save';
 const SAVE_BACKUP_VERSION = 1;
 
 export function exportSaveSlot(slot) {
-  if (!isValidSlot(slot)) return null;
+  if (!isPersistentSaveTarget(slot)) return null;
   const campaign = loadCampaign(slot);
   if (!campaign) return null;
   return {
@@ -248,8 +250,8 @@ export function exportSaveSlot(slot) {
 }
 
 export function importSaveSlot(payload, slot) {
-  if (!isValidSlot(slot)) {
-    return { ok: false, error: 'Invalid save slot.' };
+  if (!isPersistentSaveTarget(slot)) {
+    return { ok: false, error: 'Invalid save target.' };
   }
   if (!payload || typeof payload !== 'object' || payload.format !== SAVE_BACKUP_FORMAT) {
     return { ok: false, error: 'This file is not a Garden OS save backup.' };
@@ -260,11 +262,11 @@ export function importSaveSlot(payload, slot) {
   }
   const season = normalizeSeasonSave(payload.season);
   try {
-    localStorage.setItem(campaignKey(slot), JSON.stringify(campaign));
+    localStorage.setItem(campaignStorageKey(slot), JSON.stringify(campaign));
     if (season) {
-      localStorage.setItem(seasonKey(slot), JSON.stringify(season));
+      localStorage.setItem(seasonStorageKey(slot), JSON.stringify(season));
     } else {
-      localStorage.removeItem(seasonKey(slot));
+      localStorage.removeItem(seasonStorageKey(slot));
     }
   } catch (error) {
     return { ok: false, error: error?.message ?? 'Save storage failed.' };
@@ -278,15 +280,17 @@ export function importSaveSlot(payload, slot) {
 }
 
 export function deleteCampaign(slot) {
-  localStorage.removeItem(campaignKey(slot));
-  localStorage.removeItem(seasonKey(slot));
+  if (!isPersistentSaveTarget(slot)) return false;
+  localStorage.removeItem(campaignStorageKey(slot));
+  localStorage.removeItem(seasonStorageKey(slot));
   deleteAuthoritySessionPointer(slot);
   corruptCampaignSlots.delete(slot);
   corruptSeasonSlots.delete(slot);
+  return true;
 }
 
 export function saveSeasonState(season, slot) {
-  if (!season || !isValidSlot(slot)) return null;
+  if (!season || !isPersistentSaveTarget(slot)) return null;
   try {
     // Save a copy without the circular campaign reference
     const toSave = {
@@ -298,7 +302,7 @@ export function saveSeasonState(season, slot) {
         rows: season.gridRows ?? season.grid?.rows ?? 4,
       },
     };
-    localStorage.setItem(seasonKey(slot), JSON.stringify(toSave));
+    localStorage.setItem(seasonStorageKey(slot), JSON.stringify(toSave));
     corruptSeasonSlots.delete(slot);
     return toSave;
   } catch (e) {
@@ -308,9 +312,9 @@ export function saveSeasonState(season, slot) {
 }
 
 export function loadSeasonState(slot) {
-  if (!isValidSlot(slot)) return null;
+  if (!isPersistentSaveTarget(slot)) return null;
   try {
-    const raw = localStorage.getItem(seasonKey(slot));
+    const raw = localStorage.getItem(seasonStorageKey(slot));
     if (!raw) {
       corruptSeasonSlots.delete(slot);
       return null;
@@ -354,7 +358,7 @@ export async function loadAuthoritySnapshotSave(slot, {
 
 export async function listSavesWithAuthoritySnapshots(options = {}) {
   const authoritySaves = {};
-  await Promise.all(Array.from({ length: SAVE_SLOTS }, async (_entry, slot) => {
+  await Promise.all(Array.from({ length: STORY_SAVE_SLOT_COUNT }, async (_entry, slot) => {
     const authority = await loadAuthoritySnapshotSave(slot, options);
     if (authority?.campaign) authoritySaves[slot] = authority.campaign;
   }));
@@ -390,15 +394,15 @@ export async function loadBestAvailableSave(slot, options = {}) {
 
 export function listSaves({ authoritySaves = {} } = {}) {
   const saves = [];
-  for (let slot = 0; slot < SAVE_SLOTS; slot++) {
-    const rawCampaign = localStorage.getItem(campaignKey(slot));
+  for (let slot = 0; slot < STORY_SAVE_SLOT_COUNT; slot++) {
+    const rawCampaign = localStorage.getItem(campaignStorageKey(slot));
     const campaign = loadCampaign(slot) ?? authoritySaves[slot] ?? null;
     if (!campaign) {
       const hasPointer = Boolean(getSessionPointer(slot));
       const isCorrupt = rawCampaign !== null || corruptCampaignSlots.has(slot) || hasPointer;
       saves.push(buildSaveEntry(slot, null, { isCorrupt }));
     } else {
-      const rawSeason = localStorage.getItem(seasonKey(slot));
+      const rawSeason = localStorage.getItem(seasonStorageKey(slot));
       const seasonCorrupt = rawSeason !== null && loadSeasonState(slot) === null;
       saves.push(buildSaveEntry(slot, campaign, { isCorrupt: seasonCorrupt }));
     }
@@ -447,11 +451,11 @@ export function subscribeToStoreSaves(store, resolveSlot, options = {}) {
 
   return store.subscribe((state, action) => {
     const slot = typeof resolveSlot === 'function' ? resolveSlot(action, state) : resolveSlot;
-    if (!isValidSlot(slot)) return;
+    if (!isPersistentSaveTarget(slot)) return;
     if (!shouldPersist(state, action)) return;
     saveCampaign(state.campaign, slot);
     saveSeasonState(state.season, slot);
   });
 }
 
-export { SAVE_SLOTS };
+export { STORY_SAVE_SLOT_COUNT as SAVE_SLOTS };

@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CAMPAIGN_SCHEMA_VERSION, createGameState } from './state.js';
+import { CAMPAIGN_SCHEMA_VERSION, createGameState, createSandboxState } from './state.js';
 import {
   deleteCampaign,
+  exportSaveSlot,
+  hasSaveTarget,
+  importSaveSlot,
   listSaves,
   listSavesWithAuthoritySnapshots,
   loadAuthoritySnapshotSave,
@@ -13,6 +16,7 @@ import {
   saveCampaign,
   saveSeasonState,
 } from './save.js';
+import { FREEPLAY_SAVE_TARGET } from './save-target.js';
 import { IndexedDbAuthorityJournal, sessionPointerKey } from '../engine/authority-cache.js';
 
 const localStorageMock = (() => {
@@ -413,5 +417,50 @@ describe('save', () => {
       xpGained: 20,
       timestamp: 1_700_000_000_000,
     });
+  });
+
+  it('round-trips Free Play independently from Story Mode slots', () => {
+    const state = createSandboxState();
+    state.campaign.worldState.currentZone = 'market_square';
+    state.season.activeTool = 'water';
+
+    expect(saveCampaign(state.campaign, FREEPLAY_SAVE_TARGET)).not.toBeNull();
+    expect(saveSeasonState(state.season, FREEPLAY_SAVE_TARGET)).not.toBeNull();
+
+    expect(loadCampaign(FREEPLAY_SAVE_TARGET)).toMatchObject({
+      currentChapter: 99,
+      sandbox: true,
+      worldState: { currentZone: 'market_square' },
+    });
+    expect(loadSeasonState(FREEPLAY_SAVE_TARGET).activeTool).toBe('water');
+    expect(localStorage.getItem('gos-freeplay-campaign')).not.toBeNull();
+    expect(localStorage.getItem('gos-story-slot-0-campaign')).toBeNull();
+    expect(listSaves()).toHaveLength(3);
+  });
+
+  it('rejects unknown named save targets without writing keys', () => {
+    const state = createSandboxState();
+
+    expect(saveCampaign(state.campaign, 'another-world')).toBeNull();
+    expect(saveSeasonState(state.season, 'another-world')).toBeNull();
+    expect(loadCampaign('another-world')).toBeNull();
+    expect(hasSaveTarget('another-world')).toBe(false);
+  });
+
+  it('exports, imports, and deletes Free Play without touching Story Mode', () => {
+    const story = createGameState();
+    const freePlay = createSandboxState();
+    saveCampaign(story.campaign, 0);
+    saveCampaign(freePlay.campaign, FREEPLAY_SAVE_TARGET);
+    saveSeasonState(freePlay.season, FREEPLAY_SAVE_TARGET);
+
+    const backup = exportSaveSlot(FREEPLAY_SAVE_TARGET);
+    deleteCampaign(FREEPLAY_SAVE_TARGET);
+    expect(hasSaveTarget(FREEPLAY_SAVE_TARGET)).toBe(false);
+    expect(loadCampaign(0)).not.toBeNull();
+
+    expect(importSaveSlot(backup, FREEPLAY_SAVE_TARGET)).toMatchObject({ ok: true });
+    expect(loadCampaign(FREEPLAY_SAVE_TARGET).sandbox).toBe(true);
+    expect(loadCampaign(0)).not.toBeNull();
   });
 });
