@@ -253,7 +253,7 @@ function isCampaignCompatibleWithTarget(campaign, target) {
   if (!campaign || !isPersistentSaveTarget(target)) return false;
   return target === FREEPLAY_SAVE_TARGET
     ? campaign.sandbox === true
-    : campaign.sandbox !== true;
+    : campaign.sandbox === false || campaign.sandbox === undefined;
 }
 
 function buildSaveBackup(slot, campaign, season) {
@@ -290,6 +290,13 @@ export function importSaveSlot(payload, slot) {
   const campaign = normalizeCampaignSave(payload.campaign);
   if (!campaign) {
     return { ok: false, error: 'This backup has no campaign data.' };
+  }
+  if (
+    campaign.sandbox !== true
+    && campaign.sandbox !== false
+    && campaign.sandbox !== undefined
+  ) {
+    return { ok: false, error: 'This backup has an invalid campaign mode.' };
   }
   if (slot === FREEPLAY_SAVE_TARGET && !isCampaignCompatibleWithTarget(campaign, slot)) {
     return { ok: false, error: 'A Story Mode backup cannot replace a Free Play world.' };

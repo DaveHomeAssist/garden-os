@@ -311,6 +311,8 @@ describe('save', () => {
     const indexedDB = createFakeIndexedDB();
     const storyState = createGameState();
     const freePlayState = createSandboxState();
+    const malformedState = createGameState();
+    malformedState.campaign.sandbox = 'true';
 
     await writeAuthoritySnapshot({
       indexedDB,
@@ -331,11 +333,23 @@ describe('save', () => {
     });
     localStorage.setItem(sessionPointerKey(1), 'session-freeplay-mismatch');
 
+    await writeAuthoritySnapshot({
+      indexedDB,
+      sessionId: 'session-malformed-mode',
+      slot: 2,
+      state: malformedState,
+    });
+    localStorage.setItem(sessionPointerKey(2), 'session-malformed-mode');
+
     await expect(loadAuthoritySnapshotSave(FREEPLAY_SAVE_TARGET, {
       indexedDB,
       storage: localStorage,
     })).resolves.toBeNull();
     await expect(loadAuthoritySnapshotSave(1, {
+      indexedDB,
+      storage: localStorage,
+    })).resolves.toBeNull();
+    await expect(loadAuthoritySnapshotSave(2, {
       indexedDB,
       storage: localStorage,
     })).resolves.toBeNull();
@@ -596,6 +610,28 @@ describe('save', () => {
     });
     expect(loadCampaign(1)).toMatchObject({
       currentChapter: 4,
+      sandbox: false,
+    });
+  });
+
+  it('rejects malformed sandbox markers instead of treating them as Story Mode', () => {
+    const story = createGameState();
+    saveCampaign(story.campaign, 0);
+    const malformedBackup = exportSaveSlot(0);
+    malformedBackup.campaign.sandbox = 'true';
+
+    const destination = createGameState();
+    destination.campaign.currentChapter = 5;
+    saveCampaign(destination.campaign, 1);
+
+    const result = importSaveSlot(malformedBackup, 1);
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('invalid campaign mode'),
+    });
+    expect(loadCampaign(1)).toMatchObject({
+      currentChapter: 5,
       sandbox: false,
     });
   });
