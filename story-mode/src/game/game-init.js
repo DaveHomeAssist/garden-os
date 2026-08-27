@@ -2,6 +2,7 @@ import { createGameState, createSandboxState, createSeasonState, createPlannerSt
 import { Store } from './store.js';
 import {
   deleteCampaign,
+  hasSaveTarget,
   listSaves,
   listSavesWithAuthoritySnapshots,
   loadBestAvailableSave,
@@ -11,6 +12,7 @@ import {
   setActiveSaveSlot,
   subscribeToStoreSaves,
 } from './save.js';
+import { FREEPLAY_SAVE_TARGET } from './save-target.js';
 import { getCropById, getCropsForChapter, getRecipeById, getRecipes } from '../data/crops.js';
 import { getKeepsakeById, getKeepsakeSlots } from '../data/keepsakes.js';
 import { createStoryAuthorityPersistence } from '../engine/authority-cache.js';
@@ -54,7 +56,7 @@ function escapeHtml(value) {
 }
 
 function createInitialState(slot, savedCampaign, savedSeason = undefined, options = {}) {
-  const initialState = createGameState();
+  const initialState = savedCampaign?.sandbox ? createSandboxState() : createGameState();
 
   if (!savedCampaign) {
     initialState.campaign.playerProfile = normalizePlayerProfile(options.playerProfile);
@@ -62,16 +64,25 @@ function createInitialState(slot, savedCampaign, savedSeason = undefined, option
   }
 
   Object.assign(initialState.campaign, savedCampaign);
+  const defaultCols = initialState.season.gridCols;
+  const defaultRows = initialState.season.gridRows;
   const savedSeasonState = savedSeason === undefined ? loadSeasonState(slot) : savedSeason;
 
   if (savedSeasonState) {
     Object.assign(initialState.season, savedSeasonState);
+    if (!Array.isArray(savedSeasonState.grid) && Array.isArray(savedSeasonState.grid?.cells)) {
+      initialState.season.grid = savedSeasonState.grid.cells;
+      initialState.season.gridCols = savedSeasonState.grid.cols ?? defaultCols;
+      initialState.season.gridRows = savedSeasonState.grid.rows ?? defaultRows;
+    }
     initialState.season.campaign = initialState.campaign;
   } else {
     initialState.season = createSeasonState(
       initialState.campaign.currentChapter,
       initialState.campaign.currentSeason ?? 'spring',
       initialState.campaign,
+      defaultCols,
+      defaultRows,
     );
   }
 
@@ -258,14 +269,21 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
     const freeplayBtn = document.createElement('button');
     freeplayBtn.type = 'button';
     freeplayBtn.className = 'save-slot-btn save-slot-btn--primary freeplay-start-btn';
-    freeplayBtn.textContent = 'Start Free Play';
+    freeplayBtn.textContent = hasSaveTarget(FREEPLAY_SAVE_TARGET)
+      ? 'Continue Free Play'
+      : 'Start Free Play';
     freeplayBtn.style.display = 'none';
-    freeplayBtn.addEventListener('click', () => {
+    freeplayBtn.addEventListener('click', async () => {
+      freeplayBtn.disabled = true;
+      const restored = await loadBestAvailableSave(FREEPLAY_SAVE_TARGET);
+      const initialState = restored.campaign?.sandbox
+        ? createInitialState(FREEPLAY_SAVE_TARGET, restored.campaign, restored.season)
+        : createSandboxState();
       dismissTitleScreen(titleScreen, () => {
         onStart({
-          slot: -1,
+          slot: FREEPLAY_SAVE_TARGET,
           viewport: document.getElementById('viewport'),
-          initialState: createSandboxState(),
+          initialState,
           sandbox: true,
         });
       });
@@ -417,6 +435,11 @@ function initGame(initialState, { slot }) {
     : subscribeToStoreSaves(store, () => slot, {
       shouldPersist: (_nextState, action) => action?.meta?.persist !== false,
     });
+
+  if (!authorityPersistence.available) {
+    saveCampaign(initialState.campaign, slot);
+    saveSeasonState(initialState.season, slot);
+  }
 
   function persistGameState(state = store.getState()) {
     if (authorityPersistence.available) {

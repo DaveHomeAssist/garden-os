@@ -2,9 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Actions } from './store.js';
-import { createGameState } from './state.js';
+import { createGameState, createSandboxState } from './state.js';
 import { initGame, showTitleScreen } from './game-init.js';
-import { loadAuthoritySnapshotSave } from './save.js';
+import {
+  loadAuthoritySnapshotSave,
+  saveCampaign,
+  saveSeasonState,
+} from './save.js';
+import { FREEPLAY_SAVE_TARGET } from './save-target.js';
 
 const localStorageMock = (() => {
   let store = {};
@@ -171,16 +176,48 @@ describe('game-init title screen', () => {
 
     expect(onStart).toHaveBeenCalledWith(
       expect.objectContaining({
-        slot: -1,
+        slot: FREEPLAY_SAVE_TARGET,
         sandbox: true,
         initialState: expect.objectContaining({
           campaign: expect.objectContaining({
             sandbox: true,
+            gameMode: 'sandbox',
             currentChapter: 99,
           }),
         }),
       }),
     );
+  });
+
+  it('labels and resumes an existing Free Play world', async () => {
+    const saved = createSandboxState();
+    saved.campaign.worldState.currentZone = 'market_square';
+    saved.season.activeTool = 'water';
+    saveCampaign(saved.campaign, FREEPLAY_SAVE_TARGET);
+    saveSeasonState(saved.season, FREEPLAY_SAVE_TARGET);
+    const onStart = vi.fn();
+
+    showTitleScreen(onStart);
+    document.querySelector('[data-mode="freeplay"]').click();
+    expect(document.querySelector('.freeplay-start-btn').textContent).toBe('Continue Free Play');
+    document.querySelector('.freeplay-start-btn').click();
+    await vi.runAllTimersAsync();
+
+    expect(onStart).toHaveBeenCalledWith(expect.objectContaining({
+      slot: FREEPLAY_SAVE_TARGET,
+      initialState: expect.objectContaining({
+        campaign: expect.objectContaining({
+          sandbox: true,
+          worldState: expect.objectContaining({ currentZone: 'market_square' }),
+        }),
+        season: expect.objectContaining({ activeTool: 'water' }),
+      }),
+    }));
+    const resumedState = onStart.mock.calls[0][0].initialState;
+    expect(Array.isArray(resumedState.season.grid)).toBe(true);
+    expect(resumedState.season.grid).toHaveLength(64);
+    expect(resumedState.season.gridCols).toBe(8);
+    expect(resumedState.season.gridRows).toBe(8);
   });
 });
 
@@ -224,5 +261,16 @@ describe('game-init persistence', () => {
     expect(localStorage.getItem('gos-story-authority-session-1')).toBeNull();
 
     cleanup();
+  });
+
+  it('writes the initial Free Play snapshot before the first action', () => {
+    vi.stubGlobal('indexedDB', null);
+    const initialState = createSandboxState();
+
+    const session = initGame(initialState, { slot: FREEPLAY_SAVE_TARGET });
+
+    expect(localStorage.getItem('gos-freeplay-campaign')).not.toBeNull();
+    expect(localStorage.getItem('gos-freeplay-season')).not.toBeNull();
+    session.cleanup();
   });
 });

@@ -247,6 +247,7 @@ function createSandboxState() {
   const SANDBOX_COLS = 8;
   const SANDBOX_ROWS = 8;
   campaign.sandbox = true;
+  campaign.gameMode = 'sandbox';
   campaign.currentChapter = 99;
   campaign.cropsUnlocked = getAllCrops().map((c) => c.id);
   campaign.soilHealth = Array(SANDBOX_COLS * SANDBOX_ROWS).fill(1.0);
