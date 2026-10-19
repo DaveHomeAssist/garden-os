@@ -29,6 +29,7 @@ const CORE_ASSETS = [
   'garden-pwa.js',
   'garden-theme-compat.css',
   'gos-journal.js',
+  'gos-site-backup.js',
   'specs/CROP_SCORING_DATA.json',
   'vendor/react-18.3.1.production.min.js',
   'vendor/react-dom-18.3.1.production.min.js',

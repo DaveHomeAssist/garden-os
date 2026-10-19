@@ -38,6 +38,13 @@ assert.match(read('.github/workflows/pages.yml'), /Stamp service worker cache ve
 
 const manifest = JSON.parse(read('manifest.json'));
 assert.equal(manifest.name, 'Garden OS');
-assert.equal(manifest.start_url, '/garden-os/');
+// Relative so the same manifest works at /garden-os/ (github.io) and at / (custom domain).
+assert.equal(manifest.start_url, './');
+assert.equal(manifest.scope, './');
+for (const shortcut of manifest.shortcuts ?? []) assert.doesNotMatch(shortcut.url, /^\//, `shortcut ${shortcut.name} must be relative`);
+const storyManifest = JSON.parse(read('story-mode/public/manifest.webmanifest'));
+assert.equal(storyManifest.start_url, '../');
+assert.equal(storyManifest.scope, '../');
+for (const shortcut of storyManifest.shortcuts ?? []) assert.doesNotMatch(shortcut.url, /^\//, `story shortcut ${shortcut.name} must be relative`);
 
 console.log(JSON.stringify({ ok: true, canonicalRoutes: canonicalRootRoutes.length + 1 }, null, 2));
