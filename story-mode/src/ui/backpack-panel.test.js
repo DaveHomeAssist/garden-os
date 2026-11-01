@@ -62,6 +62,42 @@ function mount() {
   return ctx;
 }
 
+describe('backpack keyboard activation', () => {
+  it.each(['#backpack-dismiss', '[data-tab="crafting"]', '#backpack-use', '#backpack-drop', '.backpack-slot'])(
+    'lets Enter activate the focused control %s without using the selected item',
+    (selector) => {
+      const { data } = mount();
+      data.actions.onUseItem = vi.fn();
+      const control = document.querySelector(selector);
+      control.focus();
+      const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      control.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+      expect(data.actions.onUseItem).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps the selected-item Enter shortcut when the sheet itself has focus', () => {
+    const { data } = mount();
+    data.actions.onUseItem = vi.fn();
+    const sheet = document.getElementById('backpack-panel');
+    sheet.focus();
+    const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    sheet.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(data.actions.onUseItem).toHaveBeenCalledOnce();
+    expect(data.actions.onUseItem).toHaveBeenCalledWith(0);
+  });
+
+  it('uses the selected item once when the Use button is activated', () => {
+    const { data } = mount();
+    data.actions.onUseItem = vi.fn();
+    document.getElementById('backpack-use').click();
+    expect(data.actions.onUseItem).toHaveBeenCalledOnce();
+    expect(data.actions.onUseItem).toHaveBeenCalledWith(0);
+  });
+});
+
 describe('backpack drag and drop (GD-103)', () => {
   it('does not rely on native HTML5 drag, and opts filled slots out of touch panning', () => {
     mount();
