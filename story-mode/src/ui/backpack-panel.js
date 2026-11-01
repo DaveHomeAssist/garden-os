@@ -595,7 +595,8 @@ export function showBackpackPanel(container, initialData, onClose) {
       selectedSlotIndex = Math.max(0, selectedSlotIndex - cols);
       event.preventDefault();
       rerender();
-    } else if (event.key === 'Enter') {
+    } else if (event.key === 'Enter' && event.target === sheet) {
+      // Focused buttons own Enter, including tabs, Close, Use, and Drop.
       data.actions?.onUseItem?.(selectedSlotIndex);
       event.preventDefault();
       rerender();
