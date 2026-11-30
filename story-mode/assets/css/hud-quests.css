@@ -358,3 +358,18 @@ body:has(#overlay-container > *) .quest-tracker {
   background: rgba(139, 168, 181, 0.22);
   color: inherit;
 }
+
+/* Town update (Nov 30): the one next thing to do, above the quest list. */
+.quest-tracker__next {
+  margin: 6px 0 2px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--hud-ink, #1e110a);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.quest-tracker__next span {
+  color: var(--leaf, #3d7a4f);
+}

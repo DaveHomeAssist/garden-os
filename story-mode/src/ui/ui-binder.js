@@ -2640,7 +2640,6 @@ function bindUI({
   const perfHud = isPerfDebugEnabled() ? createPerfHud({ renderer: scene.getRenderer?.() }) : null;
 
   // ── Town guides: walk ring, objective pointer, NPC '!' / '?' markers ──
-  const OBJECTIVE_POINTER_ENABLED = false;
   let townSyncTimer = 0;
   let cachedObjective = null;
 
@@ -2703,7 +2702,7 @@ function bindUI({
       }
     }
     const pointerOn = !cutsceneMachine.isActive() && !pauseController.isOpen() && gameInputEnabled;
-    worldGuides.setObjectiveTarget(OBJECTIVE_POINTER_ENABLED && pointerOn ? resolveObjectiveTarget(cachedObjective, zoneId) : null);
+    worldGuides.setObjectiveTarget(pointerOn ? resolveObjectiveTarget(cachedObjective, zoneId) : null);
     worldGuides.update(dt, playerState?.position ?? null);
   }
 

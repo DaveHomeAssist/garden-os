@@ -69,12 +69,12 @@ describe('collapsible Quests tracker', () => {
     expect(collapse()).not.toBeNull();
     expect(collapse().getAttribute('aria-expanded')).toBe('true');
     expect(tracker.classList.contains('is-collapsed')).toBe(false);
-    expect(tracker.querySelector('.quest-tracker__list, .quest-tracker__empty')).not.toBeNull();
+    expect(tracker.querySelector('.quest-tracker__list, .quest-tracker__empty, .quest-tracker__next')).not.toBeNull();
 
     collapse().click();
     expect(tracker.classList.contains('is-collapsed')).toBe(true);
     expect(collapse().getAttribute('aria-expanded')).toBe('false');
-    expect(tracker.querySelector('.quest-tracker__list, .quest-tracker__empty')).toBeNull();
+    expect(tracker.querySelector('.quest-tracker__list, .quest-tracker__empty, .quest-tracker__next')).toBeNull();
     // Header stays so the count and the Q shortcut are still visible.
     expect(tracker.querySelector('[data-quest-log-toggle]')).not.toBeNull();
     expect(harness.controller.isLogOpen()).toBe(false);

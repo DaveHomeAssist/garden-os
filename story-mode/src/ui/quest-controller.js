@@ -778,6 +778,10 @@ export function createQuestController({
             </ul>`}
         </li>`;
     }).join('');
+    const next = getNextObjective(state);
+    const nextLine = next
+      ? `<p class="quest-tracker__next" data-next-kind="${next.kind}"><span aria-hidden="true">➜</span> <strong>Next:</strong> ${escapeHtml(next.text)}</p>`
+      : '';
     trackerEl.classList.toggle('is-collapsed', trackerCollapsed);
     trackerEl.innerHTML = `
       <div class="quest-tracker__bar">
@@ -788,7 +792,7 @@ export function createQuestController({
           aria-expanded="${trackerCollapsed ? 'false' : 'true'}"
           aria-label="${trackerCollapsed ? 'Show quest list' : 'Hide quest list'}">${trackerCollapsed ? '▾' : '▴'}</button>
       </div>
-      ${trackerCollapsed ? '' : (items ? `<ol class="quest-tracker__list">${items}</ol>` : '<p class="quest-tracker__empty">Talk to neighbors to pick up requests.</p>')}
+      ${trackerCollapsed ? '' : `${nextLine}${items ? `<ol class="quest-tracker__list">${items}</ol>` : (nextLine ? '' : '<p class="quest-tracker__empty">Talk to neighbors to pick up requests.</p>')}`}
     `;
   }
 
