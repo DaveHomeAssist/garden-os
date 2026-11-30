@@ -5,23 +5,39 @@ import { getZoneExitPoints } from './world-zone-contract.js';
 import { getNPCsPresentInZone } from '../npc-presence.js';
 import { getQuestSitesForZone } from '../../data/quest-sites.js';
 import { makeQuestSiteMesh } from './zone-interactables.js';
+import { WORLD_MAP } from './world-zone-contract.js';
+import { createNpcFigure } from '../npc-figure.js';
+import { createPlayerCharacter } from '../player-character.js';
+import { nearestPointOutsideBlockers } from '../../game/walk-autopilot.js';
 
-function makeLabelTexture(text) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 72;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = 'rgba(18, 20, 18, 0.82)';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = '#e8c84a';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
-  ctx.fillStyle = '#f7f0da';
-  ctx.font = '24px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
-  return new THREE.CanvasTexture(canvas);
+const NPC_CLEARANCE = 0.32;
+const PLAYER_SCALE = 1.35;
+// Small, deterministic ambles for the street neighbors (metres from home).
+const NPC_WANDER = {
+  neighbor_pat: [{ dx: 0.5, dz: 0 }],
+  neighbor_sam: [{ dx: 0, dz: 0.5 }],
+  neighbor_jo: [{ dx: 0.45, dz: 0.2 }],
+  neighbor_robin: [{ dx: 0.3, dz: -0.4 }],
+  old_gus: [{ dx: 0.35, dz: -0.3 }],
+};
+
+function neighborhoodBlockers() {
+  return (WORLD_MAP?.zones?.neighborhood?.blockers ?? []).map(({ minX, maxX, minZ, maxZ }) => ({ minX, maxX, minZ, maxZ }));
+}
+
+/** Where a figure can actually stand: schedule slots inside a house footprint are pushed to its edge. */
+export function npcStandPosition(position, blockers = neighborhoodBlockers()) {
+  return nearestPointOutsideBlockers(position.x, position.z, blockers, NPC_CLEARANCE);
+}
+
+function wanderPoints(npcId, home, blockers) {
+  return (NPC_WANDER[npcId] ?? [])
+    .map(({ dx, dz }) => ({ x: home.x + dx, z: home.z + dz }))
+    .filter((point) => {
+      const pushed = nearestPointOutsideBlockers(point.x, point.z, blockers, NPC_CLEARANCE);
+      return Math.abs(pushed.x - point.x) < 1e-6 && Math.abs(pushed.z - point.z) < 1e-6
+        && Math.abs(point.x) < 7.5 && Math.abs(point.z) < 7.5;
+    });
 }
 
 function makeBox(tracker, size, color, position) {
@@ -62,35 +78,6 @@ function makeTree(tracker, x, z, season) {
   return group;
 }
 
-function makeNpcMarker(tracker, npc) {
-  const group = new THREE.Group();
-  const marker = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.22, 0.26, 1.1, 12),
-    new THREE.MeshStandardMaterial({ color: 0xe8c84a, roughness: 0.95 }),
-  );
-  marker.position.y = 0.55;
-  group.add(marker);
-
-  const labelTexture = makeLabelTexture(npc.name);
-  const label = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.8, 0.5),
-    new THREE.MeshBasicMaterial({ map: labelTexture, transparent: true }),
-  );
-  label.position.set(0, 1.55, 0);
-  group.add(label);
-
-  group.position.set(npc.activeSchedule.position.x, 0, npc.activeSchedule.position.z);
-  group.userData.interactable = {
-    id: `npc_${npc.id}`,
-    npcId: npc.id,
-    label: npc.name,
-    position: { ...npc.activeSchedule.position },
-    radius: 1.2,
-  };
-  tracker.track(group);
-  return group;
-}
-
 export function createNeighborhood(store, tracker, npcRegistry = null) {
   const state = store.getState();
   const season = state.season?.season ?? state.campaign?.currentSeason ?? 'spring';
@@ -101,6 +88,7 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
   const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 100);
   camera.position.set(0, 9, 11);
   camera.lookAt(0, 0.8, 0);
+  const BASE_CAMERA_DISTANCE = Math.hypot(8.2, 11);
 
   const hemi = new THREE.HemisphereLight(0xf5f1da, 0x546244, 1.1);
   const sun = new THREE.DirectionalLight(0xfff3d6, 0.9);
@@ -148,11 +136,29 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
   const npcs = npcRegistry
     ? npcRegistry.getNPCsInZone('neighborhood', season)
     : getNPCsPresentInZone('neighborhood', state);
-  npcs.forEach((npc) => {
-    const marker = makeNpcMarker(tracker, npc);
-    root.add(marker);
-    interactables.push(marker.userData.interactable);
+  const blockers = neighborhoodBlockers();
+  const figures = npcs.map((npc) => {
+    const home = npcStandPosition(npc.activeSchedule.position, blockers);
+    const figure = createNpcFigure(npc, home, { wander: wanderPoints(npc.id, home, blockers) });
+    tracker.track(figure.group);
+    root.add(figure.group);
+    interactables.push({
+      id: `npc_${npc.id}`,
+      npcId: npc.id,
+      label: npc.name,
+      position: { ...home },
+      slotPosition: { ...npc.activeSchedule.position },
+      radius: 1.2,
+    });
+    return figure;
   });
+
+  // The gardener, drawn here too (the Neighborhood used to have no player
+  // model at all, so walking around it was invisible).
+  const player = createPlayerCharacter(tracker, state.campaign?.playerProfile ?? null);
+  player.group.scale.setScalar(PLAYER_SCALE);
+  root.add(player.group);
+  let playerSnapshot = null;
 
   getZoneExitPoints('neighborhood').forEach((exit) => {
     interactables.push({
@@ -185,13 +191,44 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
         playerPosition = { ...point };
       }
     },
+    npcFigures: figures,
+    /**
+     * Keep the whole street in view on narrow (portrait phone) screens: the
+     * camera backs off along its view line until ~14 m of street fits across.
+     */
+    fitCamera(aspect) {
+      if (!Number.isFinite(aspect) || aspect <= 0) return;
+      if (Math.abs(camera.aspect - aspect) > 0.001) {
+        camera.aspect = aspect;
+      }
+      const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const distance = Math.max(BASE_CAMERA_DISTANCE, 7 / (halfTan * aspect));
+      const scale = distance / BASE_CAMERA_DISTANCE;
+      camera.position.set(0, 0.8 + 8.2 * scale, 11 * scale);
+      camera.lookAt(0, 0.8, 0);
+      camera.updateProjectionMatrix();
+    },
     getPlayerPosition() {
       return { ...playerPosition };
     },
     setPlayerPosition(position) {
       if (position) {
         playerPosition = { ...position };
+        if (!playerSnapshot) player.update({ position: { ...position, y: 0 }, facing: Math.PI, moving: false, speed: 0, time });
       }
+    },
+    setPlayerState(snapshot) {
+      if (!snapshot?.position) return;
+      playerPosition = { x: snapshot.position.x, z: snapshot.position.z };
+      playerSnapshot = snapshot;
+      player.update({ ...snapshot, position: { x: snapshot.position.x, y: 0, z: snapshot.position.z } });
+    },
+    /** statuses: { [npcId]: 'offer' | 'ready' | null } */
+    setNpcMarkers(statuses = {}) {
+      figures.forEach((figure) => figure.setMarker(statuses[figure.npcId] ?? null));
+    },
+    getNpcDebug() {
+      return figures.map((figure) => ({ npcId: figure.npcId, position: figure.getPosition(), marker: figure.getMarker() }));
     },
     setSeason(s) {
       const season = s || 'spring';
@@ -203,19 +240,14 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
     },
     update(dt) {
       time += dt;
-      root.children.forEach((child) => {
-        if (!child.userData?.interactable?.npcId) return;
-        const label = child.children[1];
-        if (label) {
-          label.position.y = 1.55 + Math.sin(time * 2.2) * 0.04;
-        }
-      });
+      figures.forEach((figure) => figure.update(dt, playerPosition));
     },
     registerInteractables(register) {
       if (typeof register !== 'function') return;
       interactables.forEach((entry) => register(entry));
     },
     dispose() {
+      figures.forEach((figure) => figure.dispose());
       tracker.disposeObject(root);
     },
   };

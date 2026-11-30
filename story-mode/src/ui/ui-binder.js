@@ -2473,6 +2473,36 @@ function bindUI({
   window.addEventListener('resize', () => sessionLoop?.requestRender(), { signal: sessionListeners.signal });
   const perfHud = isPerfDebugEnabled() ? createPerfHud({ renderer: scene.getRenderer?.() }) : null;
 
+  // Neighborhood figures: keep the zone camera's aspect in step with the
+  // canvas (zone cameras were built at 16:9, which squashed the street on
+  // phones) and refresh each figure's "!" / "?" marker a few times a second.
+  let npcMarkerTimer = 0;
+  function syncZoneNpcs(dt) {
+    const activeZone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
+    if (!activeZone || getCurrentZoneId() === VILLAGE_ZONE_ID) return;
+    if (activeZone.camera) {
+      const element = zoneManager?.renderer?.domElement;
+      const aspect = element?.clientWidth && element?.clientHeight ? element.clientWidth / element.clientHeight : 0;
+      if (aspect && (Math.abs((activeZone.camera.aspect ?? 0) - aspect) > 0.001 || activeZone.__fitAspect !== aspect)) {
+        activeZone.__fitAspect = aspect;
+        if (typeof activeZone.fitCamera === 'function') activeZone.fitCamera(aspect);
+        else {
+          activeZone.camera.aspect = aspect;
+          activeZone.camera.updateProjectionMatrix?.();
+        }
+      }
+    }
+    npcMarkerTimer -= dt;
+    if (npcMarkerTimer > 0) return;
+    npcMarkerTimer = 0.4;
+    if (activeZone.setNpcMarkers && activeZone.npcFigures) {
+      activeZone.setNpcMarkers(Object.fromEntries(activeZone.npcFigures.map((figure) => [
+        figure.npcId,
+        questController.getGiverMarker?.(figure.npcId) ?? null,
+      ])));
+    }
+  }
+
   const loop = createLoop({
     scene,
     getState: () => state,
@@ -2502,6 +2532,7 @@ function bindUI({
       syncBedFocusForSheets();
       dayNightController.sync();
       zoneManager?.update?.(dt, playerState);
+      syncZoneNpcs(dt);
     },
     render: () => {
       if (shouldRenderActiveZone() && zoneManager.render()) {
@@ -2583,6 +2614,12 @@ function bindUI({
       getSnapshot: () => questController.getSnapshot(),
     },
     getVisualDebug: () => scene.getVisualDebug?.() ?? null,
+    town: {
+      getNpcs: () => (shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.()?.getNpcDebug?.() ?? [] : []),
+      project: (x, z) => (shouldRenderActiveZone()
+        ? zoneManager?.projectWorldPosition?.({ x, y: 0, z })
+        : scene.projectWorldPosition?.({ x, y: 0, z })) ?? null,
+    },
     getLoopStats: () => ({ ...loop.getStats(), idle: isSessionIdle(), workerPaused: simulationWorker.paused }),
     showHarvestRevealDebug: (result, extras = {}) => {
       showHarvestReveal(
