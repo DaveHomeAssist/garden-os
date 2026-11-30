@@ -355,8 +355,8 @@ for (let pass = 0; pass < 5; pass += 1) {
 }
 
 describe('D7 quest dead-end audit (data level)', () => {
-  it('audits all 25 quests in the deck', () => {
-    expect(QUESTS).toHaveLength(25);
+  it('audits all 40 quests in the deck (25 story quests + 15 town errands)', () => {
+    expect(QUESTS).toHaveLength(40);
   });
 
   for (const quest of QUESTS) {

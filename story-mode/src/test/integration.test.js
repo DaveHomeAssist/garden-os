@@ -2748,7 +2748,9 @@ describe('Phase 2 — Quests, NPCs, Reputation, Zones', () => {
       const springIds = springNeighborhood.map((npc) => npc.id);
       expect(springIds).toContain('old_gus');
       expect(springIds).toContain('lila');
-      expect(springNeighborhood).toHaveLength(2);
+      // Plus the four street neighbors (Pat, Sam, Jo, Robin), who live there all year.
+      expect(springIds.filter((id) => !id.startsWith('neighbor_'))).toHaveLength(2);
+      expect(springNeighborhood).toHaveLength(6);
 
       const springMeadow = getNPCsInZone('meadow', 'spring');
       expect(springMeadow.map((n) => n.id)).toContain('maya');

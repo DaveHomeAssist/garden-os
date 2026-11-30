@@ -14,6 +14,24 @@ function getZoneNpcPosition(zoneId, npcId, fallbackPosition) {
   return slot?.position ?? fallbackPosition;
 }
 
+const NEIGHBOR_SEASONS = ['spring', 'summer', 'fall', 'winter'];
+
+function neighborEntry({ id, name, role, personality, questFocus, emotion, home, greeting, farewell }) {
+  return {
+    id,
+    name,
+    role,
+    personality,
+    questFocus,
+    defaultEmotion: emotion,
+    portrait: null,
+    neighbor: true,
+    schedule: Object.fromEntries(NEIGHBOR_SEASONS.map((season) => [season, { zone: 'neighborhood', position: { ...home } }])),
+    reputation: { initial: 0, decayPerSeason: 1 },
+    dialogueDefaults: { greeting, farewell },
+  };
+}
+
 const NPC_REGISTRY = {
   old_gus: {
     id: 'old_gus',
@@ -111,6 +129,57 @@ const NPC_REGISTRY = {
       },
     },
   },
+
+  // The four neighbors from the notice board, out on the street in person
+  // (Nov 30 town update). Their requests still post to the board too.
+  neighbor_pat: neighborEntry({
+    id: 'neighbor_pat', name: 'Pat', role: 'Weekend Gardener', personality: 'Chatty, generous, competitive about carrots',
+    questFocus: 'Starter plantings, block swaps', emotion: 'warm', home: { x: 2.3, z: 3.1 },
+    greeting: {
+      stranger: 'Hey, neighbor! You the one with the cedar bed?',
+      acquaintance: 'There you are. Got a minute? I always have a minute.',
+      friend: 'My favorite neighbor! Do not tell Jo I said that.',
+      trusted: 'I saved you the good trowel. Do not lose it.',
+      family: 'Pull up a bucket. Let me tell you about my week.',
+    },
+    farewell: { stranger: 'Holler over the fence any time.', friend: 'Water at dawn! Trust me.' },
+  }),
+  neighbor_sam: neighborEntry({
+    id: 'neighbor_sam', name: 'Sam', role: 'Beekeeper', personality: 'Calm, patient, a little bee-obsessed',
+    questFocus: 'Pollinator flowers, hive health', emotion: 'neutral', home: { x: 5.4, z: -3.6 },
+    greeting: {
+      stranger: 'Easy steps. The bees can tell when you rush.',
+      acquaintance: 'Hello again. The hive is in a good mood today.',
+      friend: 'The bees know your scent now. That is a compliment.',
+      trusted: 'Want to see the new queen? Slowly.',
+      family: 'Honey on the porch, as always. Help yourself.',
+    },
+    farewell: { stranger: 'Mind the flight path on your way out.', friend: 'Plant flowers. Always more flowers.' },
+  }),
+  neighbor_jo: neighborEntry({
+    id: 'neighbor_jo', name: 'Jo', role: 'Composter', personality: 'Blunt, funny, proud of the pile',
+    questFocus: 'Compost, scraps, soil', emotion: 'neutral', home: { x: -5.3, z: -1.9 },
+    greeting: {
+      stranger: 'Watch your step. That pile has opinions.',
+      acquaintance: 'Got scraps? No? Still nice to see you.',
+      friend: 'The pile hit 140 degrees today. I am emotional about it.',
+      trusted: 'You and me, we are the soil people of this block.',
+      family: 'Grab a fork. We turn it together.',
+    },
+    farewell: { stranger: 'Bring greens next time.', friend: 'Everything rots eventually. That is the good news.' },
+  }),
+  neighbor_robin: neighborEntry({
+    id: 'neighbor_robin', name: 'Robin', role: 'Birdwatcher', personality: 'Quiet, observant, keeps a notebook',
+    questFocus: 'Bird counts, pollinators, foraging', emotion: 'neutral', home: { x: -6.3, z: 2.6 },
+    greeting: {
+      stranger: 'Shh. Oh, sorry. You scared off a wren. It is fine.',
+      acquaintance: 'Hello. I logged a goldfinch in your yard yesterday.',
+      friend: 'I named a sparrow after you. It is very brave.',
+      trusted: 'Sit with me a minute. Just listen.',
+      family: 'The whole block sounds different since you started growing.',
+    },
+    farewell: { stranger: 'Keep your eyes up.', friend: 'Tell me if you see anything with yellow wings.' },
+  }),
 };
 
 const TIER_KEY_MAP = {

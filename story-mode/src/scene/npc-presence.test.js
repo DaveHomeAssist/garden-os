@@ -38,7 +38,7 @@ describe('npc presence', () => {
       const state = stateFor(season);
       const zones = ['neighborhood', 'meadow', 'forest_edge', 'market_square', 'greenhouse', 'riverside'];
       const seen = zones.flatMap((zone) => getNPCsPresentInZone(zone, state).map((npc) => npc.id));
-      expect(seen.sort()).toEqual(['lila', 'maya', 'old_gus']);
+      expect(seen.sort()).toEqual(['lila', 'maya', 'neighbor_jo', 'neighbor_pat', 'neighbor_robin', 'neighbor_sam', 'old_gus']);
     });
   });
 });

@@ -8,7 +8,7 @@ const ENGINE_REQUIREMENT_TYPES = new Set([
   'item_found', 'item_traded', 'reputation', 'season', 'spot_foraged', 'zone_visited',
 ]);
 const ZONE_IDS = new Set(Object.keys(WORLD_MAP.zones ?? {}));
-const ECHO_SPEAKERS = new Set(['old_gus', 'maya', 'lila']);
+const ECHO_SPEAKERS = new Set(['old_gus', 'maya', 'lila', 'neighbor_pat', 'neighbor_sam', 'neighbor_jo', 'neighbor_robin']);
 
 function validateOutcome(quest, outcome, index) {
   const errors = [];

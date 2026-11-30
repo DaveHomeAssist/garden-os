@@ -524,6 +524,285 @@ const AUTHORITY_QUEST_REWARDS = {
       { amount: 1, id: 'scoring_buff_global_5pct', type: 'item' },
     ],
   },
+  town_pat_starter_rows: {
+    outcomes: {
+      pat_starter_rows_a: [
+        { amount: 3, id: 'plant_matter', type: 'item' },
+        { amount: 5, id: 'neighbor_pat', type: 'reputation' },
+        { amount: 10, id: 'gardening', type: 'xp' },
+        { amount: 3, id: 'neighbor_pat', type: 'reputation' },
+      ],
+      pat_starter_rows_b: [
+        { amount: 3, id: 'plant_matter', type: 'item' },
+        { amount: 5, id: 'neighbor_pat', type: 'reputation' },
+        { amount: 10, id: 'gardening', type: 'xp' },
+        { amount: 5, id: 'soil_science', type: 'xp' },
+      ],
+    },
+    rewards: [
+      { amount: 3, id: 'plant_matter', type: 'item' },
+      { amount: 5, id: 'neighbor_pat', type: 'reputation' },
+      { amount: 10, id: 'gardening', type: 'xp' },
+    ],
+  },
+  town_robin_marigold_lookout: {
+    outcomes: {
+      robin_marigold_lookout_a: [
+        { amount: 2, id: 'plant_fiber', type: 'item' },
+        { amount: 5, id: 'neighbor_robin', type: 'reputation' },
+        { amount: 3, id: 'neighbor_robin', type: 'reputation' },
+      ],
+      robin_marigold_lookout_b: [
+        { amount: 2, id: 'plant_fiber', type: 'item' },
+        { amount: 5, id: 'neighbor_robin', type: 'reputation' },
+        { amount: 3, id: 'neighbor_sam', type: 'reputation' },
+      ],
+    },
+    rewards: [
+      { amount: 2, id: 'plant_fiber', type: 'item' },
+      { amount: 5, id: 'neighbor_robin', type: 'reputation' },
+    ],
+  },
+  town_jo_first_scraps: {
+    outcomes: {
+      jo_first_scraps_a: [
+        { amount: 2, id: 'compost', type: 'item' },
+        { amount: 5, id: 'neighbor_jo', type: 'reputation' },
+        { amount: 10, id: 'composting', type: 'xp' },
+      ],
+      jo_first_scraps_b: [
+        { amount: 2, id: 'compost', type: 'item' },
+        { amount: 5, id: 'neighbor_jo', type: 'reputation' },
+        { amount: 3, id: 'neighbor_pat', type: 'reputation' },
+      ],
+    },
+    rewards: [
+      { amount: 2, id: 'compost', type: 'item' },
+      { amount: 5, id: 'neighbor_jo', type: 'reputation' },
+    ],
+  },
+  town_sam_bean_blossoms: {
+    outcomes: {
+      sam_bean_blossoms_a: [
+        { amount: 1, id: 'fertilizer_bag', type: 'item' },
+        { amount: 5, id: 'neighbor_sam', type: 'reputation' },
+        { amount: 3, id: 'neighbor_sam', type: 'reputation' },
+      ],
+      sam_bean_blossoms_b: [
+        { amount: 1, id: 'fertilizer_bag', type: 'item' },
+        { amount: 5, id: 'neighbor_sam', type: 'reputation' },
+        { amount: 5, id: 'gardening', type: 'xp' },
+      ],
+    },
+    rewards: [
+      { amount: 1, id: 'fertilizer_bag', type: 'item' },
+      { amount: 5, id: 'neighbor_sam', type: 'reputation' },
+    ],
+  },
+  town_pat_carrot_count: {
+    outcomes: {
+      pat_carrot_count_a: [
+        { amount: 1, id: 'mulch_bag', type: 'item' },
+        { amount: 5, id: 'neighbor_pat', type: 'reputation' },
+        { amount: 3, id: 'neighbor_pat', type: 'reputation' },
+      ],
+      pat_carrot_count_b: [
+        { amount: 1, id: 'mulch_bag', type: 'item' },
+        { amount: 5, id: 'neighbor_pat', type: 'reputation' },
+        { amount: 3, id: 'neighbor_jo', type: 'reputation' },
+      ],
+    },
+    rewards: [
+      { amount: 1, id: 'mulch_bag', type: 'item' },
+      { amount: 5, id: 'neighbor_pat', type: 'reputation' },
+    ],
+  },
+  town_robin_mailbox_mint: {
+    outcomes: {
+      robin_mailbox_mint_a: [
+        { amount: 5, id: 'neighbor_robin', type: 'reputation' },
+        { amount: 10, id: 'foraging', type: 'xp' },
+        { amount: 3, id: 'neighbor_sam', type: 'reputation' },
+      ],
+      robin_mailbox_mint_b: [
+        { amount: 5, id: 'neighbor_robin', type: 'reputation' },
+        { amount: 10, id: 'foraging', type: 'xp' },
+        { amount: 3, id: 'neighbor_robin', type: 'reputation' },
+      ],
+    },
+    rewards: [
+      { amount: 5, id: 'neighbor_robin', type: 'reputation' },
+      { amount: 10, id: 'foraging', type: 'xp' },
+    ],
+  },
+  town_jo_winter_greens: {
+    outcomes: {
+      jo_winter_greens_a: [
+        { amount: 3, id: 'compost', type: 'item' },
+        { amount: 5, id: 'neighbor_jo', type: 'reputation' },
+        { amount: 10, id: 'composting', type: 'xp' },
+      ],
+      jo_winter_greens_b: [
+        { amount: 3, id: 'compost', type: 'item' },
+        { amount: 5, id: 'neighbor_jo', type: 'reputation' },
+        { amount: 3, id: 'neighbor_jo', type: 'reputation' },
+      ],
+    },
+    rewards: [
+      { amount: 3, id: 'compost', type: 'item' },
+      { amount: 5, id: 'neighbor_jo', type: 'reputation' },
+    ],
+  },
+  town_sam_kale_for_bees: {
+    outcomes: {
+      sam_kale_for_bees_a: [
+        { amount: 2, id: 'fertilizer_bag', type: 'item' },
+        { amount: 5, id: 'neighbor_sam', type: 'reputation' },
+        { amount: 3, id: 'neighbor_sam', type: 'reputation' },
+      ],
+      sam_kale_for_bees_b: [
+        { amount: 2, id: 'fertilizer_bag', type: 'item' },
+        { amount: 5, id: 'neighbor_sam', type: 'reputation' },
+        { amount: 3, id: 'lila', type: 'reputation' },
+      ],
+    },
+    rewards: [
+      { amount: 2, id: 'fertilizer_bag', type: 'item' },
+      { amount: 5, id: 'neighbor_sam', type: 'reputation' },
+    ],
+  },
+  town_pat_zucchini_pact: {
+    outcomes: {
+      pat_zucchini_pact_a: [
+        { amount: 5, id: 'plant_matter', type: 'item' },
+        { amount: 5, id: 'neighbor_pat', type: 'reputation' },
+        { amount: 3, id: 'neighbor_pat', type: 'reputation' },
+      ],
+      pat_zucchini_pact_b: [
+        { amount: 5, id: 'plant_matter', type: 'item' },
+        { amount: 5, id: 'neighbor_pat', type: 'reputation' },
+        { amount: 3, id: 'lila', type: 'reputation' },
+      ],
+    },
+    rewards: [
+      { amount: 5, id: 'plant_matter', type: 'item' },
+      { amount: 5, id: 'neighbor_pat', type: 'reputation' },
+    ],
+  },
+  town_robin_cucumber_trellis: {
+    outcomes: {
+      robin_cucumber_trellis_a: [
+        { amount: 3, id: 'garden_twine', type: 'item' },
+        { amount: 5, id: 'neighbor_robin', type: 'reputation' },
+        { amount: 10, id: 'crafting', type: 'xp' },
+      ],
+      robin_cucumber_trellis_b: [
+        { amount: 3, id: 'garden_twine', type: 'item' },
+        { amount: 5, id: 'neighbor_robin', type: 'reputation' },
+        { amount: 3, id: 'neighbor_robin', type: 'reputation' },
+      ],
+    },
+    rewards: [
+      { amount: 3, id: 'garden_twine', type: 'item' },
+      { amount: 5, id: 'neighbor_robin', type: 'reputation' },
+    ],
+  },
+  town_jo_cabbage_patch: {
+    outcomes: {
+      jo_cabbage_patch_a: [
+        { amount: 3, id: 'compost', type: 'item' },
+        { amount: 5, id: 'neighbor_jo', type: 'reputation' },
+        { amount: 10, id: 'composting', type: 'xp' },
+      ],
+      jo_cabbage_patch_b: [
+        { amount: 3, id: 'compost', type: 'item' },
+        { amount: 5, id: 'neighbor_jo', type: 'reputation' },
+        { amount: 3, id: 'lila', type: 'reputation' },
+      ],
+    },
+    rewards: [
+      { amount: 3, id: 'compost', type: 'item' },
+      { amount: 5, id: 'neighbor_jo', type: 'reputation' },
+    ],
+  },
+  town_sam_garlic_guard: {
+    outcomes: {
+      sam_garlic_guard_a: [
+        { amount: 2, id: 'fertilizer_bag', type: 'item' },
+        { amount: 5, id: 'neighbor_sam', type: 'reputation' },
+        { amount: 3, id: 'maya', type: 'reputation' },
+      ],
+      sam_garlic_guard_b: [
+        { amount: 2, id: 'fertilizer_bag', type: 'item' },
+        { amount: 5, id: 'neighbor_sam', type: 'reputation' },
+        { amount: 3, id: 'neighbor_sam', type: 'reputation' },
+      ],
+    },
+    rewards: [
+      { amount: 2, id: 'fertilizer_bag', type: 'item' },
+      { amount: 5, id: 'neighbor_sam', type: 'reputation' },
+    ],
+  },
+  town_pat_chard_swap: {
+    outcomes: {
+      pat_chard_swap_a: [
+        { amount: 5, id: 'plant_matter', type: 'item' },
+        { amount: 5, id: 'neighbor_pat', type: 'reputation' },
+        { amount: 10, id: 'social', type: 'xp' },
+        { amount: 5, id: 'social', type: 'xp' },
+      ],
+      pat_chard_swap_b: [
+        { amount: 5, id: 'plant_matter', type: 'item' },
+        { amount: 5, id: 'neighbor_pat', type: 'reputation' },
+        { amount: 10, id: 'social', type: 'xp' },
+        { amount: 3, id: 'neighbor_pat', type: 'reputation' },
+      ],
+    },
+    rewards: [
+      { amount: 5, id: 'plant_matter', type: 'item' },
+      { amount: 5, id: 'neighbor_pat', type: 'reputation' },
+      { amount: 10, id: 'social', type: 'xp' },
+    ],
+  },
+  town_robin_strawberry_watch: {
+    outcomes: {
+      robin_strawberry_watch_a: [
+        { amount: 5, id: 'neighbor_robin', type: 'reputation' },
+        { amount: 15, id: 'foraging', type: 'xp' },
+        { amount: 3, id: 'neighbor_robin', type: 'reputation' },
+      ],
+      robin_strawberry_watch_b: [
+        { amount: 5, id: 'neighbor_robin', type: 'reputation' },
+        { amount: 15, id: 'foraging', type: 'xp' },
+        { amount: 5, id: 'crafting', type: 'xp' },
+      ],
+    },
+    rewards: [
+      { amount: 5, id: 'neighbor_robin', type: 'reputation' },
+      { amount: 15, id: 'foraging', type: 'xp' },
+    ],
+  },
+  town_jo_block_party: {
+    outcomes: {
+      jo_block_party_a: [
+        { amount: 3, id: 'compost', type: 'item' },
+        { amount: 10, id: 'neighbor_jo', type: 'reputation' },
+        { amount: 15, id: 'composting', type: 'xp' },
+        { amount: 3, id: 'neighbor_jo', type: 'reputation' },
+      ],
+      jo_block_party_b: [
+        { amount: 3, id: 'compost', type: 'item' },
+        { amount: 10, id: 'neighbor_jo', type: 'reputation' },
+        { amount: 15, id: 'composting', type: 'xp' },
+        { amount: 3, id: 'lila', type: 'reputation' },
+      ],
+    },
+    rewards: [
+      { amount: 3, id: 'compost', type: 'item' },
+      { amount: 10, id: 'neighbor_jo', type: 'reputation' },
+      { amount: 15, id: 'composting', type: 'xp' },
+    ],
+  },
 };
 
 const AUTHORITY_FESTIVAL_ACTIVITY_REWARDS = {

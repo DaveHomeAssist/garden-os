@@ -97,7 +97,20 @@ function describeRequirement(requirement, quest = null) {
 }
 
 /** Where to find whoever hands out / takes back a quest, for the quest log. */
+/** Neighbors are out on the street now; their notes stay on the board too. */
+function isStreetNeighbor(npcId) {
+  return Boolean(NEIGHBOR_NAMES[npcId] && getNPC(npcId));
+}
+
+/** Who to go back to for a quest: "Pat (or the notice board)", "the notice board", "Lila". */
+function describeReturnTarget(quest) {
+  if (isStreetNeighbor(quest?.npc)) return `${NEIGHBOR_NAMES[quest.npc]} (or the notice board)`;
+  if (isNoticeBoardQuest(quest)) return 'the notice board';
+  return getQuestGiverName(quest?.npc);
+}
+
 function describeQuestGiverLocation(quest, presenceZone = null) {
+  if (isStreetNeighbor(quest?.npc)) return `${NEIGHBOR_NAMES[quest.npc]} · The Neighborhood (or the notice board)`;
   if (isNoticeBoardQuest(quest)) return 'Neighborhood notice board';
   const name = getQuestGiverName(quest?.npc);
   return presenceZone ? `${name} · ${zoneName(presenceZone)}` : name;
@@ -106,6 +119,7 @@ function describeQuestGiverLocation(quest, presenceZone = null) {
 export {
   NEIGHBOR_NAMES,
   describeQuestGiverLocation,
+  describeReturnTarget,
   describeRequirement,
   getQuestGiverName,
   getNoticeBoardGivers,

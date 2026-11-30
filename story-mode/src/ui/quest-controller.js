@@ -40,6 +40,7 @@ import { resolveNpcPresence } from '../scene/npc-presence.js';
 import { getLatestChoiceEcho } from '../data/quest-echoes.js';
 import {
   describeQuestGiverLocation,
+  describeReturnTarget,
   getNoticeBoardGivers,
   isNoticeBoardQuest,
   describeRequirement,
@@ -51,7 +52,7 @@ const ACTIVE_STATES = new Set([QuestStates.ACCEPTED, QuestStates.IN_PROGRESS, Qu
 const BOARD_SITE_ID = 'neighborhood_notice_board';
 const FESTIVAL_HOSTS = ['old_gus', 'maya', 'lila'];
 const ORDERED_TIERS = Object.values(ReputationTiers).sort((a, b) => a.threshold - b.threshold);
-const QUEST_SPEAKERS = new Set(['old_gus', 'maya', 'lila']);
+const QUEST_SPEAKERS = new Set(['old_gus', 'maya', 'lila', 'neighbor_pat', 'neighbor_sam', 'neighbor_jo', 'neighbor_robin']);
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -224,7 +225,7 @@ export function createQuestController({
   function drop(questId) {
     const quest = questById(questId);
     if (!quest || !isActive(questId) || !questEngine.abandonQuest(questId)) return false;
-    showToast(`Dropped “${quest.title}”. You can pick it up again from ${isNoticeBoardQuest(quest) ? 'the notice board' : getQuestGiverName(quest.npc)}.`, 3000, 'info');
+    showToast(`Dropped “${quest.title}”. You can pick it up again from ${describeReturnTarget(quest)}.`, 3000, 'info');
     persist();
     render();
     return true;
@@ -634,7 +635,7 @@ export function createQuestController({
       .forEach((change) => {
         const quest = questById(change.questId);
         if (!quest) return;
-        const where = isNoticeBoardQuest(quest) ? 'the notice board' : getQuestGiverName(quest.npc);
+        const where = describeReturnTarget(quest);
         showToast(`Ready to turn in: ${quest.title}. Return to ${where}.`, 3200, 'success');
       });
     if (changes.length) persist();
@@ -665,6 +666,72 @@ export function createQuestController({
   function presenceZone(quest, state) {
     if (isNoticeBoardQuest(quest)) return 'neighborhood';
     return resolveNpcPresence(quest.npc, state, canEnterZone ? { canEnterZone } : {})?.zone ?? null;
+  }
+
+  /** '!' / '?' marker for a figure: 'ready' (turn-in waiting), 'offer' (new request) or null. */
+  function getGiverMarker(npcId, state = getState()) {
+    if (state.campaign?.sandbox) return null;
+    const status = giverStatus([npcId], state);
+    if (status.ready) return 'ready';
+    if (status.offers) return 'offer';
+    return null;
+  }
+
+  function giverPresenceZone(npcId, state) {
+    return resolveNpcPresence(npcId, state, canEnterZone ? { canEnterZone } : {})?.zone ?? null;
+  }
+
+  /**
+   * The one next thing to do, for the HUD line and the world pointer:
+   * { kind: 'turnin' | 'offer' | 'progress', text, npcId?, zone? }.
+   * Turn-ins first, then a new request from someone you can walk to (town
+   * errands before the rest), then the first unfinished step of an active quest.
+   */
+  function getNextObjective(state = getState()) {
+    if (state.campaign?.sandbox) return null;
+    const active = questEngine.getActiveQuests();
+    const ready = active.find((quest) => isReady(quest, state));
+    if (ready) {
+      const zone = giverPresenceZone(ready.npc, state) ?? presenceZone(ready, state);
+      return {
+        kind: 'turnin',
+        questId: ready.id,
+        npcId: getNPC(ready.npc) ? ready.npc : null,
+        zone,
+        text: `Turn in “${ready.title}” to ${describeReturnTarget(ready)}`,
+      };
+    }
+    if (active.length < 3) {
+      const offers = deck()
+        .filter((quest) => isAvailable(quest, state) && getNPC(quest.npc))
+        .map((quest) => ({ quest, zone: giverPresenceZone(quest.npc, state) }))
+        .filter((entry) => entry.zone);
+      offers.sort((a, b) => Number(Boolean(b.quest.errand)) - Number(Boolean(a.quest.errand))
+        || Number(b.zone === 'neighborhood') - Number(a.zone === 'neighborhood'));
+      const offer = offers[0];
+      if (offer) {
+        return {
+          kind: 'offer',
+          questId: offer.quest.id,
+          npcId: offer.quest.npc,
+          zone: offer.zone,
+          text: `${getQuestGiverName(offer.quest.npc)} has a request: “${offer.quest.title}”`,
+        };
+      }
+    }
+    for (const quest of active) {
+      const line = progressLines(quest, state).find((entry) => !entry.met);
+      if (line) {
+        return {
+          kind: 'progress',
+          questId: quest.id,
+          npcId: null,
+          zone: null,
+          text: `${line.label} (${line.current}/${line.target})`,
+        };
+      }
+    }
+    return null;
   }
 
   const TRACKER_COLLAPSED_KEY = 'gos-quest-tracker-collapsed';
@@ -705,7 +772,7 @@ export function createQuestController({
         <li class="quest-tracker__item${ready ? ' is-ready' : ''}">
           <div class="quest-tracker__title">${escapeHtml(quest.title)}${quest.modded ? ' <span class="quest-modded-tag">Modded</span>' : ''}</div>
           ${ready
-    ? `<div class="quest-tracker__giver">Return to ${escapeHtml(isNoticeBoardQuest(quest) ? 'the notice board' : giver)}</div>`
+    ? `<div class="quest-tracker__giver">Return to ${escapeHtml(describeReturnTarget(quest))}</div>`
     : `<ul class="quest-tracker__steps">${lines.map((line) => `
               <li class="${line.met ? 'is-done' : ''}">${escapeHtml(line.label)} <span>${line.current}/${line.target}</span></li>`).join('')}
             </ul>`}
@@ -842,6 +909,8 @@ export function createQuestController({
     getSiteInteractables,
     decorateNpcInteractable,
     getNpcLabel,
+    getGiverMarker,
+    getNextObjective,
     getSiteLabel: (siteId, state) => {
       const site = getQuestSite(siteId);
       return site ? getSiteLabel(site, state ?? getState()) : null;

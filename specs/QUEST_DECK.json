@@ -1,8 +1,8 @@
 {
   "$schema": "garden-os-quest-deck-v1",
   "version": 2,
-  "description": "Quest deck for Let It Grow. 25 quests across 7 NPCs, including zone-specific exploration, biome, advanced, and community quests.",
-  "lastUpdated": "2026-10-13",
+  "description": "Quest deck for Let It Grow. 40 quests across 7 NPCs, including zone-specific exploration, biome, advanced, community quests and one town errand per chapter.",
+  "lastUpdated": "2026-11-30",
   "quests": [
     {
       "id": "gus_tomatoes",
@@ -3537,6 +3537,1851 @@
             {
               "npc": "old_gus",
               "line": "Jo showed me your festival write-up. Next year's champion will have it easier."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_pat_starter_rows",
+      "npc": "neighbor_pat",
+      "type": "assist",
+      "title": "Starter Rows",
+      "description": "Pat wants to see a real first planting before lending you their good hand trowel. Two heads of lettuce in your bed will do.",
+      "acceptDialogue": "First bed of the year? Same here. Tell you what: get two lettuces in the ground and I'll give you the plant matter I've been hoarding. Everybody starts with lettuce. It forgives you.",
+      "progressDialogue": "Two lettuces. That's all. You'll feel like a farmer the second they're in.",
+      "completeDialogue": "Look at you, a gardener already. Here, this plant matter will feed the next round. Come find me any time something new sprouts.",
+      "requirements": [
+        {
+          "type": "crop_planted",
+          "id": "lettuce",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "plant_matter",
+          "amount": 3
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_pat",
+          "amount": 5
+        },
+        {
+          "type": "xp",
+          "id": "gardening",
+          "amount": 10
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 1,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "pat_starter_rows_a",
+          "label": "Thank Pat over the fence",
+          "summary": "You and Pat talk lettuce until the streetlights come on.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "plant_matter",
+              "amount": 3
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "gardening",
+              "amount": 10
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "pat_starter_rows_a",
+            "flag": "town_pat_starter_rows:pat_starter_rows_a",
+            "npc": "neighbor_pat"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Thank Pat over the fence",
+              "summary": "You and Pat talk lettuce until the streetlights come on."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "lila",
+              "line": "Pat says you put your first lettuce in. Good. Now grow me some basil."
+            }
+          ]
+        },
+        {
+          "id": "pat_starter_rows_b",
+          "label": "Ask Pat for a tip",
+          "summary": "Pat swears by watering at dawn. You write it down.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "plant_matter",
+              "amount": 3
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "gardening",
+              "amount": 10
+            },
+            {
+              "type": "xp",
+              "id": "soil_science",
+              "amount": 5
+            }
+          ],
+          "worldState": {
+            "branch": "pat_starter_rows_b",
+            "flag": "town_pat_starter_rows:pat_starter_rows_b",
+            "npc": "neighbor_pat"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Ask Pat for a tip",
+              "summary": "Pat swears by watering at dawn. You write it down."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "old_gus",
+              "line": "Pat told me you picked “ask pat for a tip” on Starter Rows. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_robin_marigold_lookout",
+      "npc": "neighbor_robin",
+      "type": "discover",
+      "title": "Marigold Lookout",
+      "description": "Robin is counting pollinators on the block. A marigold in your bed gives the bees and hoverflies one more stop to log.",
+      "acceptDialogue": "I'm counting who visits the block. Bees, hoverflies, the odd lost butterfly. Plant one marigold for me? Orange is basically a neon sign to them.",
+      "progressDialogue": "One marigold. Then I sit very still with my notebook. It's the most exciting part of my week.",
+      "completeDialogue": "There it is. Already a hoverfly on it. Write that down. Actually, I will. Here's some plant fiber from my feeder project.",
+      "requirements": [
+        {
+          "type": "crop_planted",
+          "id": "marigold",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "plant_fiber",
+          "amount": 2
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_robin",
+          "amount": 5
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 1,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "robin_marigold_lookout_a",
+          "label": "Count visitors with Robin",
+          "summary": "You log three bees and a hoverfly. Robin is thrilled.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "plant_fiber",
+              "amount": 2
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_robin",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_robin",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "robin_marigold_lookout_a",
+            "flag": "town_robin_marigold_lookout:robin_marigold_lookout_a",
+            "npc": "neighbor_robin"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Count visitors with Robin",
+              "summary": "You log three bees and a hoverfly. Robin is thrilled."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "neighbor_sam",
+              "line": "Robin says your marigold is a bee magnet. The hive agrees."
+            }
+          ]
+        },
+        {
+          "id": "robin_marigold_lookout_b",
+          "label": "Plant one by the curb too",
+          "summary": "A second marigold goes in where the whole street can see it.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "plant_fiber",
+              "amount": 2
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_robin",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_sam",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "robin_marigold_lookout_b",
+            "flag": "town_robin_marigold_lookout:robin_marigold_lookout_b",
+            "npc": "neighbor_robin"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Plant one by the curb too",
+              "summary": "A second marigold goes in where the whole street can see it."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "old_gus",
+              "line": "Robin told me you picked “plant one by the curb too” on Marigold Lookout. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_jo_first_scraps",
+      "npc": "neighbor_jo",
+      "type": "fetch",
+      "title": "First Scraps",
+      "description": "Jo's compost pile is all cardboard and no greens. Any four harvested crops will get it cooking.",
+      "acceptDialogue": "The pile's starving. All brown, no green. Bring in four crops' worth of anything from your harvests and I'll pay you back in compost. Dirt for dirt.",
+      "progressDialogue": "Four harvested crops. Leaves, stems, the ugly ones. The pile isn't picky.",
+      "completeDialogue": "Now that's a pile with ambition. Take this compost, it's from last year's batch. Your bed will thank you.",
+      "requirements": [
+        {
+          "type": "crop_harvested",
+          "id": "any",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "compost",
+          "amount": 2
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_jo",
+          "amount": 5
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 2,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "jo_first_scraps_a",
+          "label": "Turn the pile with Jo",
+          "summary": "You turn the pile together. It steams in the cold air.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "compost",
+              "amount": 2
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_jo",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "composting",
+              "amount": 10
+            }
+          ],
+          "worldState": {
+            "branch": "jo_first_scraps_a",
+            "flag": "town_jo_first_scraps:jo_first_scraps_a",
+            "npc": "neighbor_jo"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Turn the pile with Jo",
+              "summary": "You turn the pile together. It steams in the cold air."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "neighbor_pat",
+              "line": "Jo's pile is actually warm now. You did that?"
+            }
+          ]
+        },
+        {
+          "id": "jo_first_scraps_b",
+          "label": "Tell the neighbors about it",
+          "summary": "You spread the word. Two neighbors drop off scraps by evening.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "compost",
+              "amount": 2
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_jo",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "jo_first_scraps_b",
+            "flag": "town_jo_first_scraps:jo_first_scraps_b",
+            "npc": "neighbor_jo"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Tell the neighbors about it",
+              "summary": "You spread the word. Two neighbors drop off scraps by evening."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "old_gus",
+              "line": "Jo told me you picked “tell the neighbors about it” on First Scraps. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_sam_bean_blossoms",
+      "npc": "neighbor_sam",
+      "type": "assist",
+      "title": "Bean Blossoms",
+      "description": "Sam's bees need summer flowers. Bush beans bloom early and the hive loves them. Two plants will help.",
+      "acceptDialogue": "Summer's when my bees get picky. Bush beans flower early and the bees go wild for them. Plant two for me? I'll pay you in fertilizer.",
+      "progressDialogue": "Two bush beans. The bees are waiting. Not patiently.",
+      "completeDialogue": "Bean flowers! The scouts will find them by lunch. Here, a bag of fertilizer. The bees insisted.",
+      "requirements": [
+        {
+          "type": "crop_planted",
+          "id": "bush_beans",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "fertilizer_bag",
+          "amount": 1
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_sam",
+          "amount": 5
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 2,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "sam_bean_blossoms_a",
+          "label": "Watch the hive with Sam",
+          "summary": "Sam lends you a veil. The bees hum around you like a radio.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "fertilizer_bag",
+              "amount": 1
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_sam",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_sam",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "sam_bean_blossoms_a",
+            "flag": "town_sam_bean_blossoms:sam_bean_blossoms_a",
+            "npc": "neighbor_sam"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Watch the hive with Sam",
+              "summary": "Sam lends you a veil. The bees hum around you like a radio."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "neighbor_robin",
+              "line": "Sam's bees have been all over your beans. I counted."
+            }
+          ]
+        },
+        {
+          "id": "sam_bean_blossoms_b",
+          "label": "Save some bean seed",
+          "summary": "You set aside a few pods to dry for next year.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "fertilizer_bag",
+              "amount": 1
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_sam",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "gardening",
+              "amount": 5
+            }
+          ],
+          "worldState": {
+            "branch": "sam_bean_blossoms_b",
+            "flag": "town_sam_bean_blossoms:sam_bean_blossoms_b",
+            "npc": "neighbor_sam"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Save some bean seed",
+              "summary": "You set aside a few pods to dry for next year."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "lila",
+              "line": "Sam told me you picked “save some bean seed” on Bean Blossoms. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_pat_carrot_count",
+      "npc": "neighbor_pat",
+      "type": "assist",
+      "title": "Carrot Count",
+      "description": "Pat bet Jo that you could fit three carrots in a single planting. Prove Pat right.",
+      "acceptDialogue": "Okay, I made a bet. Jo says nobody on the block grows carrots right. Plant three and make me look smart?",
+      "progressDialogue": "Three carrots. My reputation is literally riding on this.",
+      "completeDialogue": "Ha! Three carrots. Jo owes me lunch. Here, a mulch bag for your trouble. Keep those roots cool.",
+      "requirements": [
+        {
+          "type": "crop_planted",
+          "id": "carrot",
+          "count": 3
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "mulch_bag",
+          "amount": 1
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_pat",
+          "amount": 5
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 3,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "pat_carrot_count_a",
+          "label": "Rub it in a little",
+          "summary": "Pat collects on the bet. Jo laughs it off.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "mulch_bag",
+              "amount": 1
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "pat_carrot_count_a",
+            "flag": "town_pat_carrot_count:pat_carrot_count_a",
+            "npc": "neighbor_pat"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Rub it in a little",
+              "summary": "Pat collects on the bet. Jo laughs it off."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "neighbor_jo",
+              "line": "Pat won't stop talking about your carrots. Fine. They're good carrots."
+            }
+          ]
+        },
+        {
+          "id": "pat_carrot_count_b",
+          "label": "Split the win with Jo",
+          "summary": "You invite Jo to the lunch too.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "mulch_bag",
+              "amount": 1
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_jo",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "pat_carrot_count_b",
+            "flag": "town_pat_carrot_count:pat_carrot_count_b",
+            "npc": "neighbor_pat"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Split the win with Jo",
+              "summary": "You invite Jo to the lunch too."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "lila",
+              "line": "Pat told me you picked “split the win with jo” on Carrot Count. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_robin_mailbox_mint",
+      "npc": "neighbor_robin",
+      "type": "discover",
+      "title": "Mint by the Mailbox",
+      "description": "Robin spotted wild mint by the mailboxes. Forage it once so Robin can log the patch.",
+      "acceptDialogue": "There's mint growing wild by the mailboxes. Could you pick some? Gently. I want to log whether it comes back next season.",
+      "progressDialogue": "The mint patch is by the mailboxes on the west side of the street. Just one good forage.",
+      "completeDialogue": "That smell! I'll mark the patch on my map. Take some foraging tips while you're here.",
+      "requirements": [
+        {
+          "type": "spot_foraged",
+          "id": "neighborhood_mailbox_mint",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "reputation",
+          "id": "neighbor_robin",
+          "amount": 5
+        },
+        {
+          "type": "xp",
+          "id": "foraging",
+          "amount": 10
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 3,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "robin_mailbox_mint_a",
+          "label": "Leave half for the bees",
+          "summary": "You pick only the tips and leave the flowers.",
+          "rewards": [
+            {
+              "type": "reputation",
+              "id": "neighbor_robin",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "foraging",
+              "amount": 10
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_sam",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "robin_mailbox_mint_a",
+            "flag": "town_robin_mailbox_mint:robin_mailbox_mint_a",
+            "npc": "neighbor_robin"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Leave half for the bees",
+              "summary": "You pick only the tips and leave the flowers."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "lila",
+              "line": "Robin brought me mint from the mailboxes. Your doing, I hear."
+            }
+          ]
+        },
+        {
+          "id": "robin_mailbox_mint_b",
+          "label": "Brew it for Robin",
+          "summary": "Robin gets a jar of mint tea for their notebook breaks.",
+          "rewards": [
+            {
+              "type": "reputation",
+              "id": "neighbor_robin",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "foraging",
+              "amount": 10
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_robin",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "robin_mailbox_mint_b",
+            "flag": "town_robin_mailbox_mint:robin_mailbox_mint_b",
+            "npc": "neighbor_robin"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Brew it for Robin",
+              "summary": "Robin gets a jar of mint tea for their notebook breaks."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "maya",
+              "line": "Robin told me you picked “brew it for robin” on Mint by the Mailbox. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_jo_winter_greens",
+      "npc": "neighbor_jo",
+      "type": "assist",
+      "title": "Winter Greens",
+      "description": "Cold weather means slow compost. Jo wants proof that greens still grow in winter. Two bok choy will do.",
+      "acceptDialogue": "Winter's when everybody gives up on their beds. Not you, right? Plant two bok choy. Cold-hardy, quick, and the scraps keep my pile alive.",
+      "progressDialogue": "Two bok choy. Cold doesn't scare them.",
+      "completeDialogue": "Green in winter. That's the spirit. Take three bags of compost. You've earned your share of the pile.",
+      "requirements": [
+        {
+          "type": "crop_planted",
+          "id": "bok_choy",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "compost",
+          "amount": 3
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_jo",
+          "amount": 5
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 4,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "jo_winter_greens_a",
+          "label": "Cover the pile for Jo",
+          "summary": "You throw a tarp over the pile before the frost.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "compost",
+              "amount": 3
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_jo",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "composting",
+              "amount": 10
+            }
+          ],
+          "worldState": {
+            "branch": "jo_winter_greens_a",
+            "flag": "town_jo_winter_greens:jo_winter_greens_a",
+            "npc": "neighbor_jo"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Cover the pile for Jo",
+              "summary": "You throw a tarp over the pile before the frost."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "neighbor_pat",
+              "line": "Jo says you're the only one still growing in winter. Show-off."
+            }
+          ]
+        },
+        {
+          "id": "jo_winter_greens_b",
+          "label": "Share a bowl of greens",
+          "summary": "Jo cooks the first bok choy on a camp stove.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "compost",
+              "amount": 3
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_jo",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_jo",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "jo_winter_greens_b",
+            "flag": "town_jo_winter_greens:jo_winter_greens_b",
+            "npc": "neighbor_jo"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Share a bowl of greens",
+              "summary": "Jo cooks the first bok choy on a camp stove."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "old_gus",
+              "line": "Jo told me you picked “share a bowl of greens” on Winter Greens. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_sam_kale_for_bees",
+      "npc": "neighbor_sam",
+      "type": "fetch",
+      "title": "Kale Gone to Flower",
+      "description": "Kale that bolts makes early yellow flowers the bees love. Sam needs two kale harvested.",
+      "acceptDialogue": "Here's a secret: kale that goes to flower feeds bees in early spring when nothing else does. Grow and harvest two kale and save me the stalks?",
+      "progressDialogue": "Two kale harvests. The stalks go to the bees, the leaves go to you.",
+      "completeDialogue": "Perfect stalks. The bees will be on these by morning. Two bags of fertilizer, as promised.",
+      "requirements": [
+        {
+          "type": "crop_harvested",
+          "id": "kale",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "fertilizer_bag",
+          "amount": 2
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_sam",
+          "amount": 5
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 5,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "sam_kale_for_bees_a",
+          "label": "Plant the stalks by the hive",
+          "summary": "You and Sam line the hive path with flowering kale.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "fertilizer_bag",
+              "amount": 2
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_sam",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_sam",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "sam_kale_for_bees_a",
+            "flag": "town_sam_kale_for_bees:sam_kale_for_bees_a",
+            "npc": "neighbor_sam"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Plant the stalks by the hive",
+              "summary": "You and Sam line the hive path with flowering kale."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "lila",
+              "line": "Kale chips? From your harvest? Not bad. Needs salt."
+            }
+          ]
+        },
+        {
+          "id": "sam_kale_for_bees_b",
+          "label": "Cook the leaves for the block",
+          "summary": "Kale chips for anyone who stops by.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "fertilizer_bag",
+              "amount": 2
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_sam",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "lila",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "sam_kale_for_bees_b",
+            "flag": "town_sam_kale_for_bees:sam_kale_for_bees_b",
+            "npc": "neighbor_sam"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Cook the leaves for the block",
+              "summary": "Kale chips for anyone who stops by."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "old_gus",
+              "line": "Sam told me you picked “cook the leaves for the block” on Kale Gone to Flower. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_pat_zucchini_pact",
+      "npc": "neighbor_pat",
+      "type": "assist",
+      "title": "The Zucchini Pact",
+      "description": "Pat and you agree to plant just one zucchini each. Nobody needs more than one zucchini.",
+      "acceptDialogue": "Let's make a pact. One zucchini each. ONE. Last year I planted four and had to leave them on porches at night.",
+      "progressDialogue": "One zucchini. Just one. I'm watching.",
+      "completeDialogue": "One zucchini. You kept the pact. Here, five plant matter. You'll need it when that thing takes over.",
+      "requirements": [
+        {
+          "type": "crop_planted",
+          "id": "zucchini",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "plant_matter",
+          "amount": 5
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_pat",
+          "amount": 5
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 6,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "pat_zucchini_pact_a",
+          "label": "Keep the pact",
+          "summary": "One zucchini each. Discipline.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "plant_matter",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "pat_zucchini_pact_a",
+            "flag": "town_pat_zucchini_pact:pat_zucchini_pact_a",
+            "npc": "neighbor_pat"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Keep the pact",
+              "summary": "One zucchini each. Discipline."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "lila",
+              "line": "Zucchini flowers! Pat says you promised me some. Stuffed with ricotta. Trust me."
+            }
+          ]
+        },
+        {
+          "id": "pat_zucchini_pact_b",
+          "label": "Promise to share the extras",
+          "summary": "You promise Lila first pick of the zucchini flowers.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "plant_matter",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "lila",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "pat_zucchini_pact_b",
+            "flag": "town_pat_zucchini_pact:pat_zucchini_pact_b",
+            "npc": "neighbor_pat"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Promise to share the extras",
+              "summary": "You promise Lila first pick of the zucchini flowers."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "old_gus",
+              "line": "Pat told me you picked “promise to share the extras” on The Zucchini Pact. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_robin_cucumber_trellis",
+      "npc": "neighbor_robin",
+      "type": "assist",
+      "title": "Cucumber Trellis",
+      "description": "Robin is building a trellis that doubles as a bird perch. Two slicing cucumbers will climb it.",
+      "acceptDialogue": "I'm building a trellis that's also a perch. Cucumbers climb, birds sit, everybody wins. Plant two slicing cucumbers?",
+      "progressDialogue": "Two slicing cucumbers. The trellis is ready when they are.",
+      "completeDialogue": "Vines and a finch already. Take this twine for your own trellis.",
+      "requirements": [
+        {
+          "type": "crop_planted",
+          "id": "slicing_cucumber",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "garden_twine",
+          "amount": 3
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_robin",
+          "amount": 5
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 7,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "robin_cucumber_trellis_a",
+          "label": "Help Robin raise the trellis",
+          "summary": "The trellis goes up crooked but sturdy.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "garden_twine",
+              "amount": 3
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_robin",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "crafting",
+              "amount": 10
+            }
+          ],
+          "worldState": {
+            "branch": "robin_cucumber_trellis_a",
+            "flag": "town_robin_cucumber_trellis:robin_cucumber_trellis_a",
+            "npc": "neighbor_robin"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Help Robin raise the trellis",
+              "summary": "The trellis goes up crooked but sturdy."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "neighbor_jo",
+              "line": "Robin's trellis is held together by your twine and stubbornness."
+            }
+          ]
+        },
+        {
+          "id": "robin_cucumber_trellis_b",
+          "label": "Count the birds that land",
+          "summary": "Two finches and a wren by afternoon.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "garden_twine",
+              "amount": 3
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_robin",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_robin",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "robin_cucumber_trellis_b",
+            "flag": "town_robin_cucumber_trellis:robin_cucumber_trellis_b",
+            "npc": "neighbor_robin"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Count the birds that land",
+              "summary": "Two finches and a wren by afternoon."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "old_gus",
+              "line": "Robin told me you picked “count the birds that land” on Cucumber Trellis. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_jo_cabbage_patch",
+      "npc": "neighbor_jo",
+      "type": "assist",
+      "title": "Cabbage Patch",
+      "description": "Jo needs outer leaves to keep the winter pile warm. Two compact cabbages will cover it.",
+      "acceptDialogue": "Cabbage outer leaves make the best winter blanket for a compost pile. Plant two compact cabbages and save me the wrappers.",
+      "progressDialogue": "Two compact cabbages. The pile is cold. Help.",
+      "completeDialogue": "Warm again. Feel that? That's the good stuff. Three compost bags, fresh from the core.",
+      "requirements": [
+        {
+          "type": "crop_planted",
+          "id": "compact_cabbage",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "compost",
+          "amount": 3
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_jo",
+          "amount": 5
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 8,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "jo_cabbage_patch_a",
+          "label": "Layer the leaves with Jo",
+          "summary": "Green, brown, green, brown. The pile hums.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "compost",
+              "amount": 3
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_jo",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "composting",
+              "amount": 10
+            }
+          ],
+          "worldState": {
+            "branch": "jo_cabbage_patch_a",
+            "flag": "town_jo_cabbage_patch:jo_cabbage_patch_a",
+            "npc": "neighbor_jo"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Layer the leaves with Jo",
+              "summary": "Green, brown, green, brown. The pile hums."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "lila",
+              "line": "You made kraut with Jo's cabbage? Bring me a jar. I need to judge it."
+            }
+          ]
+        },
+        {
+          "id": "jo_cabbage_patch_b",
+          "label": "Make sauerkraut with the rest",
+          "summary": "Lila gives you a crock and very specific instructions.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "compost",
+              "amount": 3
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_jo",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "lila",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "jo_cabbage_patch_b",
+            "flag": "town_jo_cabbage_patch:jo_cabbage_patch_b",
+            "npc": "neighbor_jo"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Make sauerkraut with the rest",
+              "summary": "Lila gives you a crock and very specific instructions."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "maya",
+              "line": "Jo told me you picked “make sauerkraut with the rest” on Cabbage Patch. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_sam_garlic_guard",
+      "npc": "neighbor_sam",
+      "type": "assist",
+      "title": "Garlic Guard",
+      "description": "Sam swears garlic keeps aphids off the hive flowers. Two garlic in your bed starts the experiment.",
+      "acceptDialogue": "Aphids are back on the hive flowers. My grandmother swore by garlic. Plant two and let's see if she was right.",
+      "progressDialogue": "Two garlic. Science, but with grandma's notes.",
+      "completeDialogue": "No aphids on the near flowers. Grandma was right again. Two bags of fertilizer for the experiment.",
+      "requirements": [
+        {
+          "type": "crop_planted",
+          "id": "garlic",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "fertilizer_bag",
+          "amount": 2
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_sam",
+          "amount": 5
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 9,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "sam_garlic_guard_a",
+          "label": "Write up the results",
+          "summary": "Maya asks for a copy of your notes.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "fertilizer_bag",
+              "amount": 2
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_sam",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "maya",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "sam_garlic_guard_a",
+            "flag": "town_sam_garlic_guard:sam_garlic_guard_a",
+            "npc": "neighbor_sam"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Write up the results",
+              "summary": "Maya asks for a copy of your notes."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "maya",
+              "line": "Sam's garlic results are anecdotal. But fascinating. Send me the raw data."
+            }
+          ]
+        },
+        {
+          "id": "sam_garlic_guard_b",
+          "label": "Plant garlic by the hive",
+          "summary": "A garlic border goes in around the hive path.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "fertilizer_bag",
+              "amount": 2
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_sam",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_sam",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "sam_garlic_guard_b",
+            "flag": "town_sam_garlic_guard:sam_garlic_guard_b",
+            "npc": "neighbor_sam"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Plant garlic by the hive",
+              "summary": "A garlic border goes in around the hive path."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "lila",
+              "line": "Sam told me you picked “plant garlic by the hive” on Garlic Guard. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_pat_chard_swap",
+      "npc": "neighbor_pat",
+      "type": "fetch",
+      "title": "Chard Swap",
+      "description": "Pat runs a summer swap on the block. Harvest three chard to bring something colorful.",
+      "acceptDialogue": "Block swap's coming up. Everyone brings something. Rainbow chard looks amazing on the table. Harvest three for me?",
+      "progressDialogue": "Three chard harvests. Make it colorful.",
+      "completeDialogue": "Look at those stems. Best table at the swap. Here, five plant matter and my eternal gratitude.",
+      "requirements": [
+        {
+          "type": "crop_harvested",
+          "id": "chard",
+          "count": 3
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "plant_matter",
+          "amount": 5
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_pat",
+          "amount": 5
+        },
+        {
+          "type": "xp",
+          "id": "social",
+          "amount": 10
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 10,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "pat_chard_swap_a",
+          "label": "Run the swap table",
+          "summary": "You trade chard for jam, eggs and a very old trowel.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "plant_matter",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "social",
+              "amount": 10
+            },
+            {
+              "type": "xp",
+              "id": "social",
+              "amount": 5
+            }
+          ],
+          "worldState": {
+            "branch": "pat_chard_swap_a",
+            "flag": "town_pat_chard_swap:pat_chard_swap_a",
+            "npc": "neighbor_pat"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Run the swap table",
+              "summary": "You trade chard for jam, eggs and a very old trowel."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "neighbor_robin",
+              "line": "Pat's swap was the best one yet. Your chard sold out first."
+            }
+          ]
+        },
+        {
+          "id": "pat_chard_swap_b",
+          "label": "Give it all away",
+          "summary": "Every bunch goes to a neighbor who asked.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "plant_matter",
+              "amount": 5
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "social",
+              "amount": 10
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_pat",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "pat_chard_swap_b",
+            "flag": "town_pat_chard_swap:pat_chard_swap_b",
+            "npc": "neighbor_pat"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Give it all away",
+              "summary": "Every bunch goes to a neighbor who asked."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "maya",
+              "line": "Pat told me you picked “give it all away” on Chard Swap. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_robin_strawberry_watch",
+      "npc": "neighbor_robin",
+      "type": "discover",
+      "title": "Strawberry Watch",
+      "description": "The birds keep stealing Robin's woodland strawberries. Plant two in your bed so there are enough for everyone.",
+      "acceptDialogue": "The robins, the actual birds, keep eating my woodland strawberries. Plant two more so we can all share. Fair is fair.",
+      "progressDialogue": "Two woodland strawberries. The birds are not invited. They will come anyway.",
+      "completeDialogue": "Enough to share with the birds and still have some for us. Take some foraging know-how.",
+      "requirements": [
+        {
+          "type": "crop_planted",
+          "id": "woodland_strawberry",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "reputation",
+          "id": "neighbor_robin",
+          "amount": 5
+        },
+        {
+          "type": "xp",
+          "id": "foraging",
+          "amount": 15
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 11,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "robin_strawberry_watch_a",
+          "label": "Leave a share for the birds",
+          "summary": "A few berries stay on the plant, on purpose.",
+          "rewards": [
+            {
+              "type": "reputation",
+              "id": "neighbor_robin",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "foraging",
+              "amount": 15
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_robin",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "robin_strawberry_watch_a",
+            "flag": "town_robin_strawberry_watch:robin_strawberry_watch_a",
+            "npc": "neighbor_robin"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Leave a share for the birds",
+              "summary": "A few berries stay on the plant, on purpose."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "neighbor_sam",
+              "line": "Robin let the birds have some strawberries. Robin is a softie."
+            }
+          ]
+        },
+        {
+          "id": "robin_strawberry_watch_b",
+          "label": "Net them for Robin",
+          "summary": "Robin is horrified but grateful.",
+          "rewards": [
+            {
+              "type": "reputation",
+              "id": "neighbor_robin",
+              "amount": 5
+            },
+            {
+              "type": "xp",
+              "id": "foraging",
+              "amount": 15
+            },
+            {
+              "type": "xp",
+              "id": "crafting",
+              "amount": 5
+            }
+          ],
+          "worldState": {
+            "branch": "robin_strawberry_watch_b",
+            "flag": "town_robin_strawberry_watch:robin_strawberry_watch_b",
+            "npc": "neighbor_robin"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Net them for Robin",
+              "summary": "Robin is horrified but grateful."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "maya",
+              "line": "Robin told me you picked “net them for robin” on Strawberry Watch. I'd have done the same."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "town_jo_block_party",
+      "npc": "neighbor_jo",
+      "type": "fetch",
+      "title": "Block Party Compost",
+      "description": "The block is throwing a year-end party and Jo wants the pile to be the guest of honor. Harvest any twenty crops across the year.",
+      "acceptDialogue": "Year-end party. I'm giving a toast. To the pile. Harvest twenty crops over the year and the whole block eats from the soil we built.",
+      "progressDialogue": "Twenty harvests, any crop. Count them up across the year.",
+      "completeDialogue": "Twenty! Everybody's table, one pile. Three compost bags and a toast in your name.",
+      "requirements": [
+        {
+          "type": "crop_harvested",
+          "id": "any",
+          "count": 20
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "id": "compost",
+          "amount": 3
+        },
+        {
+          "type": "reputation",
+          "id": "neighbor_jo",
+          "amount": 10
+        },
+        {
+          "type": "xp",
+          "id": "composting",
+          "amount": 15
+        }
+      ],
+      "prerequisites": {
+        "chapter_min": 12,
+        "season": null,
+        "reputation": {},
+        "quests_completed": []
+      },
+      "timed": false,
+      "deadline": null,
+      "errand": true,
+      "outcomes": [
+        {
+          "id": "jo_block_party_a",
+          "label": "Give the toast with Jo",
+          "summary": "Jo cries a little. So does Pat.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "compost",
+              "amount": 3
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_jo",
+              "amount": 10
+            },
+            {
+              "type": "xp",
+              "id": "composting",
+              "amount": 15
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_jo",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "jo_block_party_a",
+            "flag": "town_jo_block_party:jo_block_party_a",
+            "npc": "neighbor_jo"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Give the toast with Jo",
+              "summary": "Jo cries a little. So does Pat."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "old_gus",
+              "line": "Heard you fed the whole block. Good. That's what a garden's for."
+            }
+          ]
+        },
+        {
+          "id": "jo_block_party_b",
+          "label": "Cook for the whole block",
+          "summary": "Lila runs the grill. You run the salad.",
+          "rewards": [
+            {
+              "type": "item",
+              "id": "compost",
+              "amount": 3
+            },
+            {
+              "type": "reputation",
+              "id": "neighbor_jo",
+              "amount": 10
+            },
+            {
+              "type": "xp",
+              "id": "composting",
+              "amount": 15
+            },
+            {
+              "type": "reputation",
+              "id": "lila",
+              "amount": 3
+            }
+          ],
+          "worldState": {
+            "branch": "jo_block_party_b",
+            "flag": "town_jo_block_party:jo_block_party_b",
+            "npc": "neighbor_jo"
+          },
+          "storyLog": [
+            {
+              "type": "choice",
+              "label": "Cook for the whole block",
+              "summary": "Lila runs the grill. You run the salad."
+            }
+          ],
+          "echoes": [
+            {
+              "npc": "maya",
+              "line": "Jo told me you picked “cook for the whole block” on Block Party Compost. I'd have done the same."
             }
           ]
         }
