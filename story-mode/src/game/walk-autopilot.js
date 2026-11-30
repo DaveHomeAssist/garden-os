@@ -72,6 +72,8 @@ export function nearestPointOutsideBlockers(x, z, blockers = [], clearance = 0.2
   return { x: px, z: pz };
 }
 
+const OVERSHOOT_ARRIVE_DISTANCE = 0.6;
+
 export function createWalkAutopilot({ getPosition, getZoneId = () => null, onUnreachable = null }) {
   let target = null;
 
@@ -115,6 +117,16 @@ export function createWalkAutopilot({ getPosition, getZoneId = () => null, onUnr
     const dz = target.z - position.z;
     const distance = Math.hypot(dx, dz);
     if (distance <= target.radius) {
+      const arrived = target;
+      clear();
+      arrived.onArrive?.();
+      return { x: 0, z: 0 };
+    }
+
+    // Overshoot guard: on a slow frame one step can carry the walker past a
+    // tight target, then it ping-pongs around it. Once close (≤0.6 m) and
+    // moving away again, call it arrived.
+    if (distance <= Math.max(target.radius, OVERSHOOT_ARRIVE_DISTANCE) && distance > target.bestDistance + PROGRESS_EPSILON) {
       const arrived = target;
       clear();
       arrived.onArrive?.();

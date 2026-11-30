@@ -3715,6 +3715,8 @@ function getGrowthScale(phase, season) {
     setBedFocusInsets,
     raycastCell,
     raycastGround,
+    /** Group the yard's player lives in; the town walk ring / pointer attach here. */
+    getGuideRoot() { return root; },
     getGridLayout,
     projectWorldPosition,
     updatePointer,

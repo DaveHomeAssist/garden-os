@@ -12,6 +12,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ### Added
 - Added four Story Mode street neighbors (Pat, Sam, Jo and Robin) who live in the Neighborhood all year and hand out 15 small town errands, at least one every chapter, paid in reputation, XP and garden supplies.
+- Added click and tap to walk in Story Mode: tap open ground to walk there (a ring marks the spot), or tap a neighbor, sign or exit to walk up and use it; the stick and WASD still take over, and bed taps still plant.
 - Saved Free Play as an independent world that resumes after refresh, with checksummed save export/import kept separate from the three Story slots.
 - Added a walkable village to Free Play, where you can walk or tap your way to your garden, the Seed stand, the Seed box, the Tool shed and the Compost bin. The shops spend your coins, harvests leave compost scraps for the bin, and the yard gained a wheelbarrow, rain barrel, bench and birdhouse.
 - Added maskable app icons to the Garden OS and Story Mode manifests, so Android's adaptive launcher shows the whole tulip on a cream tile instead of cropping or letterboxing it.

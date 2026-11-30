@@ -24,6 +24,9 @@ import { InteractionSystem } from '../game/interaction.js';
 import { createInteractionPrompt } from './interaction-prompt.js';
 import { createWorldContextMenu } from './context-menu.js';
 import { createWalkAutopilot, nearestPointOutsideBlockers } from '../game/walk-autopilot.js';
+import { createWorldGuides, raycastGroundPlane } from '../scene/world-guides.js';
+import { planWalkRoute } from '../game/walk-route.js';
+import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
 import { ToolHUD } from './tool-hud.js';
 import { createTouchStick } from './touch-stick.js';
 import { createTouchControls } from '../input/touch-controls.js';
@@ -662,12 +665,18 @@ function bindUI({
     onUnreachable: () => showToast("You can't reach that.", 1500, 'info'),
   });
 
+  // Town update (Nov 30): the ground ring under a click / tap walk target and
+  // the "next thing to do" pointer, drawn into whichever scene is on screen.
+  const worldGuides = createWorldGuides();
+
   function clearWalkTarget() {
     walkAutopilot.clear();
+    worldGuides.setWalkTarget(null);
   }
 
   function queueWalkAction(options) {
     walkAutopilot.queue(options);
+    worldGuides.setWalkTarget(walkAutopilot.hasTarget() ? { x: options.x, z: options.z } : null);
   }
 
   function getMovementVector(dt = 1 / 60) {
@@ -1896,8 +1905,157 @@ function bindUI({
   }
 
   function handleViewportSelection(clientX, clientY) {
-    const cellIndex = scene.raycastCell(clientX, clientY);
-    handleCellInteraction(cellIndex, 'pointer');
+    const inZone = shouldRenderActiveZone();
+    // Zone scenes hide the yard; never pick bed cells through them.
+    const cellIndex = inZone ? -1 : scene.raycastCell(clientX, clientY);
+    if (cellIndex >= 0 || interventionTargeting.isActive()) {
+      handleCellInteraction(cellIndex, 'pointer');
+      return;
+    }
+    if (tryTapToWalk(clientX, clientY)) return;
+    if (!inZone) handleCellInteraction(cellIndex, 'pointer');
+  }
+
+  // ── Click / tap to walk (Nov 30 town update) ───────────────────────────
+  // A click or tap that misses the bed walks the gardener there. Tapping an
+  // NPC, sign, forage spot or exit walks up to it and then uses it. Bed cells
+  // keep their tap-to-plant / tool behaviour, WASD and the stick cancel the
+  // walk (getMovementVector), and a drag (camera orbit) never counts as a tap.
+  const TAP_DRAG_TOLERANCE_PX = 10;
+  let tapPointerDown = null;
+
+  function handleTapPointerDown(event) {
+    if (!event.isPrimary) return;
+    tapPointerDown = { x: event.clientX, y: event.clientY, at: performance.now() };
+  }
+
+  function wasDragGesture(clientX, clientY) {
+    if (!tapPointerDown) return false;
+    return Math.hypot(clientX - tapPointerDown.x, clientY - tapPointerDown.y) > TAP_DRAG_TOLERANCE_PX;
+  }
+
+  function clampToZoneBounds(point, zoneId = getCurrentZoneId()) {
+    const bounds = getZoneMovementBounds(zoneId);
+    if (!bounds) return point;
+    const margin = 0.3;
+    return {
+      x: Math.min(bounds.maxX - margin, Math.max(bounds.minX + margin, point.x)),
+      z: Math.min(bounds.maxZ - margin, Math.max(bounds.minZ + margin, point.z)),
+    };
+  }
+
+  function raycastWalkGround(clientX, clientY) {
+    if (shouldRenderActiveZone()) {
+      const zone = zoneManager?.getActiveZoneInstance?.();
+      const element = zoneManager?.renderer?.domElement ?? scene.getRenderer?.()?.domElement;
+      return raycastGroundPlane(zone?.camera, element, clientX, clientY);
+    }
+    return scene.raycastGround?.(clientX, clientY) ?? null;
+  }
+
+  // Walk around blockers (bed, houses) instead of grinding into them: plan
+  // corner waypoints, then hand each leg to the straight-line autopilot.
+  function queueRoutedWalk({ x, z, radius = 0.12, reachDistance = 0, onArrive = null, stillValid = null }) {
+    const zoneId = getCurrentZoneId();
+    const start = playerController.getState()?.position ?? null;
+    const route = start
+      ? planWalkRoute(start, { x, z }, getZoneMovementBlockers(zoneId), {
+        clearance: WALK_CLEARANCE,
+        bounds: getZoneMovementBounds(zoneId),
+      })
+      : [{ x, z }];
+    const marker = { x, z };
+    const stepTo = (index) => {
+      const point = route[index];
+      const last = index >= route.length - 1;
+      walkAutopilot.queue(last
+        ? { x, z, radius, reachDistance, onArrive, stillValid }
+        : { x: point.x, z: point.z, radius: 0.3, reachDistance: 0.6, onArrive: () => stepTo(index + 1), stillValid });
+      worldGuides.setWalkTarget(walkAutopilot.hasTarget() ? marker : null);
+    };
+    stepTo(0);
+  }
+
+  function walkToInteractable(entry, source = 'tap') {
+    const radius = entry.type === 'cell' ? BED_CELL_ARRIVE_RADIUS : Math.max(Math.min((entry.radius ?? 0.8) * 0.8, 1.0), 0.5);
+    const target = entry.position;
+    queueRoutedWalk({
+      x: target.x,
+      z: target.z,
+      radius,
+      reachDistance: (entry.radius ?? 0.8) + 0.4,
+      onArrive: () => entry.onInteract?.({ source, store, target: entry }),
+      stillValid: () => isProximityInteractionEnabled() || state.season.phase === PHASES.PLANNING,
+    });
+  }
+
+  // Hit-test interactables at foot and chest height, so tapping a figure's
+  // body (not just its feet) picks it on a phone.
+  function findTapTargets(clientX, clientY, maxDistancePx = 46) {
+    const host = viewport ?? document.getElementById('viewport');
+    const rect = host?.getBoundingClientRect?.();
+    if (!rect) return null;
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const inZone = shouldRenderActiveZone();
+    const project = (position) => (inZone
+      ? zoneManager.projectWorldPosition?.(position)
+      : scene.projectWorldPosition?.(position));
+    let best = null;
+    interactionSystem.listInteractables().forEach((entry) => {
+      if (typeof entry.onInteract !== 'function' || !entry.position) return;
+      [0.3, 1.0].forEach((y) => {
+        const projected = project({ x: entry.position.x, y, z: entry.position.z });
+        if (!projected?.visible) return;
+        const distance = Math.hypot(projected.x - px, projected.y - py);
+        if (distance <= maxDistancePx && (!best || distance < best.distance)) best = { entry, distance };
+      });
+    });
+    return best?.entry ?? null;
+  }
+
+  let lastTapDebug = null;
+  function isTapAwayFromHighlighted(position, thresholdPx = 80) {
+    if (!position || !canMovePlayer() || getCurrentZoneId() === VILLAGE_ZONE_ID) return false;
+    const highlighted = interactionSystem.getHighlighted?.();
+    if (!highlighted || highlighted.type === 'cell' || !highlighted.position) return false;
+    const host = viewport ?? document.getElementById('viewport');
+    const rect = host?.getBoundingClientRect?.();
+    if (!rect) return false;
+    const px = position.clientX - rect.left;
+    const py = position.clientY - rect.top;
+    const inZone = shouldRenderActiveZone();
+    let nearest = Infinity;
+    [0.3, 1.0].forEach((y) => {
+      const point = { x: highlighted.position.x, y, z: highlighted.position.z };
+      const projected = inZone ? zoneManager.projectWorldPosition?.(point) : scene.projectWorldPosition?.(point);
+      if (projected?.visible) nearest = Math.min(nearest, Math.hypot(projected.x - px, projected.y - py));
+    });
+    return nearest > thresholdPx;
+  }
+
+  function tryTapToWalk(clientX, clientY) {
+    if (!canMovePlayer()) return false;
+    if (getCurrentZoneId() === VILLAGE_ZONE_ID) return false;
+    if (wasDragGesture(clientX, clientY)) return true; // swallow: it was a camera drag
+    if (state.season.phase === PHASES.PLANNING) {
+      const near = findTapTargets(clientX, clientY);
+      lastTapDebug = { clientX, clientY, target: near ? (near.id ?? near.npcId ?? near.type ?? 'entry') : null };
+      if (near) {
+        walkToInteractable(near);
+        return true;
+      }
+    }
+    const ground = raycastWalkGround(clientX, clientY);
+    if (!ground) return false;
+    const walkable = clampToZoneBounds(standableWalkPoint(ground.x, ground.z));
+    queueRoutedWalk({ x: walkable.x, z: walkable.z, radius: 0.12 });
+    if (audioInitialized) audioManager.playSFX('ui_click');
+    return true;
+  }
+
+  if (viewport) {
+    viewport.addEventListener('pointerdown', handleTapPointerDown, { capture: true, signal: sessionListeners.signal });
   }
 
   // ── RuneScape-style right-click menu (Free Play only) ──────────────────
@@ -2200,6 +2358,14 @@ function bindUI({
   // ── End right-click menu ───────────────────────────────────────────────
 
   inputManager.on('select_cell', ({ source, position }) => {
+    // Phones used to fire the highlighted prompt (e.g. "Travel: Your Garden")
+    // on a tap anywhere, which made tapping an NPC across the street leave the
+    // zone. Now a tap well away from a non-bed prompt is a tap-to-walk.
+    if (source === 'touch' && isTapAwayFromHighlighted(position)) {
+      if (getCurrentZoneId() === VILLAGE_ZONE_ID) return;
+      handleViewportSelection(position.clientX, position.clientY);
+      return;
+    }
     if ((source === 'keyboard' || source === 'touch') && activateHighlightedInteraction(source)) {
       return;
     }
@@ -2473,14 +2639,43 @@ function bindUI({
   window.addEventListener('resize', () => sessionLoop?.requestRender(), { signal: sessionListeners.signal });
   const perfHud = isPerfDebugEnabled() ? createPerfHud({ renderer: scene.getRenderer?.() }) : null;
 
-  // Neighborhood figures: keep the zone camera's aspect in step with the
-  // canvas (zone cameras were built at 16:9, which squashed the street on
-  // phones) and refresh each figure's "!" / "?" marker a few times a second.
-  let npcMarkerTimer = 0;
-  function syncZoneNpcs(dt) {
+  // ── Town guides: walk ring, objective pointer, NPC '!' / '?' markers ──
+  const OBJECTIVE_POINTER_ENABLED = false;
+  let townSyncTimer = 0;
+  let cachedObjective = null;
+
+  function resolveObjectiveTarget(objective, zoneId) {
+    if (!objective?.zone || state.season.phase !== PHASES.PLANNING) return null;
+    if (objective.zone === zoneId) {
+      if (!objective.npcId) return null;
+      const zone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
+      const figure = zone?.npcFigures?.find?.((entry) => entry.npcId === objective.npcId);
+      if (figure) return { ...figure.getPosition(), height: 2.25 };
+      if (String(objective.npcId).startsWith('neighbor_')) {
+        // Board quest givers without a figure in this zone: point at the board.
+        const board = questController.getSiteInteractables(zoneId).find((entry) => entry.id.includes('notice_board'));
+        if (board) return { x: board.position.x, z: board.position.z, height: 1.9 };
+      }
+      return null;
+    }
+    const exits = getZoneExitPoints(zoneId);
+    const exit = exits.find((entry) => entry.destination === objective.zone)
+      ?? exits.find((entry) => entry.destination === 'neighborhood')
+      ?? exits.find((entry) => entry.destination === 'player_plot');
+    if (!exit) return null;
+    const bounds = getZoneMovementBounds(zoneId);
+    const point = bounds ? clampToZoneBounds(exit.position, zoneId) : exit.position;
+    return { x: point.x, z: point.z, height: 1.4 };
+  }
+
+  function syncTownGuides(dt, playerState) {
+    const zoneId = getCurrentZoneId();
+    const inVillage = zoneId === VILLAGE_ZONE_ID;
     const activeZone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
-    if (!activeZone || getCurrentZoneId() === VILLAGE_ZONE_ID) return;
-    if (activeZone.camera) {
+    const zoneScene = activeZone?.scene ?? null;
+    // Zone cameras were created at 16:9 and never followed the canvas, which
+    // squashed the Neighborhood on phones. Keep their aspect in step.
+    if (activeZone?.camera && !inVillage) {
       const element = zoneManager?.renderer?.domElement;
       const aspect = element?.clientWidth && element?.clientHeight ? element.clientWidth / element.clientHeight : 0;
       if (aspect && (Math.abs((activeZone.camera.aspect ?? 0) - aspect) > 0.001 || activeZone.__fitAspect !== aspect)) {
@@ -2492,15 +2687,24 @@ function bindUI({
         }
       }
     }
-    npcMarkerTimer -= dt;
-    if (npcMarkerTimer > 0) return;
-    npcMarkerTimer = 0.4;
-    if (activeZone.setNpcMarkers && activeZone.npcFigures) {
-      activeZone.setNpcMarkers(Object.fromEntries(activeZone.npcFigures.map((figure) => [
-        figure.npcId,
-        questController.getGiverMarker?.(figure.npcId) ?? null,
-      ])));
+    worldGuides.attach(inVillage ? null : (zoneScene ?? scene.getGuideRoot?.() ?? null));
+    if (!walkAutopilot.hasTarget()) worldGuides.setWalkTarget(null);
+
+    townSyncTimer -= dt;
+    if (townSyncTimer <= 0) {
+      townSyncTimer = 0.4;
+      cachedObjective = state.campaign?.sandbox ? null : questController.getNextObjective?.() ?? null;
+      const zone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
+      if (zone?.setNpcMarkers && zone.npcFigures) {
+        zone.setNpcMarkers(Object.fromEntries(zone.npcFigures.map((figure) => [
+          figure.npcId,
+          questController.getGiverMarker?.(figure.npcId) ?? null,
+        ])));
+      }
     }
+    const pointerOn = !cutsceneMachine.isActive() && !pauseController.isOpen() && gameInputEnabled;
+    worldGuides.setObjectiveTarget(OBJECTIVE_POINTER_ENABLED && pointerOn ? resolveObjectiveTarget(cachedObjective, zoneId) : null);
+    worldGuides.update(dt, playerState?.position ?? null);
   }
 
   const loop = createLoop({
@@ -2532,7 +2736,7 @@ function bindUI({
       syncBedFocusForSheets();
       dayNightController.sync();
       zoneManager?.update?.(dt, playerState);
-      syncZoneNpcs(dt);
+      syncTownGuides(dt, playerState);
     },
     render: () => {
       if (shouldRenderActiveZone() && zoneManager.render()) {
@@ -2615,10 +2819,14 @@ function bindUI({
     },
     getVisualDebug: () => scene.getVisualDebug?.() ?? null,
     town: {
+      getGuides: () => worldGuides.getDebugState(),
+      getNextObjective: () => questController.getNextObjective?.() ?? null,
       getNpcs: () => (shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.()?.getNpcDebug?.() ?? [] : []),
       project: (x, z) => (shouldRenderActiveZone()
         ? zoneManager?.projectWorldPosition?.({ x, y: 0, z })
         : scene.projectWorldPosition?.({ x, y: 0, z })) ?? null,
+      hasWalkTarget: () => walkAutopilot.hasTarget(),
+      getLastTap: () => lastTapDebug,
     },
     getLoopStats: () => ({ ...loop.getStats(), idle: isSessionIdle(), workerPaused: simulationWorker.paused }),
     showHarvestRevealDebug: (result, extras = {}) => {
@@ -2688,6 +2896,7 @@ function bindUI({
     sessionListeners.abort();
     villageSession?.dispose();
     villageSession = null;
+    worldGuides.dispose();
     document.body.removeAttribute('data-scene-held');
     questController.dispose();
     destroyInit?.();
