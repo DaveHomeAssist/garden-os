@@ -202,6 +202,7 @@ export function applyFreePlayHarvest(campaign, { yieldCounts = {}, score = 0, gr
   });
   progress.collection.sort();
   const numericScore = finiteNumber(score, 0);
+  const previousBest = Number.isFinite(Number(progress.bestScore)) ? Number(progress.bestScore) : numericScore;
   progress.scoreHistory.push({
     seasonIndex,
     season: seasonName,
@@ -209,7 +210,8 @@ export function applyFreePlayHarvest(campaign, { yieldCounts = {}, score = 0, gr
     grade: grade ?? null,
   });
   progress.scoreHistory = progress.scoreHistory.slice(-HISTORY_LIMIT);
-  progress.bestScore = progress.scoreHistory.reduce((best, row) => Math.max(best, row.score), numericScore);
+  // The recent window drops old seasons. The personal best stays.
+  progress.bestScore = Math.max(previousBest, numericScore);
   const distinct = Object.entries(yieldCounts ?? {})
     .filter(([cropId, count]) => finiteNumber(count, 0) > 0 && CANONICAL_CROP_SET.has(cropId))
     .length;

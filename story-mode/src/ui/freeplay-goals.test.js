@@ -5,8 +5,9 @@ import { FestivalEngine } from '../game/festivals.js';
 import { QuestEngine } from '../game/quest-engine.js';
 import { createSandboxState } from '../game/state.js';
 import { Store } from '../game/store.js';
+import { addItemToInventoryState } from '../game/inventory.js';
 import { talkToVillageNpc } from '../game/village/village-npc-bridge.js';
-import { createQuestController } from './quest-controller.js';
+import { createQuestController, deliveryZoneForTalk } from './quest-controller.js';
 
 describe('Free Play errands, festivals, and goals', () => {
   let controller = null;
@@ -58,5 +59,52 @@ describe('Free Play errands, festivals, and goals', () => {
     expect(tracker.querySelector('.quest-tracker__list, .quest-tracker__empty')).toBeNull();
     expect(tracker.querySelector('.quest-tracker__next')).not.toBeNull();
     expect(quests.getNextObjective()?.text).toBeTruthy();
+  });
+
+  it('lets Gus take forest-edge materials while he stands in the village', () => {
+    const state = createSandboxState();
+    state.campaign.worldState.currentZone = 'village';
+    state.campaign.questLog.gus_mushroom_logs = { state: 'IN_PROGRESS' };
+    state.campaign.inventory = addItemToInventoryState(state.campaign.inventory, 'wood', 4).inventory;
+    state.campaign.inventory = addItemToInventoryState(state.campaign.inventory, 'compost', 2).inventory;
+    const store = new Store(state);
+    const questEngine = new QuestEngine(store);
+    const scenes = [];
+    controller = createQuestController({
+      store,
+      questEngine,
+      festivalEngine: new FestivalEngine(store),
+      cutsceneMachine: { isActive: () => false, start: (scene) => { scenes.push(scene); return true; } },
+      getZoneId: () => 'village',
+      hudRoot: document.body,
+      showToast: () => {},
+    });
+    const quest = questEngine.getQuestById('gus_mushroom_logs');
+    expect(deliveryZoneForTalk(quest, 'village', store.getState())).toBe('forest_edge');
+    expect(questEngine.getDeliverableItems('gus_mushroom_logs', 'village')).toEqual([]);
+    controller.talkTo('old_gus');
+    const labels = scenes.at(-1).beats[0].choices.map((choice) => choice.label);
+    expect(labels.some((label) => label.startsWith('Hand over'))).toBe(true);
+  });
+
+  it('still opens the Bloom Festival after the story already celebrated year 1', () => {
+    const state = createSandboxState();
+    state.campaign.postCampaign = true;
+    state.campaign.freePlaySeasonIndex = 0;
+    state.campaign.questLedger = {
+      ...state.campaign.questLedger,
+      festivalsCompleted: [{ festivalId: 'bloom_festival', season: 'spring', year: 1, chapter: 1 }],
+    };
+    const store = new Store(state);
+    controller = createQuestController({
+      store,
+      questEngine: new QuestEngine(store),
+      festivalEngine: new FestivalEngine(store),
+      cutsceneMachine: { isActive: () => false, start: () => true },
+      hudRoot: document.body,
+      showToast: () => {},
+    });
+    controller.evaluateNow();
+    expect(store.getState().campaign.activeFestival?.id).toBe('bloom_festival');
   });
 });

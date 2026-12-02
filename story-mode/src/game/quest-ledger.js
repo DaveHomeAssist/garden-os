@@ -94,11 +94,19 @@ function getCampaignYear(chapter = 1) {
   return Math.max(1, Math.ceil((Number(chapter) || 1) / 4));
 }
 
-/** Story years follow chapters. Free Play years follow seasons played, so festivals can return. */
+/** Chapters 1–12 are three story years. Post-campaign festivals start after them. */
+const STORY_CAMPAIGN_YEARS = getCampaignYear(12);
+
+/**
+ * Story years follow chapters. Dedicated Free Play years follow seasons played.
+ * "Keep gardening" keeps the story festival ledger, so its years are shifted
+ * past the campaign and do not reuse years 1–3.
+ */
 function progressYear(campaign) {
   if (campaign?.sandbox) {
     const index = Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0;
-    return Math.floor(Math.max(0, index) / 4) + 1;
+    const freeYear = Math.floor(Math.max(0, index) / 4) + 1;
+    return campaign.postCampaign ? STORY_CAMPAIGN_YEARS + freeYear : freeYear;
   }
   return getCampaignYear(campaign?.currentChapter ?? 1);
 }

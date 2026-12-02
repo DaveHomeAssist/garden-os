@@ -53,6 +53,20 @@ import {
 } from './quest-text.js';
 
 const ACTIVE_STATES = new Set([QuestStates.ACCEPTED, QuestStates.IN_PROGRESS, QuestStates.READY_TO_TURN_IN]);
+
+/**
+ * Title-screen Free Play moves quest givers into the village, so a zone-gated
+ * delivery (Gus's logs at the forest edge) can be handed over where they stand.
+ * The ledger still records the quest, not the stand-in zone. Post-campaign
+ * play keeps the story zones, so it does not remap.
+ */
+export function deliveryZoneForTalk(quest, zoneId, state) {
+  if (zoneId !== 'village' || !state?.campaign?.sandbox || state.campaign.postCampaign === true) return zoneId;
+  const presence = resolveNpcPresence(quest?.npc, state);
+  if (presence?.zone !== 'village') return zoneId;
+  const zoned = (quest?.requirements ?? []).find((requirement) => requirement.type === 'item_delivered' && requirement.zone);
+  return zoned?.zone ?? zoneId;
+}
 const BOARD_SITE_ID = 'neighborhood_notice_board';
 const FESTIVAL_HOSTS = ['old_gus', 'maya', 'lila'];
 const ORDERED_TIERS = Object.values(ReputationTiers).sort((a, b) => a.threshold - b.threshold);
@@ -236,7 +250,8 @@ export function createQuestController({
   }
 
   function deliver(questId) {
-    const delivered = questEngine.deliverItems(questId, getZoneId());
+    const quest = questById(questId);
+    const delivered = questEngine.deliverItems(questId, deliveryZoneForTalk(quest, getZoneId(), getState()));
     if (delivered.length) {
       questEngine.evaluateProgress();
       persist();
@@ -285,7 +300,7 @@ export function createQuestController({
         return;
       }
       if (isActive(quest.id, state)) {
-        const items = questEngine.getDeliverableItems(quest.id, zoneId, state);
+        const items = questEngine.getDeliverableItems(quest.id, deliveryZoneForTalk(quest, zoneId, state), state);
         if (items.length) {
           choices.push({
             label: `Hand over ${formatItems(items)}`,

@@ -50,4 +50,11 @@ describe('npc presence', () => {
     expect(present).toEqual(['lila', 'maya', 'neighbor_jo', 'neighbor_pat', 'neighbor_robin', 'neighbor_sam', 'old_gus']);
     expect(getNPCsPresentInZone('neighborhood', state)).toEqual([]);
   });
+
+  it('leaves post-campaign neighbours on their story schedules', () => {
+    const state = createSandboxState();
+    state.campaign.postCampaign = true;
+    expect(resolveNpcPresence('old_gus', state).zone).not.toBe('village');
+    expect(getNPCsPresentInZone('village', state)).toEqual([]);
+  });
 });

@@ -26,8 +26,10 @@ function getNeighborhoodSlot(npc) {
 function resolveNpcPresence(npcId, state, { canEnterZone } = {}) {
   const npc = getNPC(npcId);
   if (!npc) return null;
-  // Free Play keeps the seven neighbours in the village. Story schedules stay put.
-  if (state?.campaign?.sandbox) {
+  // Title-screen Free Play keeps the seven neighbours in the village. Story
+  // schedules stay put, including "Keep gardening", which stays on its Story
+  // slot and never registers the village zone.
+  if (state?.campaign?.sandbox && state.campaign.postCampaign !== true) {
     const villageSpot = villageResidentPresence(npc.id);
     if (villageSpot) return villageSpot;
   }

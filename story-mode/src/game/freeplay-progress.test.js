@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { cropData } from '../data/loader.js';
-import { createSandboxState } from './state.js';
-import { advance } from './phase-machine.js';
+import { createGameState, createSandboxState } from './state.js';
+import { advance, enterPostCampaignFreePlay } from './phase-machine.js';
 import { normalizeGameState } from './store.js';
 import { migrateCampaignSave } from './save.js';
+import { progressYear } from './quest-ledger.js';
+import { resolveNpcPresence } from '../scene/npc-presence.js';
 import {
   CANONICAL_CROP_IDS,
   applyFreePlayHarvest,
@@ -81,6 +83,19 @@ describe('Free Play goals', () => {
     expect(roundTrip.bounties.map((bounty) => bounty.id)).toEqual(normalized.campaign.freePlay.bounties.map((bounty) => bounty.id));
   });
 
+  it('keeps the all-time best after the recent score window fills', () => {
+    const state = linked(createSandboxState());
+    applyFreePlayHarvest(state.campaign, { yieldCounts: {}, score: 95, grade: 'A+', season: 'spring' });
+    for (let i = 0; i < 12; i += 1) {
+      applyFreePlayHarvest(state.campaign, { yieldCounts: {}, score: 60, grade: 'C', season: 'summer' });
+    }
+    expect(state.campaign.freePlay.scoreHistory).toHaveLength(12);
+    expect(state.campaign.freePlay.scoreHistory.some((row) => row.score === 95)).toBe(false);
+    expect(state.campaign.freePlay.bestScore).toBe(95);
+    const normalized = normalizeFreePlayProgress(state.campaign.freePlay, { season: 'summer', seasonIndex: 0 });
+    expect(normalized.bestScore).toBe(95);
+  });
+
   it('records a score when a Free Play season is harvested', () => {
     const state = linked(createSandboxState());
     state.season.grid[0].cropId = 'basil';
@@ -95,6 +110,23 @@ describe('Free Play goals', () => {
     expect(state.campaign.freePlaySeasonIndex).toBe(1);
     expect(state.campaign.freePlay.bountySeasonIndex).toBe(1);
     expect(state.campaign.freePlay.collection).toContain('basil');
+  });
+});
+
+describe('post-campaign Free Play', () => {
+  it('counts festival years after the story ledger and leaves neighbours in story zones', () => {
+    expect(progressYear({ sandbox: true, freePlaySeasonIndex: 0 })).toBe(1);
+    expect(progressYear({ sandbox: true, postCampaign: true, freePlaySeasonIndex: 0 })).toBe(4);
+    expect(progressYear({ sandbox: true, postCampaign: true, freePlaySeasonIndex: 4 })).toBe(5);
+    expect(progressYear({ currentChapter: 12 })).toBe(3);
+
+    const state = linked(createGameState());
+    state.campaign.currentChapter = 12;
+    state.season.season = 'winter';
+    enterPostCampaignFreePlay(state);
+    expect(state.campaign.freePlaySeasonIndex).toBe(0);
+    expect(state.campaign.postCampaign).toBe(true);
+    expect(resolveNpcPresence('old_gus', state).zone).not.toBe('village');
   });
 });
 

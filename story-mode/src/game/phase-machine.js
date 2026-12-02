@@ -469,6 +469,7 @@ export function enterPostCampaignFreePlay(state) {
   campaign.currentChapter = 99;
   campaign.currentSeason = nextSeason;
   campaign.cropsUnlocked = getAllCrops().map((crop) => crop.id);
+  if (!Number.isInteger(campaign.freePlaySeasonIndex)) campaign.freePlaySeasonIndex = 0;
   if (Array.isArray(campaign.soilHealth)) {
     while (campaign.soilHealth.length < cols * rows) campaign.soilHealth.push(1.0);
   }
