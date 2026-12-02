@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createGameState } from '../game/state.js';
+import { createGameState, createSandboxState } from '../game/state.js';
 import { getNPCsPresentInZone, resolveNpcPresence } from './npc-presence.js';
 
 function stateFor(season, mutate) {
@@ -40,5 +40,14 @@ describe('npc presence', () => {
       const seen = zones.flatMap((zone) => getNPCsPresentInZone(zone, state).map((npc) => npc.id));
       expect(seen.sort()).toEqual(['lila', 'maya', 'neighbor_jo', 'neighbor_pat', 'neighbor_robin', 'neighbor_sam', 'old_gus']);
     });
+  });
+
+  it('moves the seven neighbours into the Free Play village', () => {
+    const state = createSandboxState();
+    expect(resolveNpcPresence('neighbor_robin', state)).toMatchObject({ zone: 'village', fallback: false });
+    expect(resolveNpcPresence('old_gus', state).zone).toBe('village');
+    const present = getNPCsPresentInZone('village', state).map((npc) => npc.id).sort();
+    expect(present).toEqual(['lila', 'maya', 'neighbor_jo', 'neighbor_pat', 'neighbor_robin', 'neighbor_sam', 'old_gus']);
+    expect(getNPCsPresentInZone('neighborhood', state)).toEqual([]);
   });
 });

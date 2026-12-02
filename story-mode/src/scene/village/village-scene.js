@@ -35,6 +35,7 @@ import { TREE_VARIANTS, buildTreeGeometry, instancePlacements } from '../yard-ar
 import { makeRng } from '../yard-art/yard-layout.js';
 import { propKitGeometriesFromGltf, mergePropPlacements, propKitBounds } from '../yard-art/prop-kit.js';
 import { createPlayerCharacter } from '../player-character.js';
+import { mountVillageResidents } from './village-residents-view.js';
 
 // Wide-viewport vertical FOV policy lives in follow-camera.js (verticalFovForAspect).
 // Narrow aspects use resolveFollowFrame instead of opening the vertical FOV.
@@ -372,7 +373,8 @@ export function createVillageScene({
   const rig = createFollowRig();
   rig.snap(playerState.position);
   rig.apply(camera);
-  const triggers = createTriggerTracker(layout.interactables);
+  const residents = mountVillageResidents({ scene, layout });
+  const triggers = createTriggerTracker([...layout.interactables, ...residents.interactables]);
   const grid = buildWalkGrid({ bounds: layout.bounds, blockers: layout.blockers });
   const walker = createPathWalker({
     getPosition: () => playerState.position,
@@ -545,6 +547,7 @@ export function createVillageScene({
     skyMat.uniforms.uTime.value = skyTime;
     updateCutaways(clamped);
     updateTreeCuts(clamped);
+    residents.update(clamped, playerState.position);
     triggers.update(playerState.position);
   }
 
@@ -651,6 +654,8 @@ export function createVillageScene({
         handled = listOrRegister.filter((h) => h && typeof h.id === 'string').map(({ id, type, prompt }) => ({ id, type, prompt }));
       }
     },
+    npcFigures: residents.figures,
+    setNpcMarkers: (statuses) => residents.setMarkers(statuses),
     pickGround,
     planPathTo,
     walkTo,
@@ -672,6 +677,7 @@ export function createVillageScene({
     },
     dispose() {
       disposed = true;
+      residents.dispose();
       inputElement?.removeEventListener?.('pointerdown', onPointerDown);
       inputElement?.removeEventListener?.('pointerup', onPointerUp);
       triggers.dispose();

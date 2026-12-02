@@ -4,6 +4,7 @@
 import { PHASES, BEAT_PHASES, SEASONS, attachGridMeta, createGrid, createSeasonState, getAvailableGridSizes } from './state.js';
 import { getAllCrops, getCropsForChapter } from '../data/crops.js';
 import { drawEvent } from '../data/events.js';
+import { applyFreePlayHarvest, ensureFreePlayProgress, refreshFreePlayBounties } from './freeplay-progress.js';
 import { scoreBed } from '../scoring/bed-score.js';
 import { pushJournalEntry, saveCampaign } from './save.js';
 
@@ -69,7 +70,10 @@ function assignBeatState(season, beatIndex) {
   season.beatIndex = beatIndex;
   season.month = beatIndex + 1;
   season.interventionChosen = null;
-  season.eventActive = drawEvent(season.season, season.chapter, season.eventsDrawn, season.month);
+  const seedKey = season.campaign?.sandbox
+    ? `freeplay:${Number.isInteger(season.campaign.freePlaySeasonIndex) ? season.campaign.freePlaySeasonIndex : 0}:${season.chapter}`
+    : null;
+  season.eventActive = drawEvent(season.season, season.chapter, season.eventsDrawn, season.month, seedKey);
 
   if (season.eventActive) {
     season.eventsDrawn.push(season.eventActive.id);
@@ -263,6 +267,7 @@ function rollCampaignForward(season) {
     const nextSeason = rotateSeason(season.season);
     campaign.currentSeason = nextSeason;
     campaign.freePlaySeasonIndex = (Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0) + 1;
+    refreshFreePlayBounties(campaign);
     const cols = season.gridCols ?? 8;
     const rows = season.gridRows ?? 4;
     const nextSeasonState = createSeasonState(campaign.currentChapter, nextSeason, campaign, cols, rows);
@@ -391,6 +396,14 @@ export function advance(state) {
     season.eventActive = null;
     season.interventionChosen = null;
     result.scoreResult = finalizeHarvest(season);
+    if (season.campaign?.sandbox) {
+      applyFreePlayHarvest(season.campaign, {
+        yieldCounts: result.scoreResult.yieldCounts ?? {},
+        score: result.scoreResult.score,
+        grade: result.scoreResult.grade,
+        season: season.season,
+      });
+    }
     result.trigger = {
       type: 'harvest_complete',
       score: result.scoreResult.score,
@@ -461,6 +474,7 @@ export function enterPostCampaignFreePlay(state) {
   }
   const nextSeasonState = createSeasonState(99, nextSeason, campaign, cols, rows);
   Object.assign(state.season, nextSeasonState);
+  ensureFreePlayProgress(campaign);
   return state;
 }
 

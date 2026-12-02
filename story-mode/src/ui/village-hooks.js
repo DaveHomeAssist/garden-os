@@ -13,6 +13,8 @@ import { createVillageTriggerRouter } from '../game/village/village-trigger-rout
 import { Actions } from '../game/store.js';
 import { createCompostPanel } from './compost-panel.js';
 import { createShopPanel } from './shop-panel.js';
+import { showNeighbourPlotSheet } from './freeplay-goals-panel.js';
+import { describeNeighbourPlot } from '../game/village/village-residents.js';
 
 // Top-right under the HUD bar: clear of the pause button (top-left), the
 // season card, the crop counter and the bottom tool / phase controls. z-index
@@ -149,6 +151,17 @@ export function createVillageUiPorts(deps) {
       exitGardenScreen({ pose });
     },
     toast: (message) => showToast(message),
+    describeNeighbourPlot: (plotId) => {
+      const campaign = store.getState()?.campaign ?? {};
+      return describeNeighbourPlot(plotId, {
+        season: campaign.currentSeason ?? 'spring',
+        seasonIndex: campaign.freePlaySeasonIndex ?? 0,
+        snapshots: campaign.freePlay?.plotSnapshots,
+      });
+    },
+    inspectNeighbourPlot: ({ visit, onClose }) => {
+      showNeighbourPlotSheet(container, visit, onClose);
+    },
     dispose() {
       prompt.dispose();
       backButton?.remove();

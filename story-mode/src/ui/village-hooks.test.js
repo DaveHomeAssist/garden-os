@@ -101,15 +101,19 @@ describe('village hooks (UI wiring with a mock engine)', () => {
     expect(deps.exitGardenScreen).toHaveBeenCalledTimes(2);
   });
 
-  it('neighbour plots show the reserved prompt, toast on E, and open nothing', () => {
+  it('neighbour plots open the gardener sheet instead of an empty-plot toast', () => {
     const { engine, container, deps } = make();
-    engine.enter({ id: 'np_1', type: 'neighbour_plot_reserved' });
-    expect(container.querySelector('#village-prompt').textContent).toContain('Reserved for a neighbour');
+    engine.enter({ id: 'np_1', type: 'neighbour_plot_reserved', plotId: 'np_1' });
+    expect(container.querySelector('#village-prompt').textContent).toContain("Pat's garden");
     key('e');
-    expect(deps.showToast).toHaveBeenCalledWith('Neighbours coming soon');
+    expect(deps.showToast).toHaveBeenCalledWith('Pat is gardening here');
+    expect(container.querySelector('#neighbour-plot-sheet')).not.toBeNull();
     expect(container.querySelector('#shop-panel')).toBeNull();
     expect(container.querySelector('#compost-panel')).toBeNull();
     expect(container.querySelector('#village-back')).toBeNull();
+    container.querySelector('#neighbour-plot-sheet [data-close="true"]').click();
+    expect(container.querySelector('#neighbour-plot-sheet')).toBeNull();
+    expect(deps.setMovementEnabled).toHaveBeenLastCalledWith(true);
   });
 
   it('dispose removes listeners and DOM', () => {

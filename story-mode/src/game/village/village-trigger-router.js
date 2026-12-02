@@ -24,6 +24,8 @@
  */
 import { TRIGGER_PHASES } from './village-trigger-adapter.js';
 import { normalizeVillageState } from './village-state.js';
+import { describeNeighbourPlot, neighbourPrompt } from './village-residents.js';
+import { talkToVillageNpc } from './village-npc-bridge.js';
 
 export const VILLAGE_TRIGGER_TYPES = Object.freeze({
   ENTER_PLOT: 'enter_plot',
@@ -32,6 +34,7 @@ export const VILLAGE_TRIGGER_TYPES = Object.freeze({
   OPEN_COMPOST: 'open_compost',
   OPEN_TOOLS: 'open_tools',
   NEIGHBOUR_PLOT_RESERVED: 'neighbour_plot_reserved',
+  TALK_NPC: 'talk_npc',
 });
 
 export const DEFAULT_TRIGGER_PROMPTS = Object.freeze({
@@ -40,13 +43,14 @@ export const DEFAULT_TRIGGER_PROMPTS = Object.freeze({
   open_seeds: 'Seed box — buy seed packets',
   open_compost: 'Compost bin — turn scraps into compost',
   open_tools: 'Tool shed — buy tools',
-  neighbour_plot_reserved: 'Reserved for a neighbour',
+  neighbour_plot_reserved: 'Visit this neighbour\'s garden',
+  talk_npc: 'Talk',
 });
 
 const HANDLED = new Set(Object.values(VILLAGE_TRIGGER_TYPES));
 
-/** Brief feedback when E / tap hits a neighbour plot that has no one yet. */
-export const NEIGHBOUR_PLOT_FEEDBACK = 'Neighbours coming soon';
+/** Fallback when a neighbour plot has no named gardener loaded. */
+export const NEIGHBOUR_PLOT_FEEDBACK = 'A neighbour is gardening here';
 
 export function isHandledTriggerType(type) {
   return HANDLED.has(type);
@@ -75,6 +79,12 @@ export function createVillageTriggerRouter({
   }
 
   function labelFor(trigger) {
+    if (trigger.type === VILLAGE_TRIGGER_TYPES.NEIGHBOUR_PLOT_RESERVED) {
+      const named = typeof ui.describeNeighbourPlot === 'function'
+        ? ui.describeNeighbourPlot(trigger.plotId ?? trigger.id)?.prompt
+        : neighbourPrompt(trigger.plotId ?? trigger.id);
+      if (named) return named;
+    }
     return trigger.prompt ?? DEFAULT_TRIGGER_PROMPTS[trigger.type] ?? 'Interact';
   }
 
@@ -163,10 +173,26 @@ export function createVillageTriggerRouter({
         return openPanelOf('tools', ui.openTools);
       case VILLAGE_TRIGGER_TYPES.OPEN_COMPOST:
         return openPanelOf('compost', ui.openCompost);
-      case VILLAGE_TRIGGER_TYPES.NEIGHBOUR_PLOT_RESERVED:
-        // No panel, no save, no movement change: just a brief toast so E is
-        // not silently ignored.
-        ui.toast?.(NEIGHBOUR_PLOT_FEEDBACK);
+      case VILLAGE_TRIGGER_TYPES.NEIGHBOUR_PLOT_RESERVED: {
+        const plotId = trigger.plotId ?? trigger.id;
+        const visit = typeof ui.describeNeighbourPlot === 'function'
+          ? ui.describeNeighbourPlot(plotId)
+          : describeNeighbourPlot(plotId);
+        ui.toast?.(visit?.toast ?? NEIGHBOUR_PLOT_FEEDBACK);
+        if (typeof ui.inspectNeighbourPlot === 'function') {
+          openPanel = 'neighbour';
+          ui.hidePrompt?.();
+          ui.setMovementEnabled?.(false);
+          ui.inspectNeighbourPlot({
+            plotId,
+            visit,
+            onClose: () => onPanelClosed('neighbour'),
+          });
+        }
+        return true;
+      }
+      case VILLAGE_TRIGGER_TYPES.TALK_NPC:
+        if (!talkToVillageNpc(trigger.npcId)) ui.toast?.(trigger.prompt ?? 'They wave from the garden.');
         return true;
       default:
         return false;

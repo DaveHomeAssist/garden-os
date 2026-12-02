@@ -26,8 +26,12 @@ describe('npcs', () => {
 
   it('returns deterministic active neighbors', () => {
     expect(getActiveNeighbors({}).map((entry) => entry.id)).toEqual([
-      'neighbor_gardener',
-      'neighbor_beekeeper',
+      'neighbor_pat',
+      'neighbor_sam',
     ]);
+    expect(getActiveNeighbors({ activeNeighbors: ['neighbor_gardener', 'neighbor_pat'] }).map((entry) => entry.id)).toEqual([
+      'neighbor_pat',
+    ]);
+    expect(getNPC('neighbor_birdwatcher')?.id).toBe('neighbor_robin');
   });
 });

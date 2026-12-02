@@ -88,8 +88,8 @@ describe('village trigger router', () => {
   it('uses the default prompt copy when the placement has none', () => {
     const { engine, ui } = setup();
     engine.enter({ id: 'np_2', type: 'neighbour_plot_reserved' });
-    expect(ui.showPrompt).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Reserved for a neighbour' }));
-    expect(DEFAULT_TRIGGER_PROMPTS.neighbour_plot_reserved).toBe('Reserved for a neighbour');
+    expect(ui.showPrompt).toHaveBeenLastCalledWith(expect.objectContaining({ label: "Sam's garden — stop by" }));
+    expect(DEFAULT_TRIGGER_PROMPTS.neighbour_plot_reserved).toBe('Visit this neighbour\'s garden');
   });
 
   it('open_shop opens the full shop on the Seeds tab and locks movement until closed', () => {
@@ -134,7 +134,7 @@ describe('village trigger router', () => {
     const { engine, ui, saves, router } = setup();
     engine.enter(T.np1);
     expect(router.activate()).toBe(true);
-    expect(ui.toast).toHaveBeenCalledWith('Neighbours coming soon');
+    expect(ui.toast).toHaveBeenCalledWith('Pat is gardening here');
     expect(ui.openShop).not.toHaveBeenCalled();
     expect(ui.openTools).not.toHaveBeenCalled();
     expect(ui.openCompost).not.toHaveBeenCalled();
@@ -229,7 +229,7 @@ describe('village trigger router', () => {
     expect(list.map((t) => t.id)).toEqual(['plot_home', 'np_1']);
     expect(engine.getRegistered()).toEqual([
       { id: 'plot_home', type: 'enter_plot', prompt: DEFAULT_TRIGGER_PROMPTS.enter_plot },
-      { id: 'np_1', type: 'neighbour_plot_reserved', prompt: 'Reserved for a neighbour' },
+      { id: 'np_1', type: 'neighbour_plot_reserved', prompt: DEFAULT_TRIGGER_PROMPTS.neighbour_plot_reserved },
     ]);
   });
 
@@ -243,7 +243,7 @@ describe('village trigger router', () => {
 
   it('exposes the full trigger vocabulary', () => {
     expect(Object.values(VILLAGE_TRIGGER_TYPES).sort()).toEqual([
-      'enter_plot', 'neighbour_plot_reserved', 'open_compost', 'open_seeds', 'open_shop', 'open_tools',
+      'enter_plot', 'neighbour_plot_reserved', 'open_compost', 'open_seeds', 'open_shop', 'open_tools', 'talk_npc',
     ]);
   });
 });

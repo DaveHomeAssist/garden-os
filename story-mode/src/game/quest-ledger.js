@@ -94,6 +94,15 @@ function getCampaignYear(chapter = 1) {
   return Math.max(1, Math.ceil((Number(chapter) || 1) / 4));
 }
 
+/** Story years follow chapters. Free Play years follow seasons played, so festivals can return. */
+function progressYear(campaign) {
+  if (campaign?.sandbox) {
+    const index = Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0;
+    return Math.floor(Math.max(0, index) / 4) + 1;
+  }
+  return getCampaignYear(campaign?.currentChapter ?? 1);
+}
+
 function bump(map, key, amount) {
   map[key] = (map[key] ?? 0) + amount;
 }
@@ -220,7 +229,7 @@ function recordFestivalIfComplete(campaign) {
   const done = new Set(active.activitiesCompleted ?? []);
   if (!festival.activities.every((activity) => done.has(activity.id))) return false;
   const chapter = campaign.currentChapter ?? 1;
-  const year = getCampaignYear(chapter);
+  const year = progressYear(campaign);
   const ledger = ledgerOf(campaign);
   if (ledger.festivalsCompleted.some((entry) => entry.festivalId === festival.id && entry.year === year)) return false;
   ledger.festivalsCompleted.push({ festivalId: festival.id, season: festival.season, year, chapter });
@@ -237,6 +246,7 @@ export {
   createQuestLedger,
   getActivePlanting,
   getCampaignYear,
+  progressYear,
   getSitePlantingCount,
   isPlantingReady,
   normalizeQuestLedger,

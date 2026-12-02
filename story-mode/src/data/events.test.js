@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getMonthlyEvents } from './events.js';
+import { drawEvent, getMonthlyEvents, SANDBOX_CHAPTER } from './events.js';
 
 describe('getMonthlyEvents', () => {
   it('applies month-specific rotation rules', () => {
@@ -16,6 +16,24 @@ describe('getMonthlyEvents', () => {
   it('filters already drawn events and respects chapter gating', () => {
     const fallPool = getMonthlyEvents('fall', 3, 2, ['F01']).map((event) => event.id);
     expect(fallPool).not.toContain('F01');
+  });
+
+  it('draws weather, critter, and neighbor events for Free Play chapter 99', () => {
+    const pool = getMonthlyEvents('spring', 1, SANDBOX_CHAPTER, []);
+    expect(pool.length).toBeGreaterThan(0);
+    expect(pool.every((event) => ['weather', 'critter', 'neighbor'].includes(event.category))).toBe(true);
+    expect(pool.map((event) => event.id)).toContain('S01');
+    const first = drawEvent('spring', SANDBOX_CHAPTER, [], 1, 'freeplay:0:99');
+    const again = drawEvent('spring', SANDBOX_CHAPTER, [], 1, 'freeplay:0:99');
+    expect(first?.id).toBeTruthy();
+    expect(again?.id).toBe(first.id);
+    expect(getMonthlyEvents('spring', 2, SANDBOX_CHAPTER, []).map((event) => event.id)).not.toContain('S01');
+  });
+
+  it('keeps story chapter pools on their own chapter lists', () => {
+    const story = getMonthlyEvents('spring', 1, 1, []).map((event) => event.id);
+    expect(story).toContain('S01');
+    expect(story).not.toEqual(getMonthlyEvents('spring', 1, SANDBOX_CHAPTER, []).map((event) => event.id));
   });
 
   it('keeps unrestricted events available across the season', () => {

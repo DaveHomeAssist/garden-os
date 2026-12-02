@@ -80,7 +80,9 @@ describe('phone-hud.css', () => {
   });
 
   it('folds the counter, tracker and bug button behind the chip, and drops card chrome', () => {
-    expect(css).toMatch(/:not\(\[data-phone-status="open"\]\) :is\(\.quest-tracker, #fab-bug\)/);
+    expect(css).toMatch(/:not\(\[data-phone-status="open"\]\) #fab-bug/);
+    expect(css).toMatch(/:not\(\[data-phone-status="open"\]\) \.quest-tracker__next/);
+    expect(css).not.toMatch(/:not\(\[data-phone-status="open"\]\) :is\(\.quest-tracker, #fab-bug\)/);
     expect(css).toMatch(/:is\(#hud-crops, \.hud-score-wrap\)/);
     expect(css).toMatch(/#phase-helper\.is-fresh/);
     expect(css).toMatch(/-webkit-line-clamp: 1;/);

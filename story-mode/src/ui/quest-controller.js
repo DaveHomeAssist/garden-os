@@ -7,8 +7,8 @@
  *   offers available quests with their acceptDialogue, shows progressDialogue
  *   for active ones, takes item deliveries, and turns in ready quests with
  *   their completeDialogue and the deck's two outcome choices.
- * - Pat, Sam, Jo and Robin have no world presence, so their quests live on a
- *   notice board in the neighborhood.
+ * - Pat, Sam, Jo and Robin also post on the neighborhood notice board.
+ *   In Free Play the seven neighbours stand in the village.
  * - Progress is re-evaluated after every store action (deferred to a
  *   microtask so nested dispatches never reach other subscribers out of
  *   order), timed quests are checked when the season turns, and the season's
@@ -28,7 +28,7 @@ import { QuestStates } from '../game/quest-engine.js';
 import {
   canPlantAtSite,
   getActivePlanting,
-  getCampaignYear,
+  progressYear,
   getSitePlantingCount,
   isPlantingReady,
   normalizeQuestLedger,
@@ -36,6 +36,10 @@ import {
 import { ReputationTiers } from '../game/reputation.js';
 import { PHASES } from '../game/state.js';
 import { Actions } from '../game/store.js';
+import { VILLAGE_RESIDENT_IDS } from '../game/village/village-residents.js';
+import { publishVillageMarkers, setVillageNpcTalkHandler } from '../game/village/village-npc-bridge.js';
+import { showFreePlayGoals } from './freeplay-goals-panel.js';
+import { summarizeFreePlayGoals } from '../game/freeplay-progress.js';
 import { resolveNpcPresence } from '../scene/npc-presence.js';
 import { getLatestChoiceEcho } from '../data/quest-echoes.js';
 import {
@@ -590,10 +594,12 @@ export function createQuestController({
 
   // --- Season, festivals, evaluation ------------------------------------------
 
+  function festivalYear(state) {
+    return progressYear(state.campaign);
+  }
+
   function syncFestival(state) {
     if (!festivalEngine) return;
-    // Free Play is bed-only for now; festivals return with its world loop.
-    if (state.campaign?.sandbox) return;
     const season = state.season?.season;
     const chapter = state.campaign?.currentChapter ?? 1;
     const active = state.campaign?.activeFestival;
@@ -606,7 +612,7 @@ export function createQuestController({
     if (state.season?.phase !== PHASES.PLANNING) return;
     const festival = festivalEngine.getFestivalForSeason(season);
     if (!festival) return;
-    const year = getCampaignYear(chapter);
+    const year = festivalYear(state);
     const ledger = normalizeQuestLedger(state.campaign?.questLedger);
     if (ledger.festivalsCompleted.some((entry) => entry.festivalId === festival.id && entry.year === year)) return;
     if (festivalEngine.startFestival(festival.id)) {
@@ -670,7 +676,6 @@ export function createQuestController({
 
   /** '!' / '?' marker for a figure: 'ready' (turn-in waiting), 'offer' (new request) or null. */
   function getGiverMarker(npcId, state = getState()) {
-    if (state.campaign?.sandbox) return null;
     const status = giverStatus([npcId], state);
     if (status.ready) return 'ready';
     if (status.offers) return 'offer';
@@ -688,7 +693,6 @@ export function createQuestController({
    * errands before the rest), then the first unfinished step of an active quest.
    */
   function getNextObjective(state = getState()) {
-    if (state.campaign?.sandbox) return null;
     const active = questEngine.getActiveQuests();
     const ready = active.find((quest) => isReady(quest, state));
     if (ready) {
@@ -752,17 +756,15 @@ export function createQuestController({
           renderTracker();
           return;
         }
+        if (event.target.closest('[data-freeplay-goals]')) {
+          showFreePlayGoals(hudRoot, getState().campaign);
+          return;
+        }
         if (event.target.closest('[data-quest-log-toggle]')) toggleLog();
       }, signal ? { signal } : undefined);
       hudRoot.appendChild(trackerEl);
     }
     const state = getState();
-    // Free Play is bed-only for now: no neighbour requests to track.
-    trackerEl.hidden = Boolean(state.campaign?.sandbox);
-    if (trackerEl.hidden) {
-      trackerEl.innerHTML = '';
-      return;
-    }
     const active = questEngine.getActiveQuests();
     const items = active.map((quest) => {
       const ready = isReady(quest, state);
@@ -782,17 +784,26 @@ export function createQuestController({
     const nextLine = next
       ? `<p class="quest-tracker__next" data-next-kind="${next.kind}"><span aria-hidden="true">➜</span> <strong>Next:</strong> ${escapeHtml(next.text)}</p>`
       : '';
+    const goals = state.campaign?.sandbox ? summarizeFreePlayGoals(state.campaign) : null;
+    const goalsButton = goals
+      ? `<button type="button" class="quest-tracker__goals" data-freeplay-goals>Goals ${goals.found}/${goals.total}</button>`
+      : '';
     trackerEl.classList.toggle('is-collapsed', trackerCollapsed);
+    const listHtml = items
+      ? `<ol class="quest-tracker__list">${items}</ol>`
+      : (nextLine ? '' : '<p class="quest-tracker__empty">Talk to neighbors to pick up requests.</p>');
     trackerEl.innerHTML = `
       <div class="quest-tracker__bar">
         <button type="button" class="quest-tracker__header" data-quest-log-toggle>
           <span>Quests</span> <span class="quest-tracker__count">${active.length}/3</span> <kbd>Q</kbd><span class="sr-only">, open quest log</span>
         </button>
+        ${goalsButton}
         <button type="button" class="quest-tracker__collapse" data-quest-tracker-collapse
           aria-expanded="${trackerCollapsed ? 'false' : 'true'}"
           aria-label="${trackerCollapsed ? 'Show quest list' : 'Hide quest list'}">${trackerCollapsed ? '▾' : '▴'}</button>
       </div>
-      ${trackerCollapsed ? '' : `${nextLine}${items ? `<ol class="quest-tracker__list">${items}</ol>` : (nextLine ? '' : '<p class="quest-tracker__empty">Talk to neighbors to pick up requests.</p>')}`}
+      ${nextLine}
+      ${trackerCollapsed ? '' : listHtml}
     `;
   }
 
@@ -880,6 +891,9 @@ export function createQuestController({
     if (disposed) return;
     renderTracker();
     renderLog();
+    publishVillageMarkers(Object.fromEntries(
+      VILLAGE_RESIDENT_IDS.map((npcId) => [npcId, getGiverMarker(npcId)]),
+    ));
   }
 
   if (typeof document !== 'undefined') {
@@ -902,6 +916,8 @@ export function createQuestController({
       closeLog();
     }, signal ? { capture: true, signal } : { capture: true });
   }
+
+  const clearVillageTalk = setVillageNpcTalkHandler((npcId) => talkTo(npcId) !== false);
 
   render();
 
@@ -940,6 +956,7 @@ export function createQuestController({
     dispose() {
       if (disposed) return;
       disposed = true;
+      clearVillageTalk();
       unsubscribe();
       closeLog();
       trackerEl?.remove();

@@ -95,9 +95,37 @@
     content: "▴";
   }
 
-  /* Folded away until the chip opens: the quest tracker and the bug button. */
-  body[data-design-language="field-kit"][data-story-screen="play"]:not([data-phone-status="open"]) :is(.quest-tracker, #fab-bug) {
+  /* Folded away until the chip opens: the bug button and the quest list.
+     The Next line stays on the scene so it is readable without opening the chip. */
+  body[data-design-language="field-kit"][data-story-screen="play"]:not([data-phone-status="open"]) #fab-bug {
     display: none !important;
+  }
+
+  body[data-design-language="field-kit"][data-story-screen="play"]:not([data-phone-status="open"]) .quest-tracker :is(.quest-tracker__bar, .quest-tracker__list, .quest-tracker__empty) {
+    display: none !important;
+  }
+
+  body[data-design-language="field-kit"][data-story-screen="play"]:not([data-phone-status="open"]) .quest-tracker {
+    top: calc(72px + env(safe-area-inset-top, 0px));
+    right: max(10px, env(safe-area-inset-right, 0px));
+    left: 12px;
+    bottom: auto;
+    width: auto;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    pointer-events: none;
+  }
+
+  body[data-design-language="field-kit"][data-story-screen="play"]:not([data-phone-status="open"]) .quest-tracker__next {
+    margin: 0;
+    color: var(--phone-hud-ink);
+    text-shadow: var(--phone-hud-shadow);
+    font-size: 13px;
+    font-weight: 700;
+    pointer-events: none;
   }
 
   body[data-design-language="field-kit"][data-story-screen="play"][data-phone-status="open"] #fab-bug {

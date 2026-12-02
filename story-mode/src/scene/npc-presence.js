@@ -11,6 +11,7 @@
 import WORLD_MAP from 'specs/WORLD_MAP.json';
 
 import { getNPC, listAllNPCs } from '../data/npcs.js';
+import { villageResidentPresence } from '../game/village/village-residents.js';
 import { evaluateZoneAccess } from './zone-manager.js';
 
 const FALLBACK_ZONE = 'neighborhood';
@@ -25,6 +26,11 @@ function getNeighborhoodSlot(npc) {
 function resolveNpcPresence(npcId, state, { canEnterZone } = {}) {
   const npc = getNPC(npcId);
   if (!npc) return null;
+  // Free Play keeps the seven neighbours in the village. Story schedules stay put.
+  if (state?.campaign?.sandbox) {
+    const villageSpot = villageResidentPresence(npc.id);
+    if (villageSpot) return villageSpot;
+  }
   const season = state?.season?.season ?? state?.campaign?.currentSeason ?? 'spring';
   const scheduled = npc.schedule?.[season] ?? null;
   const isOpen = canEnterZone ?? ((zoneId) => evaluateZoneAccess(zoneId, state).allowed);

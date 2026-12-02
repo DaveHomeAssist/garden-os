@@ -7,6 +7,7 @@ import { addItemToInventoryState, createInventoryState } from './inventory.js';
 import { getDefaultSkillsState, getSkillXpMap } from './skills.js';
 import { createQuestLedger } from './quest-ledger.js';
 import { createDefaultVillageState } from './village/village-state.js';
+import { ensureFreePlayProgress } from './freeplay-progress.js';
 
 const PHASES = {
   PLANNING: 'PLANNING',
@@ -164,7 +165,7 @@ function createCampaignState() {
     reputation: { ...DEFAULT_REPUTATION },
     zoneReputation: {},
     worldState: { ...DEFAULT_WORLD_STATE, visitedZones: [...DEFAULT_WORLD_STATE.visitedZones] },
-    activeNeighbors: ['neighbor_gardener', 'neighbor_beekeeper'],
+    activeNeighbors: ['neighbor_pat', 'neighbor_sam'],
     inventory,
     craftedItems: {},
     skills,
@@ -259,6 +260,7 @@ function createSandboxState() {
   campaign.sandbox = true;
   campaign.currentChapter = 99;
   campaign.freePlaySeasonIndex = 0;
+  ensureFreePlayProgress(campaign);
   campaign.cropsUnlocked = getAllCrops().map((c) => c.id);
   campaign.soilHealth = Array(SANDBOX_COLS * SANDBOX_ROWS).fill(1.0);
   const season = createSeasonState(99, 'spring', campaign, SANDBOX_COLS, SANDBOX_ROWS);
