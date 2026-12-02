@@ -94,6 +94,23 @@ function getCampaignYear(chapter = 1) {
   return Math.max(1, Math.ceil((Number(chapter) || 1) / 4));
 }
 
+/** Chapters 1–12 are three story years. Post-campaign festivals start after them. */
+const STORY_CAMPAIGN_YEARS = getCampaignYear(12);
+
+/**
+ * Story years follow chapters. Dedicated Free Play years follow seasons played.
+ * "Keep gardening" keeps the story festival ledger, so its years are shifted
+ * past the campaign and do not reuse years 1–3.
+ */
+function progressYear(campaign) {
+  if (campaign?.sandbox) {
+    const index = Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0;
+    const freeYear = Math.floor(Math.max(0, index) / 4) + 1;
+    return campaign.postCampaign ? STORY_CAMPAIGN_YEARS + freeYear : freeYear;
+  }
+  return getCampaignYear(campaign?.currentChapter ?? 1);
+}
+
 function bump(map, key, amount) {
   map[key] = (map[key] ?? 0) + amount;
 }
@@ -220,7 +237,7 @@ function recordFestivalIfComplete(campaign) {
   const done = new Set(active.activitiesCompleted ?? []);
   if (!festival.activities.every((activity) => done.has(activity.id))) return false;
   const chapter = campaign.currentChapter ?? 1;
-  const year = getCampaignYear(chapter);
+  const year = progressYear(campaign);
   const ledger = ledgerOf(campaign);
   if (ledger.festivalsCompleted.some((entry) => entry.festivalId === festival.id && entry.year === year)) return false;
   ledger.festivalsCompleted.push({ festivalId: festival.id, season: festival.season, year, chapter });
@@ -237,6 +254,7 @@ export {
   createQuestLedger,
   getActivePlanting,
   getCampaignYear,
+  progressYear,
   getSitePlantingCount,
   isPlantingReady,
   normalizeQuestLedger,

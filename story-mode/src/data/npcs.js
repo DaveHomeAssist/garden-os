@@ -1,11 +1,48 @@
 import worldMap from 'specs/WORLD_MAP.json';
 import { getPackNpc, listPackNpcs } from '../content/content-registry.js';
 
+/**
+ * One record per neighbour. Legacy ids (neighbor_gardener and the rest) were
+ * a second identity beside the quest ids. Canonical ids are the quest ids.
+ * Legacy ids still resolve, and saves migrate onto the canonical id.
+ */
+export const LEGACY_NEIGHBOR_IDS = Object.freeze({
+  neighbor_gardener: 'neighbor_pat',
+  neighbor_beekeeper: 'neighbor_sam',
+  neighbor_composter: 'neighbor_jo',
+  neighbor_birdwatcher: 'neighbor_robin',
+});
+
+export function canonicalNeighborId(id) {
+  return LEGACY_NEIGHBOR_IDS[id] ?? id;
+}
+
+export function migrateNeighborIdentity(campaign = {}) {
+  const reputation = { ...(campaign.reputation ?? {}) };
+  Object.entries(LEGACY_NEIGHBOR_IDS).forEach(([legacy, canonical]) => {
+    if (reputation[legacy] == null) return;
+    const legacyValue = Number(reputation[legacy]) || 0;
+    const current = Number(reputation[canonical]) || 0;
+    reputation[canonical] = Math.max(current, legacyValue);
+    delete reputation[legacy];
+  });
+  const source = Array.isArray(campaign.activeNeighbors) ? campaign.activeNeighbors : null;
+  const seen = new Set();
+  const activeNeighbors = source
+    ? source.map(canonicalNeighborId).filter((id) => {
+      if (!id || seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    })
+    : undefined;
+  return { reputation, activeNeighbors };
+}
+
 const NEIGHBOR_TEMPLATES = [
-  { id: 'neighbor_gardener', name: 'Pat', role: 'Weekend Gardener', questType: 'assist' },
-  { id: 'neighbor_beekeeper', name: 'Sam', role: 'Beekeeper', questType: 'fetch' },
-  { id: 'neighbor_composter', name: 'Jo', role: 'Composter', questType: 'assist' },
-  { id: 'neighbor_birdwatcher', name: 'Robin', role: 'Birdwatcher', questType: 'discover' },
+  { id: 'neighbor_pat', name: 'Pat', role: 'Weekend Gardener', questType: 'assist' },
+  { id: 'neighbor_sam', name: 'Sam', role: 'Beekeeper', questType: 'fetch' },
+  { id: 'neighbor_jo', name: 'Jo', role: 'Composter', questType: 'assist' },
+  { id: 'neighbor_robin', name: 'Robin', role: 'Birdwatcher', questType: 'discover' },
 ];
 
 function getZoneNpcPosition(zoneId, npcId, fallbackPosition) {
@@ -170,7 +207,7 @@ const NPC_REGISTRY = {
   }),
   neighbor_robin: neighborEntry({
     id: 'neighbor_robin', name: 'Robin', role: 'Birdwatcher', personality: 'Quiet, observant, keeps a notebook',
-    questFocus: 'Bird counts, pollinators, foraging', emotion: 'neutral', home: { x: -6.3, z: 2.6 },
+    questFocus: 'Bird counts, pollinators, foraging', emotion: 'neutral', home: { x: -4.2, z: 2.2 },
     greeting: {
       stranger: 'Shh. Oh, sorry. You scared off a wren. It is fine.',
       acquaintance: 'Hello. I logged a goldfinch in your yard yesterday.',
@@ -217,7 +254,8 @@ function toRuntimeNpc(packNpc) {
 }
 
 function getNPC(id) {
-  return NPC_REGISTRY[id] ?? toRuntimeNpc(getPackNpc(id));
+  const canonical = canonicalNeighborId(id);
+  return NPC_REGISTRY[canonical] ?? NPC_REGISTRY[id] ?? toRuntimeNpc(getPackNpc(canonical) ?? getPackNpc(id));
 }
 
 /** Official NPCs plus installed content-pack NPCs. */
@@ -237,9 +275,15 @@ function getNPCsInZone(zone, season) {
 
 function getActiveNeighbors(campaignState = {}) {
   const activeIds = Array.isArray(campaignState.activeNeighbors) && campaignState.activeNeighbors.length
-    ? campaignState.activeNeighbors
+    ? campaignState.activeNeighbors.map(canonicalNeighborId)
     : NEIGHBOR_TEMPLATES.slice(0, 2).map((entry) => entry.id);
+  const seen = new Set();
   return activeIds
+    .filter((id) => {
+      if (!id || seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    })
     .map((id) => NEIGHBOR_TEMPLATES.find((entry) => entry.id === id))
     .filter(Boolean);
 }

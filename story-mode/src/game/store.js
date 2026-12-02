@@ -1,5 +1,7 @@
 import craftingRecipeSpec from 'specs/CRAFTING_RECIPES.json';
 import { normalizeVillageState } from './village/village-state.js';
+import { normalizeFreePlayProgress } from './freeplay-progress.js';
+import { migrateNeighborIdentity } from '../data/npcs.js';
 import { applyPantrySale, foldLegacyTokens, LEDGER_LIMIT, VILLAGE_SHOP_LEDGER_TYPE } from './village/village-economy.js';
 import questDeckSpec from 'specs/QUEST_DECK.json';
 
@@ -171,6 +173,10 @@ const REPUTATION_ZONE_EFFECTS = {
   maya: ['meadow', 'greenhouse', 'market_square'],
   lila: ['neighborhood', 'market_square', 'festival_grounds'],
   neighbor_pat: ['neighborhood'],
+  neighbor_sam: ['meadow'],
+  neighbor_jo: ['market_square'],
+  neighbor_robin: ['riverside', 'forest_edge'],
+  // Legacy ids, kept so a reward that still names the old record applies.
   neighbor_beekeeper: ['meadow'],
   neighbor_composter: ['market_square'],
   neighbor_birdwatcher: ['riverside', 'forest_edge'],
@@ -251,6 +257,7 @@ function normalizeCampaign(rawCampaign) {
   const fallbackCampaign = createCampaignState();
   // v10 -> v11: leftover shop tokens fold into currency.balance (village-economy.js).
   const campaign = foldLegacyTokens(rawCampaign ?? {});
+  const identity = migrateNeighborIdentity(campaign);
   const worldState = {
     ...fallbackCampaign.worldState,
     ...(campaign.worldState ?? {}),
@@ -261,7 +268,7 @@ function normalizeCampaign(rawCampaign) {
     currentZone,
   ]));
   const skills = normalizeSkillsState(campaign.skills ?? campaign.skillXp ?? getDefaultSkillsState());
-  return {
+  const normalized = {
     ...fallbackCampaign,
     ...campaign,
     version: CAMPAIGN_SCHEMA_VERSION,
@@ -290,7 +297,7 @@ function normalizeCampaign(rawCampaign) {
     questLog: { ...(fallbackCampaign.questLog ?? {}), ...(campaign.questLog ?? {}) },
     choiceLog: { ...(fallbackCampaign.choiceLog ?? {}), ...(campaign.choiceLog ?? {}) },
     storyLog: cloneArray(campaign.storyLog ?? fallbackCampaign.storyLog),
-    reputation: { ...DEFAULT_REPUTATION, ...(campaign.reputation ?? {}) },
+    reputation: { ...DEFAULT_REPUTATION, ...identity.reputation },
     zoneReputation: { ...(fallbackCampaign.zoneReputation ?? {}), ...(campaign.zoneReputation ?? {}) },
     worldState: {
       ...worldState,
@@ -298,7 +305,7 @@ function normalizeCampaign(rawCampaign) {
       visitedZones,
       forageState: normalizeForageState(worldState.forageState),
     },
-    activeNeighbors: cloneArray(campaign.activeNeighbors ?? fallbackCampaign.activeNeighbors),
+    activeNeighbors: cloneArray(identity.activeNeighbors ?? fallbackCampaign.activeNeighbors),
     inventory: normalizeInventoryState(campaign.inventory ?? fallbackCampaign.inventory),
     craftedItems: { ...(fallbackCampaign.craftedItems ?? {}), ...(campaign.craftedItems ?? {}) },
     skills,
@@ -330,6 +337,13 @@ function normalizeCampaign(rawCampaign) {
     beds: cloneValue(campaign.beds ?? fallbackCampaign.beds ?? {}),
     activeBedId: campaign.activeBedId ?? fallbackCampaign.activeBedId ?? 'player_plot',
   };
+  if (campaign.sandbox || campaign.freePlay) {
+    normalized.freePlay = normalizeFreePlayProgress(campaign.freePlay, {
+      season: campaign.currentSeason ?? 'spring',
+      seasonIndex: Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0,
+    });
+  }
+  return normalized;
 }
 
 function normalizeSeason(rawSeason, campaign) {

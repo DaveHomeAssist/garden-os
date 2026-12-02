@@ -408,7 +408,7 @@ try {
   await page.locator('#village-prompt.is-visible').waitFor();
   await page.waitForTimeout(300);
   const neighbourToasts = () => page.evaluate(() => [...document.querySelectorAll('#toast-container .toast-notification')]
-    .filter((t) => /Neighbours coming soon/i.test(t.textContent)).length);
+    .filter((t) => /is gardening here/i.test(t.textContent)).length);
   const label = await page.locator('#village-prompt .interaction-prompt__label').boundingBox();
   assert.ok(label, 'prompt label on screen');
   const toastsBeforeTap = await neighbourToasts();
@@ -430,7 +430,7 @@ try {
   await page.waitForTimeout(300);
   const chip = await page.locator('#village-prompt .interaction-prompt__hint').boundingBox();
   await page.mouse.click(chip.x + chip.width / 2, chip.y + chip.height / 2);
-  await waitFor(() => [...document.querySelectorAll('#toast-container .toast-notification')].some((t) => /Neighbours coming soon/i.test(t.textContent)), null, 5000);
+  await waitFor(() => [...document.querySelectorAll('#toast-container .toast-notification')].some((t) => /is gardening here/i.test(t.textContent)), null, 5000);
   pass('phone: the prompt Tap chip still activates it');
 
   assert.deepEqual(errors, []);

@@ -109,6 +109,22 @@ body:has(#overlay-container > *) .quest-tracker {
   cursor: pointer;
 }
 
+.quest-tracker__goals {
+  flex: none;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--hud-leaf, #3a6b2a);
+  font: 700 12px/1 'DM Mono', ui-monospace, monospace;
+  cursor: pointer;
+}
+
+.quest-tracker__goals:focus-visible {
+  outline: 2px solid var(--hud-leaf, #3a6b2a);
+  outline-offset: 2px;
+}
+
 .quest-tracker__collapse:focus-visible {
   outline: 2px solid var(--hud-leaf, #3a6b2a);
   outline-offset: 2px;

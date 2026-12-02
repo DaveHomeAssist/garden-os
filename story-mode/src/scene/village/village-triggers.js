@@ -26,6 +26,7 @@ export function toTriggerPayload(item) {
   if (item.target) payload.target = item.target;
   if (item.exit) payload.exit = { x: item.exit.x, z: item.exit.z, facingY: item.exit.facingY };
   if (item.plotId) payload.plotId = item.plotId;
+  if (item.npcId) payload.npcId = item.npcId;
   return payload;
 }
 

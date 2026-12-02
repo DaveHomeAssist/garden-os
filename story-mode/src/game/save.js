@@ -19,6 +19,8 @@ import { normalizePlayerProfile } from '../data/player-profile.js';
 import { normalizeQuestLedger } from './quest-ledger.js';
 import { normalizeVillageState } from './village/village-state.js';
 import { foldLegacyTokens } from './village/village-economy.js';
+import { normalizeFreePlayProgress } from './freeplay-progress.js';
+import { migrateNeighborIdentity } from '../data/npcs.js';
 import { asSafeStorage, safeLocalStorage } from './safe-storage.js';
 
 // Every storage access in this module goes through the never-throwing wrapper
@@ -90,7 +92,8 @@ function normalizeCampaignSave(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   // v10 -> v11: shop tokens (never credited) fold into the shared coin balance.
   const parsed = foldLegacyTokens(raw);
-  return {
+  const identity = migrateNeighborIdentity(parsed);
+  const normalized = {
     ...parsed,
     ...coerceCampaignShape(parsed),
     version: CAMPAIGN_SCHEMA_VERSION,
@@ -100,7 +103,7 @@ function normalizeCampaignSave(raw) {
     questLedger: normalizeQuestLedger(parsed.questLedger),
     choiceLog: parsed.choiceLog ?? {},
     storyLog: Array.isArray(parsed.storyLog) ? [...parsed.storyLog] : [],
-    reputation: { ...DEFAULT_REPUTATION, ...(parsed.reputation ?? {}) },
+    reputation: { ...DEFAULT_REPUTATION, ...identity.reputation },
     zoneReputation: { ...(parsed.zoneReputation ?? {}) },
     worldState: {
       ...DEFAULT_WORLD_STATE,
@@ -133,7 +136,15 @@ function normalizeCampaignSave(raw) {
     gameMode: parsed.gameMode ?? 'story',
     // v9 -> v10: saves from before the village spawn at the village spawn point.
     village: normalizeVillageState(parsed.village),
+    ...(identity.activeNeighbors ? { activeNeighbors: identity.activeNeighbors } : {}),
   };
+  if (parsed.sandbox || parsed.freePlay) {
+    normalized.freePlay = normalizeFreePlayProgress(parsed.freePlay, {
+      season: normalized.currentSeason ?? parsed.currentSeason ?? 'spring',
+      seasonIndex: Number.isInteger(parsed.freePlaySeasonIndex) ? parsed.freePlaySeasonIndex : 0,
+    });
+  }
+  return normalized;
 }
 
 function normalizeSeasonSave(parsed) {
@@ -231,6 +242,7 @@ export function setActiveSaveSlot(slot) {
  */
 export function prepareCampaignForSave(campaign, { touch = true } = {}) {
   if (!campaign || typeof campaign !== 'object') return null;
+  const identity = migrateNeighborIdentity(campaign);
   const worldState = {
     ...DEFAULT_WORLD_STATE,
     ...(campaign.worldState ?? {}),
@@ -244,7 +256,8 @@ export function prepareCampaignForSave(campaign, { touch = true } = {}) {
     questLedger: normalizeQuestLedger(campaign.questLedger),
     choiceLog: { ...(campaign.choiceLog ?? {}) },
     storyLog: Array.isArray(campaign.storyLog) ? [...campaign.storyLog] : [],
-    reputation: { ...DEFAULT_REPUTATION, ...(campaign.reputation ?? {}) },
+    reputation: { ...DEFAULT_REPUTATION, ...identity.reputation },
+    ...(identity.activeNeighbors ? { activeNeighbors: identity.activeNeighbors } : {}),
     zoneReputation: { ...(campaign.zoneReputation ?? {}) },
     worldState,
     currency: {
@@ -272,6 +285,12 @@ export function prepareCampaignForSave(campaign, { touch = true } = {}) {
       : [],
     gameMode: campaign.gameMode ?? 'story',
     village: normalizeVillageState(campaign.village),
+    ...(campaign.sandbox || campaign.freePlay ? {
+      freePlay: normalizeFreePlayProgress(campaign.freePlay, {
+        season: campaign.currentSeason ?? 'spring',
+        seasonIndex: Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0,
+      }),
+    } : {}),
     updatedAt: touch ? new Date().toISOString() : (campaign.updatedAt ?? new Date().toISOString()),
   };
 }

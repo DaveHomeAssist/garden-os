@@ -14,6 +14,16 @@ Artifact Class: Ref
 
 ---
 
+## Local integration — 2026-12-02
+
+Free Play (chapter 99) now runs the seasonal event deck (weather, critters,
+neighbours), festivals, and neighbour errands. The seven neighbours stand in
+Village V0, and the six reserved plots are tended by NPC gardeners whose
+snapshots can later be replaced by a visiting player. Free Play also keeps a
+51-crop collection, repeatable bounties, and bed-score history on
+`campaign.freePlay` inside the existing `gos-freeplay-*` save. Legacy
+neighbour ids fold into the quest ids on load.
+
 ## Local integration — 2026-10-27
 
 Title-screen Free Play now persists under the `freeplay` save target, separate

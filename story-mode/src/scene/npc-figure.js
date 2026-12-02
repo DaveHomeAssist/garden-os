@@ -39,6 +39,11 @@ function mat(color) {
 }
 
 function makeTextTexture(text, { bg = 'rgba(18, 20, 18, 0.85)', fg = '#f7f0da', border = '#e8c84a', w = 256, h = 72, font = '700 40px sans-serif' } = {}) {
+  if (typeof document === 'undefined') {
+    const texture = new THREE.Texture();
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -239,7 +244,7 @@ export function createNpcFigure(npc, home, { wander = null, scale = 1.35, label 
   // so they stay readable on a phone however far back the camera sits:
   // about 3.2% of the viewport height, i.e. ~27 px tall with ~14 px text on
   // an 844 px phone screen.
-  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTexture, transparent: true, depthWrite: false, fog: false, toneMapped: false, sizeAttenuation: false }));
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTexture, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, sizeAttenuation: false }));
   const topY = 1.05 * figureScale;
   tag.position.y = topY + 0.12;
   tag.center.set(0.5, 0);
@@ -247,7 +252,7 @@ export function createNpcFigure(npc, home, { wander = null, scale = 1.35, label 
   tag.renderOrder = 6;
   group.add(tag);
 
-  const markerMaterial = new THREE.SpriteMaterial({ map: markerTexture('offer'), transparent: true, depthWrite: false, fog: false, toneMapped: false, sizeAttenuation: false });
+  const markerMaterial = new THREE.SpriteMaterial({ map: markerTexture('offer'), transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, sizeAttenuation: false });
   const marker = new THREE.Sprite(markerMaterial);
   // Same anchor as the tag, shifted up by the tag's height plus a gap so the
   // "!"/"?" never covers the name at any camera distance.

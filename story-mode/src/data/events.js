@@ -7,7 +7,16 @@ function normalizeAlreadyDrawn(alreadyDrawn) {
   return new Set(Array.isArray(alreadyDrawn) ? alreadyDrawn : []);
 }
 
+/** Free Play's chapter sentinel. Story chapters stay 1–12. */
+export const SANDBOX_CHAPTER = 99;
+
+/** Weather, critters, and neighbour beats. Story-only categories stay out. */
+const SANDBOX_EVENT_CATEGORIES = new Set(['weather', 'critter', 'neighbor']);
+
 function isAvailableForChapter(event, chapter) {
+  if (chapter === SANDBOX_CHAPTER) {
+    return SANDBOX_EVENT_CATEGORIES.has(event.category);
+  }
   if (!Array.isArray(event.chapterAvailability) || event.chapterAvailability.length === 0) {
     return true;
   }
@@ -65,7 +74,7 @@ function weightedPick(events, seed) {
   return events[events.length - 1] ?? null;
 }
 
-export function drawEvent(season, chapter, alreadyDrawn = [], month = null) {
+export function drawEvent(season, chapter, alreadyDrawn = [], month = null, seedKey = null) {
   const drawnIds = normalizeAlreadyDrawn(alreadyDrawn);
   const pool = (eventDeck.events ?? []).filter((event) => {
     if (!isAvailableForSeason(event, season)) return false;
@@ -74,7 +83,7 @@ export function drawEvent(season, chapter, alreadyDrawn = [], month = null) {
     return !drawnIds.has(event.id);
   });
 
-  const drawn = weightedPick(pool, `${season}|${chapter}|${Array.from(drawnIds).sort().join(',')}`);
+  const drawn = weightedPick(pool, `${season}|${seedKey ?? chapter}|${Array.from(drawnIds).sort().join(',')}`);
   return drawn ? { ...drawn } : null;
 }
 
