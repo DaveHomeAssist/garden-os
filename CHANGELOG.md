@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Added
+- Replaced the droning seasonal ambient hum with a 6-track procedural Web Audio soundtrack (*Porch Coffee & First Sprouts*, *South Philly Sun*, *Cedar Bed Gold*, *Still Soil*, *Bramble Lane Bounce*, and *Block Party Jam*), warmer filtered SFX, automatic season/village/festival switching, and a Music Jukebox control in the Pause menu.
 - Added four Story Mode street neighbors (Pat, Sam, Jo and Robin) who live in the Neighborhood all year and hand out 15 small town errands, at least one every chapter, paid in reputation, XP and garden supplies.
 - Added click and tap to walk in Story Mode: tap open ground to walk there (a ring marks the spot), or tap a neighbor, sign or exit to walk up and use it; the stick and WASD still take over, and bed taps still plant.
 - Added a "Next:" line to the Story Mode quest tracker plus a bobbing beacon and ground arrow that point to the next thing to do: a neighbor with a request, a turn-in, or the exit toward them.
@@ -19,6 +20,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 - Added maskable app icons to the Garden OS and Story Mode manifests, so Android's adaptive launcher shows the whole tulip on a cream tile instead of cropping or letterboxing it.
 
 ### Fixed
+- Hid the Free Play village prompt while NPC dialogue is open and disabled public production source maps by default in `story-mode/` (`VITE_SOURCEMAP=true` opts in).
 - On a phone-shaped screen, the village camera sits lower and a little closer so the character reads as a person and the street ahead stays in view, instead of a near top-down sliver. Desktop and landscape framing is unchanged.
 - Fixed the Story Mode backpack sheet running under a phone browser's URL bar: its height now follows the visible screen.
 - Replaced the arrow glyph on weak Garden Painting cells with a drawn marker, so it looks the same on every font and screen readers no longer announce "down arrow".

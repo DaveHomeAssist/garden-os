@@ -53,3 +53,10 @@ body:has(.harvest-reveal) #village-back {
   min-width: 44px;
   min-height: 36px;
 }
+
+/* Step the village prompt aside while an NPC talk or cutscene dialogue is open. */
+body:has(#dp-panel.dp-panel--visible) #village-prompt,
+body:has(#dp-panel.dp-panel--visible) #village-prompt .interaction-prompt__hint {
+  visibility: hidden;
+  pointer-events: none;
+}

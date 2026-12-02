@@ -30,6 +30,8 @@ export function createPauseController({
   playSFX = () => {},
   getArtQuality = () => null,
   setArtQuality = () => null,
+  getMusicStatus = () => null,
+  cycleMusicMode = () => null,
 }) {
   const pauseOverlay = document.getElementById('pause-menu');
   const pauseStatus = document.getElementById('pause-status');
@@ -83,6 +85,7 @@ export function createPauseController({
       }
       syncPauseThemeButton();
       syncPauseGraphicsButton();
+      syncPauseMusicButton();
       // The shell scrolls on short screens and kept its old position, so a
       // reopened menu could start with Resume under the sticky title.
       // Always open at the top (phone playthrough, Nov 23).
@@ -115,6 +118,33 @@ export function createPauseController({
     const label = q.choice === 'auto' ? `Auto (${GRAPHICS_LABEL[q.tier]})` : GRAPHICS_LABEL[q.choice];
     if (title) title.textContent = `Graphics: ${label}`;
     // The visible title + copy are the accessible name (WCAG 2.5.3 label in name).
+    button.removeAttribute('aria-label');
+  }
+
+  function syncPauseMusicButton() {
+    const button = document.getElementById('pause-music');
+    if (!button) return;
+    const status = getMusicStatus();
+    if (!status) { button.hidden = true; return; }
+    button.hidden = false;
+    const icon = button.querySelector('[data-pause-music-icon]');
+    const title = button.querySelector('[data-pause-music-title]');
+    const copy = button.querySelector('[data-pause-music-copy]');
+    if (icon) icon.textContent = status.mode === 'off' ? '✕' : '♫';
+    if (title) {
+      title.textContent = status.mode === 'off'
+        ? 'Music: Off'
+        : status.mode === 'auto'
+          ? `Music: Auto (${status.trackTitle ?? 'Soundtrack'})`
+          : `Track: ${status.trackTitle ?? status.mode}`;
+    }
+    if (copy) {
+      copy.textContent = status.mode === 'off'
+        ? 'Soundtrack muted. Click to switch back to Auto.'
+        : status.trackSubtitle
+          ? `${status.trackSubtitle}. Click to skip to the next tune.`
+          : 'Click to cycle soundtrack tunes or turn music off.';
+    }
     button.removeAttribute('aria-label');
   }
 
@@ -331,6 +361,19 @@ export function createPauseController({
     const applied = setArtQuality(next);
     syncPauseGraphicsButton();
     showToast(`Graphics: ${next === 'auto' ? `Auto (${GRAPHICS_LABEL[applied?.tier] ?? ''})` : GRAPHICS_LABEL[next]}.`, 1400);
+  }, listenerOptions);
+
+  document.getElementById('pause-music')?.addEventListener('click', () => {
+    playSFX('ui_click');
+    const next = cycleMusicMode();
+    syncPauseMusicButton();
+    if (!next) return;
+    const label = next.mode === 'off'
+      ? 'Music: Off'
+      : next.mode === 'auto'
+        ? `Music: Auto — ${next.trackTitle}`
+        : `Now playing: ${next.trackTitle}`;
+    showToast(label, 1800);
   }, listenerOptions);
 
   document.getElementById('pause-theme')?.addEventListener('click', () => {

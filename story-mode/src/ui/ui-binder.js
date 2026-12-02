@@ -43,7 +43,12 @@ import { evaluateZoneAccess } from '../scene/zone-manager.js';
 import { DayNightController } from '../game/day-night-controller.js';
 import { AudioManager } from '../audio/audio-manager.js';
 import { registerProceduralSFX } from '../audio/audio-assets.js';
-import { createSeasonalAmbient } from '../audio/ambient-generator.js';
+import {
+  MUSIC_TRACKS,
+  createMusicPlayer,
+  getMusicTrackMeta,
+  resolveContextTrack,
+} from '../audio/music-engine.js';
 import {
   WORLD_ZONE_INTERACTABLES,
   ZONE_NAMES,
@@ -277,6 +282,14 @@ function bindUI({
         simulationWorker.reset(next);
       });
     }
+    if (
+      action?.type === Actions.ZONE_CHANGED
+      || action?.type === Actions.ADVANCE_PHASE
+      || action?.type === Actions.FESTIVAL_START
+      || action?.type === Actions.FESTIVAL_END
+    ) {
+      syncSeasonalAudio();
+    }
     const zoneTravelPlayerState = applyZoneTravelState(action, nextState, { playerController, scene, interactionSystem });
     if (zoneTravelPlayerState) {
       simulationWorker.reset(zoneTravelPlayerState);
@@ -333,7 +346,14 @@ function bindUI({
     const result = store.dispatch(action);
     const sfxId = ACTION_SFX[action.type];
     if (sfxId && audioInitialized) audioManager.playSFX(sfxId);
-    if (action.type === Actions.ADVANCE_PHASE) syncSeasonalAudio();
+    if (
+      action.type === Actions.ADVANCE_PHASE
+      || action.type === Actions.ZONE_CHANGED
+      || action.type === Actions.FESTIVAL_START
+      || action.type === Actions.FESTIVAL_END
+    ) {
+      syncSeasonalAudio();
+    }
     return result;
   }
 
@@ -416,9 +436,60 @@ function bindUI({
   const applyAudioMute = () => audioManager.setMuted(effectiveMuted(state.settings?.audio?.muted));
   applyAudioMute();
   window.addEventListener(PARENT_MUTE_EVENT, applyAudioMute, { signal: sessionListeners.signal });
+  const MUSIC_MODE_KEY = 'gos-music-mode';
+  const MUSIC_MODES = ['auto', ...MUSIC_TRACKS.map((track) => track.id), 'off'];
+  let musicMode = (() => {
+    try {
+      const saved = globalThis.localStorage?.getItem(MUSIC_MODE_KEY);
+      return MUSIC_MODES.includes(saved) ? saved : 'auto';
+    } catch {
+      return 'auto';
+    }
+  })();
+
   let audioInitialized = false;
-  let lastAudioSeason = null;
-  let currentAmbientGen = null;
+  let lastAudioTrack = null;
+  let musicPlayer = null;
+
+  function resolveDesiredTrackId() {
+    if (musicMode === 'off') return null;
+    if (musicMode !== 'auto') return musicMode;
+    return resolveContextTrack({
+      season: state.season?.season ?? 'spring',
+      zoneId: getCurrentZoneId(),
+      phase: state.season?.phase ?? PHASES.PLANNING,
+      festivalActive: Boolean(state.campaign?.activeFestival),
+    });
+  }
+
+  function getMusicStatus() {
+    const trackId = resolveDesiredTrackId();
+    const meta = trackId ? getMusicTrackMeta(trackId) : null;
+    return {
+      mode: musicMode,
+      trackId,
+      trackTitle: meta?.title ?? null,
+      trackSubtitle: meta?.subtitle ?? null,
+      tracks: MUSIC_TRACKS,
+    };
+  }
+
+  function setMusicMode(nextMode) {
+    if (!MUSIC_MODES.includes(nextMode)) return getMusicStatus();
+    musicMode = nextMode;
+    try { globalThis.localStorage?.setItem(MUSIC_MODE_KEY, musicMode); } catch { /* private mode */ }
+    if (!audioInitialized) {
+      void ensureAudioInit().then(() => syncSeasonalAudio({ force: true }));
+    } else {
+      syncSeasonalAudio({ force: true });
+    }
+    return getMusicStatus();
+  }
+
+  function cycleMusicMode() {
+    const next = MUSIC_MODES[(MUSIC_MODES.indexOf(musicMode) + 1) % MUSIC_MODES.length];
+    return setMusicMode(next);
+  }
 
   async function ensureAudioInit() {
     if (audioInitialized) return;
@@ -431,20 +502,23 @@ function bindUI({
     if (settings.sfxVolume != null) audioManager.setSFXVolume(settings.sfxVolume);
     if (settings.ambientVolume != null) audioManager.setAmbientVolume(settings.ambientVolume);
     if (settings.musicVolume != null) audioManager.setMusicVolume(settings.musicVolume);
+    if (audioManager.audioContext && !musicPlayer) {
+      musicPlayer = createMusicPlayer(audioManager.audioContext);
+      audioManager.setMusicNode(musicPlayer.node);
+    }
   }
 
-  function syncSeasonalAudio() {
-    const season = state.season?.season;
-    if (!season || season === lastAudioSeason || !audioManager.audioContext) return;
-    lastAudioSeason = season;
-    if (currentAmbientGen) {
-      currentAmbientGen.stop();
-      currentAmbientGen = null;
+  function syncSeasonalAudio({ force = false } = {}) {
+    if (!musicPlayer || !audioManager.audioContext) return;
+    const trackId = resolveDesiredTrackId();
+    if (!trackId) {
+      lastAudioTrack = null;
+      musicPlayer.stop();
+      return;
     }
-    const gen = createSeasonalAmbient(audioManager.audioContext, season);
-    audioManager.setAmbientNode(gen.node);
-    gen.start();
-    currentAmbientGen = gen;
+    if (!force && trackId === lastAudioTrack) return;
+    lastAudioTrack = trackId;
+    musicPlayer.playTrack(trackId);
   }
 
   // Init audio on first user interaction (Web Audio policy)
@@ -2548,6 +2622,8 @@ function bindUI({
     playSFX: (id) => { if (audioInitialized) audioManager.playSFX(id); },
     getArtQuality: () => scene.getArtQuality?.() ?? null,
     setArtQuality: (choice) => scene.setArtQuality?.(choice) ?? null,
+    getMusicStatus,
+    cycleMusicMode,
   });
 
   // Touch players have no M key: the pause menu's World Map entry opens the
@@ -2817,6 +2893,12 @@ function bindUI({
       getSnapshot: () => questController.getSnapshot(),
     },
     getVisualDebug: () => scene.getVisualDebug?.() ?? null,
+    music: {
+      getStatus: () => getMusicStatus(),
+      setMode: (mode) => setMusicMode(mode),
+      cycle: () => cycleMusicMode(),
+      getTracks: () => MUSIC_TRACKS,
+    },
     town: {
       getGuides: () => worldGuides.getDebugState(),
       getNextObjective: () => questController.getNextObjective?.() ?? null,
@@ -2926,6 +3008,8 @@ function bindUI({
     dialoguePanel?.destroy();
     dayNightController?.dispose();
     zoneManager?.dispose();
+    musicPlayer?.dispose();
+    musicPlayer = null;
     audioManager?.dispose();
     pauseController.dispose();
     perfHud?.dispose();

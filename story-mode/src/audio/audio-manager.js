@@ -48,6 +48,7 @@ export class AudioManager {
     this.ambient = null;
     this.ambientNode = null;
     this.music = null;
+    this.musicNode = null;
     this.masterGain = null;
     this.musicGain = null;
     this.ambientGain = null;
@@ -202,6 +203,17 @@ export class AudioManager {
     }
   }
 
+  setMusicNode(node) {
+    if (this.musicNode) {
+      try { this.musicNode.disconnect(); } catch { /* ok */ }
+      if (typeof this.musicNode.stop === 'function') this.musicNode.stop();
+    }
+    this.musicNode = node;
+    if (node && this.musicGain) {
+      node.connect(this.musicGain);
+    }
+  }
+
   async setMusic(url, { fadeMs = 2000, volume = 0.5 } = {}) {
     return this.crossfadeTo('music', url, { fadeMs, volume });
   }
@@ -290,6 +302,11 @@ export class AudioManager {
       this.ambientNode.disconnect();
       if (typeof this.ambientNode.stop === 'function') this.ambientNode.stop();
       this.ambientNode = null;
+    }
+    if (this.musicNode) {
+      try { this.musicNode.disconnect(); } catch { /* ok */ }
+      if (typeof this.musicNode.stop === 'function') this.musicNode.stop();
+      this.musicNode = null;
     }
     this.audioContext?.close?.();
     this.audioContext = null;

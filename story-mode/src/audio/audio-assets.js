@@ -1,111 +1,125 @@
-/** Procedural SFX — Web Audio oscillator sounds, no external files. */
+/** Procedural SFX — warm, organic Web Audio sounds, no external files. */
 
-function tone(ctx, dest, vol, freq, dur, type = 'sine') {
+function warmConnect(ctx, node, dest, cutoffHz = 1800) {
+  if (typeof ctx.createBiquadFilter === 'function') {
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = cutoffHz;
+    node.connect(lp);
+    lp.connect(dest);
+    return;
+  }
+  node.connect(dest);
+}
+
+function pluck(ctx, dest, vol, freq, dur, { type = 'triangle', delay = 0, cutoffHz = 2000 } = {}) {
+  const t = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
   osc.type = type;
   osc.frequency.value = freq;
-  g.gain.setValueAtTime(vol, ctx.currentTime);
-  g.gain.linearRampToValueAtTime(0, ctx.currentTime + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(Math.max(0.0001, vol), t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   osc.connect(g);
-  g.connect(dest);
-  osc.start();
-  osc.stop(ctx.currentTime + dur + 0.01);
-}
-
-function sweep(ctx, dest, vol, f0, f1, dur, type = 'sine') {
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(f0, ctx.currentTime);
-  osc.frequency.linearRampToValueAtTime(f1, ctx.currentTime + dur);
-  g.gain.setValueAtTime(vol, ctx.currentTime);
-  g.gain.linearRampToValueAtTime(0, ctx.currentTime + dur);
-  osc.connect(g);
-  g.connect(dest);
-  osc.start();
-  osc.stop(ctx.currentTime + dur + 0.01);
+  warmConnect(ctx, g, dest, cutoffHz);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
 }
 
 function plant(ctx, dest, vol) {
-  sweep(ctx, dest, vol * 0.6, 300, 500, 0.15);
+  // Soft soil pat + rising sprout pluck
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(220, t);
+  osc.frequency.exponentialRampToValueAtTime(392, t + 0.11);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol * 0.45, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+  osc.connect(g);
+  warmConnect(ctx, g, dest, 1500);
+  osc.start(t);
+  osc.stop(t + 0.16);
 }
 
 function harvest(ctx, dest, vol) {
-  tone(ctx, dest, vol * 0.5, 500, 0.08);
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.frequency.value = 600;
-  g.gain.setValueAtTime(0, ctx.currentTime);
-  g.gain.setValueAtTime(vol * 0.5, ctx.currentTime + 0.12);
-  g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.2);
-  osc.connect(g); g.connect(dest);
-  osc.start(ctx.currentTime + 0.12);
-  osc.stop(ctx.currentTime + 0.21);
+  // Crisp warm major-third pop (G4 -> B4 -> D5)
+  pluck(ctx, dest, vol * 0.38, 392.0, 0.12, { delay: 0, cutoffHz: 2200 });
+  pluck(ctx, dest, vol * 0.4, 493.88, 0.14, { delay: 0.06, cutoffHz: 2400 });
+  pluck(ctx, dest, vol * 0.35, 587.33, 0.22, { delay: 0.12, cutoffHz: 2600 });
 }
 
 function water(ctx, dest, vol) {
-  const bufSize = ctx.sampleRate * 0.2;
-  const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+  const bufSize = Math.max(1, Math.floor((ctx.sampleRate || 44100) * 0.22));
+  const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate || 44100);
   const data = buf.getChannelData(0);
-  for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+  let seed = 0x13579bdf;
+  for (let i = 0; i < bufSize; i += 1) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    data[i] = (seed / 0x7fffffff) - 1;
+  }
   const src = ctx.createBufferSource();
   src.buffer = buf;
-  const lp = ctx.createBiquadFilter();
-  lp.type = 'lowpass'; lp.frequency.value = 800;
   const g = ctx.createGain();
-  g.gain.setValueAtTime(vol * 0.3, ctx.currentTime);
-  g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.2);
-  src.connect(lp); lp.connect(g); g.connect(dest);
-  src.start(); src.stop(ctx.currentTime + 0.21);
+  const t = ctx.currentTime;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol * 0.24, t + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  src.connect(g);
+  warmConnect(ctx, g, dest, 950);
+  src.start(t);
+  src.stop(t + 0.23);
 }
 
-function footstep(ctx, dest, vol) { tone(ctx, dest, vol * 0.4, 80, 0.05); }
-function uiClick(ctx, dest, vol) { tone(ctx, dest, vol * 0.5, 800, 0.03); }
-function uiTab(ctx, dest, vol) { tone(ctx, dest, vol * 0.4, 600, 0.04); }
-function toolSwitch(ctx, dest, vol) { tone(ctx, dest, vol * 0.45, 1200, 0.1, 'triangle'); }
-function eventGood(ctx, dest, vol) { sweep(ctx, dest, vol * 0.5, 350, 550, 0.2); }
-function eventBad(ctx, dest, vol) { sweep(ctx, dest, vol * 0.5, 400, 200, 0.2, 'sawtooth'); }
+function footstep(ctx, dest, vol) {
+  pluck(ctx, dest, vol * 0.35, 92, 0.045, { type: 'sine', cutoffHz: 320 });
+}
+
+function uiClick(ctx, dest, vol) {
+  // Subtle wooden tap instead of a sharp 800Hz sine beep
+  pluck(ctx, dest, vol * 0.38, 520, 0.035, { type: 'triangle', cutoffHz: 1400 });
+}
+
+function uiTab(ctx, dest, vol) {
+  pluck(ctx, dest, vol * 0.34, 440, 0.045, { type: 'triangle', cutoffHz: 1500 });
+}
+
+function toolSwitch(ctx, dest, vol) {
+  pluck(ctx, dest, vol * 0.32, 620, 0.055, { type: 'triangle', cutoffHz: 1800 });
+  pluck(ctx, dest, vol * 0.24, 784, 0.07, { type: 'sine', delay: 0.03, cutoffHz: 2000 });
+}
+
+function eventGood(ctx, dest, vol) {
+  [523.25, 659.25, 783.99].forEach((freq, i) => {
+    pluck(ctx, dest, vol * 0.34, freq, 0.24, { delay: i * 0.065, cutoffHz: 2400 });
+  });
+}
+
+function eventBad(ctx, dest, vol) {
+  // Warm muted low wooden double-thud instead of harsh sawtooth buzz
+  pluck(ctx, dest, vol * 0.38, 220, 0.16, { type: 'triangle', delay: 0, cutoffHz: 620 });
+  pluck(ctx, dest, vol * 0.4, 174.61, 0.24, { type: 'triangle', delay: 0.1, cutoffHz: 520 });
+}
 
 function questAccept(ctx, dest, vol) {
-  [400, 500, 600].forEach((f, i) => {
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    const t = ctx.currentTime + i * 0.08;
-    osc.frequency.value = f;
-    g.gain.setValueAtTime(vol * 0.45, t);
-    g.gain.linearRampToValueAtTime(0, t + 0.08);
-    osc.connect(g); g.connect(dest);
-    osc.start(t); osc.stop(t + 0.09);
+  [440, 554.37, 659.25].forEach((freq, i) => {
+    pluck(ctx, dest, vol * 0.36, freq, 0.18, { delay: i * 0.07, cutoffHz: 2200 });
   });
 }
 
 function questComplete(ctx, dest, vol) {
-  [500, 600, 750].forEach((f) => {
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.frequency.value = f;
-    g.gain.setValueAtTime(vol * 0.35, ctx.currentTime);
-    g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.3);
-    osc.connect(g); g.connect(dest);
-    osc.start(); osc.stop(ctx.currentTime + 0.31);
+  // Warm Cmaj9 chime chord arpeggio
+  [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((freq, i) => {
+    pluck(ctx, dest, vol * 0.3, freq, 0.38, { delay: i * 0.055, cutoffHz: 2600 });
   });
 }
 
 function levelUp(ctx, dest, vol) {
-  const osc = ctx.createOscillator();
-  const lfo = ctx.createOscillator();
-  const lfoG = ctx.createGain();
-  const g = ctx.createGain();
-  osc.frequency.setValueAtTime(600, ctx.currentTime);
-  osc.frequency.linearRampToValueAtTime(1200, ctx.currentTime + 0.4);
-  lfo.frequency.value = 12; lfoG.gain.value = vol * 0.15;
-  lfo.connect(lfoG); lfoG.connect(g.gain);
-  g.gain.setValueAtTime(vol * 0.45, ctx.currentTime);
-  g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.4);
-  osc.connect(g); g.connect(dest);
-  osc.start(); lfo.start();
-  osc.stop(ctx.currentTime + 0.41); lfo.stop(ctx.currentTime + 0.41);
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+    pluck(ctx, dest, vol * 0.34, freq, 0.32, { delay: i * 0.075, cutoffHz: 2800 });
+  });
 }
 
 const SOUNDS = [
