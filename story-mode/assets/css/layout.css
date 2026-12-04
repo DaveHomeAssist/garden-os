@@ -2350,10 +2350,15 @@
 
     .read-only-sheet__empty,
     .read-only-sheet__card,
+    .read-only-sheet__card-copy,
     .gameplay-guide-shell {
       background: rgba(255, 255, 255, 0.42);
       border-color: rgba(104, 68, 40, 0.12);
-      color: rgba(56, 35, 19, 0.84);
+      color: rgba(56, 35, 19, 0.86);
+    }
+    .read-only-sheet__card-copy {
+      background: transparent;
+      border-color: transparent;
     }
 
     .read-only-sheet__card-title,
@@ -4703,8 +4708,9 @@
       color: rgba(226, 216, 199, 0.74);
     }
 
-    html[data-theme="dark"] .pause-action__copy {
-      color: rgba(226, 216, 199, 0.8);
+    html[data-theme="dark"] .pause-action__copy,
+    html[data-theme="dark"] .read-only-sheet__card-copy {
+      color: rgba(226, 216, 199, 0.84);
     }
 
     html[data-theme="dark"] .pause-close-btn,

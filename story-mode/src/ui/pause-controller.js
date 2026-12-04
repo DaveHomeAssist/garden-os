@@ -11,6 +11,8 @@ import { showBedsPanel } from './beds-panel.js';
 import { showPacksPanel } from './packs-panel.js';
 import { setButtonInteractive, setElementInteractive } from './focus-state.js';
 import { createPlayerProfileEditor } from './player-profile-editor.js';
+import { createCloudSaveClient } from '../cloud/cloud-save.js';
+import { showCloudSaveSheet } from './cloud-save-panel.js';
 
 export function createPauseController({
   getState,
@@ -32,6 +34,7 @@ export function createPauseController({
   setArtQuality = () => null,
   getMusicStatus = () => null,
   cycleMusicMode = () => null,
+  cloudClient = null,
 }) {
   const pauseOverlay = document.getElementById('pause-menu');
   const pauseStatus = document.getElementById('pause-status');
@@ -45,6 +48,7 @@ export function createPauseController({
   const hudScore = document.getElementById('hud-score');
 
   const isFreePlay = slot === FREEPLAY_SAVE_TARGET;
+  const activeCloudClient = cloudClient ?? createCloudSaveClient();
   const restartTitle = document.querySelector('#pause-restart .pause-action__title');
   if (restartTitle) restartTitle.textContent = isFreePlay ? 'Restart Season' : 'Restart Chapter';
   const targetDescription = slot === FREEPLAY_SAVE_TARGET ? 'Free Play world' : 'save slot';
@@ -86,6 +90,7 @@ export function createPauseController({
       syncPauseThemeButton();
       syncPauseGraphicsButton();
       syncPauseMusicButton();
+      syncPauseCloudButton();
       // The shell scrolls on short screens and kept its old position, so a
       // reopened menu could start with Resume under the sticky title.
       // Always open at the top (phone playthrough, Nov 23).
@@ -144,6 +149,31 @@ export function createPauseController({
         : status.trackSubtitle
           ? `${status.trackSubtitle}. Click to skip to the next tune.`
           : 'Click to cycle soundtrack tunes or turn music off.';
+    }
+    button.removeAttribute('aria-label');
+  }
+
+  function syncPauseCloudButton() {
+    const button = document.getElementById('pause-cloud-save');
+    if (!button) return;
+    const title = button.querySelector('[data-pause-cloud-title]');
+    const copy = button.querySelector('[data-pause-cloud-copy]');
+    if (!isFreePlay) {
+      if (title) title.textContent = 'Cloud Save (Free Play)';
+      if (copy) copy.textContent = 'Backs up your Free Play world. Story slots use local Export/Import.';
+      button.removeAttribute('aria-label');
+      return;
+    }
+    const status = activeCloudClient.getStatus();
+    if (!status.configured) {
+      if (title) title.textContent = 'Cloud Save: Local Only';
+      if (copy) copy.textContent = 'Saved on this device only. Online backup is off by default.';
+    } else if (status.enabled && status.signedIn) {
+      if (title) title.textContent = status.lastRevision ? `Cloud Save: On (Rev ${status.lastRevision})` : 'Cloud Save: On';
+      if (copy) copy.textContent = 'Sync, check conflicts, download your cloud data, or disconnect.';
+    } else {
+      if (title) title.textContent = 'Cloud Save: Off';
+      if (copy) copy.textContent = 'Optional anonymous online backup for your Free Play garden.';
     }
     button.removeAttribute('aria-label');
   }
@@ -279,6 +309,25 @@ export function createPauseController({
     } catch {
       showBugReportsSheet(pauseContainer, []);
     }
+  }, listenerOptions);
+
+  document.getElementById('pause-cloud-save')?.addEventListener('click', () => {
+    playSFX('ui_click');
+    closePauseMenu();
+    showCloudSaveSheet(pauseContainer, {
+      cloudClient: activeCloudClient,
+      slot,
+      getState,
+      persistState,
+      showToast,
+      onStatusChange: () => syncPauseCloudButton(),
+      onRestoreCloud: () => {
+        closePauseMenu();
+        stopLoop();
+        cleanupGame();
+        remount();
+      },
+    });
   }, listenerOptions);
 
   // Export the live in-memory state, not localStorage: when the IndexedDB

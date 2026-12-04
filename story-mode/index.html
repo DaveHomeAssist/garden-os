@@ -6,9 +6,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#1e110a" />
   <meta name="description" content="Garden OS Story Mode: a 12-chapter raised-bed strategy game with Calvin the sheepdog, month-aware seasons, winter review, and a rebuilt 3D backyard scene." />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://garden-os-theta.vercel.app; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://garden-os-theta.vercel.app https://xzyrmxljzxnthxenbeoq.supabase.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="garden-os-authority-url" content="https://garden-os-theta.vercel.app/api" />
+  <meta name="garden-os-authority-url" content="" />
+  <meta name="garden-os-supabase-url" content="" />
+  <meta name="garden-os-supabase-anon-key" content="" />
   <meta property="og:title" content="Garden OS Story Mode" />
   <meta property="og:description" content="Plan one raised bed across three years, meet Calvin and the cast, survive month-aware seasons, and use winter review to carry the garden forward." />
   <meta property="og:type" content="website" />
@@ -255,6 +257,13 @@
         <section class="pause-section">
           <div class="pause-section-label">Save Backup</div>
           <div class="pause-action-grid">
+            <button id="pause-cloud-save" class="pause-action" type="button">
+              <span class="pause-action__icon" data-pause-cloud-icon aria-hidden="true">☁</span>
+              <span>
+                <span class="pause-action__title" data-pause-cloud-title>Cloud Save (Free Play)</span>
+                <span class="pause-action__copy" data-pause-cloud-copy>Optional online backup for your Free Play garden. Off by default.</span>
+              </span>
+            </button>
             <button id="pause-export" class="pause-action">
               <span class="pause-action__icon" aria-hidden="true">⬇</span>
               <span>

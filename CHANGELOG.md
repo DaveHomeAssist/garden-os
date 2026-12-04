@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Added
+- Added opt-in M2.1 Cloud Save support for Free Play in the Pause menu (`Cloud Save`), with Privacy Note v1 gating, anonymous Supabase auth + handle rules, optimistic revision conflict resolution, data export, account deletion, and local-only offline fallback; cleared the default unauthenticated authority meta URL so live play stays local-only unless opted in.
 - Added Daily Crossword to the Story Mode title screen, opening Cross-Pollinate in a new tab.
 - Replaced the droning seasonal ambient hum with a 6-track procedural Web Audio soundtrack (*Porch Coffee & First Sprouts*, *South Philly Sun*, *Cedar Bed Gold*, *Still Soil*, *Bramble Lane Bounce*, and *Block Party Jam*), warmer filtered SFX, automatic season/village/festival switching, and a Music Jukebox control in the Pause menu.
 - Added four Story Mode street neighbors (Pat, Sam, Jo and Robin) who live in the Neighborhood all year and hand out 15 small town errands, at least one every chapter, paid in reputation, XP and garden supplies.

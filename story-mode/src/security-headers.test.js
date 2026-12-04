@@ -22,6 +22,8 @@ describe('security headers', () => {
     expect(d['script-src']).not.toContain("'unsafe-inline'");
     expect(d['script-src']).not.toContain("'unsafe-eval'");
     expect(d['connect-src']).toContain('https://garden-os-theta.vercel.app');
+    expect(d['connect-src']).toContain('https://xzyrmxljzxnthxenbeoq.supabase.co');
+    expect(html).toMatch(/<meta name="garden-os-authority-url" content=""\s*\/?>/);
     expect(d['worker-src']).toContain('blob:');
     expect(d['media-src']).toEqual(expect.arrayContaining(["'self'"]));
     // frame-ancestors is ignored in a meta CSP; it must never be added here.
