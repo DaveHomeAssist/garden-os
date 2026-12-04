@@ -29,6 +29,8 @@ function normalizeTrigger(raw) {
     type: typeof raw.type === 'string' ? raw.type : 'unknown',
     prompt: typeof raw.prompt === 'string' ? raw.prompt : null,
     target: typeof raw.target === 'string' ? raw.target : null,
+    ...(typeof raw.plotId === 'string' && raw.plotId ? { plotId: raw.plotId } : {}),
+    ...(typeof raw.npcId === 'string' && raw.npcId ? { npcId: raw.npcId } : {}),
     exit: raw.exit && Number.isFinite(raw.exit.x) && Number.isFinite(raw.exit.z)
       ? { x: raw.exit.x, z: raw.exit.z, facingY: Number.isFinite(raw.exit.facingY) ? raw.exit.facingY : 0 }
       : null,

@@ -10,6 +10,7 @@ import {
   VILLAGE_TRIGGER_TYPES,
   createVillageTriggerRouter,
 } from './village-trigger-router.js';
+import { setVillageNpcTalkHandler } from './village-npc-bridge.js';
 
 const T = {
   plot: { id: 'plot_home', type: 'enter_plot', prompt: 'Your garden — tend your bed', exit: { x: 0, z: 6, facingY: Math.PI } },
@@ -52,6 +53,10 @@ describe('village trigger adapter', () => {
     expect(normalizeTriggerEvent('enter', T.shop)).toMatchObject({ phase: 'enter', trigger: { id: 'shop_stand', type: 'open_shop' } });
     expect(normalizeTriggerEvent({ phase: 'leave', trigger: T.shop })).toMatchObject({ phase: 'leave' });
     expect(normalizeTriggerEvent({ kind: 'enter', ...T.tools })).toMatchObject({ phase: 'enter', trigger: { id: 'tool_shed' } });
+    expect(normalizeTriggerEvent('enter', { id: 'talk_old_gus', type: 'talk_npc', npcId: 'old_gus', prompt: 'Talk to Old Gus' }))
+      .toMatchObject({ phase: 'enter', trigger: { id: 'talk_old_gus', type: 'talk_npc', npcId: 'old_gus' } });
+    expect(normalizeTriggerEvent('enter', { id: 'plot_1', type: 'neighbour_plot_reserved', plotId: 'np_1' }))
+      .toMatchObject({ phase: 'enter', trigger: { id: 'plot_1', plotId: 'np_1' } });
     expect(normalizeTriggerEvent('hover', T.shop)).toBeNull();
     expect(normalizeTriggerEvent('enter', { type: 'open_shop' })).toBeNull();
   });
@@ -245,5 +250,21 @@ describe('village trigger router', () => {
     expect(Object.values(VILLAGE_TRIGGER_TYPES).sort()).toEqual([
       'enter_plot', 'neighbour_plot_reserved', 'open_compost', 'open_seeds', 'open_shop', 'open_tools', 'talk_npc',
     ]);
+  });
+
+  it('forwards npcId through the adapter to talkToVillageNpc when activating a talk_npc trigger', () => {
+    const { engine, ui, router } = setup();
+    const talkSpy = vi.fn(() => true);
+    const clear = setVillageNpcTalkHandler(talkSpy);
+    try {
+      engine.enter({ id: 'talk_old_gus', type: 'talk_npc', npcId: 'old_gus', prompt: 'Talk to Old Gus' });
+      expect(router.getActiveTrigger()).toMatchObject({ id: 'talk_old_gus', npcId: 'old_gus' });
+      expect(router.activate()).toBe(true);
+      expect(talkSpy).toHaveBeenCalledWith('old_gus');
+      expect(ui.toast).not.toHaveBeenCalled();
+    } finally {
+      clear();
+      router.dispose();
+    }
   });
 });

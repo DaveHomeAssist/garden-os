@@ -209,6 +209,7 @@ export function attachVillageHooks({
     // and advance), and only while a village trigger is active.
     if (event.key !== 'e' && event.key !== 'E') return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (globalThis.document?.getElementById?.('dp-panel')?.classList?.contains?.('dp-panel--visible')) return;
     if (!router.getActiveTrigger() || router.isInsidePlot() || router.getOpenPanel()) return;
     if (router.activate()) {
       event.preventDefault();
