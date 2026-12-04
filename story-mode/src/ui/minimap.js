@@ -9,6 +9,12 @@
  */
 import WORLD_MAP from 'specs/WORLD_MAP.json';
 import { getVillageLayout, VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
+import {
+  COTTAGE_BLOCKERS,
+  COTTAGE_BOUNDS,
+  COTTAGE_STATIONS,
+  COTTAGE_ZONE_ID,
+} from '../scene/zones/cottage-interior.js';
 import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
 
 const DEFAULT_CANVAS_SIZE = 152;
@@ -156,6 +162,48 @@ export function buildMinimapSceneData(zoneId, {
       plots,
       stations,
       exits: [],
+    };
+  }
+
+  if (zoneId === COTTAGE_ZONE_ID) {
+    const buildings = COTTAGE_BLOCKERS.map((blocker) => ({
+      x: (blocker.minX + blocker.maxX) / 2,
+      z: (blocker.minZ + blocker.maxZ) / 2,
+      w: Math.max(0.4, blocker.maxX - blocker.minX),
+      d: Math.max(0.4, blocker.maxZ - blocker.minZ),
+      rotation: 0,
+    }));
+    const stations = COTTAGE_STATIONS
+      .filter((entry) => entry.kind !== 'exit')
+      .map((entry) => ({
+        id: entry.id,
+        label: entry.label,
+        kind: entry.kind,
+        x: entry.position.x,
+        z: entry.position.z,
+      }));
+    const exits = COTTAGE_STATIONS
+      .filter((entry) => entry.kind === 'exit')
+      .map((entry) => ({
+        id: entry.id,
+        label: entry.label,
+        x: entry.position.x,
+        z: entry.position.z,
+      }));
+    return {
+      zoneId,
+      zoneName: 'Your Cottage',
+      bounds: {
+        minX: COTTAGE_BOUNDS.minX - 0.7,
+        maxX: COTTAGE_BOUNDS.maxX + 0.7,
+        minZ: COTTAGE_BOUNDS.minZ - 1.0,
+        maxZ: COTTAGE_BOUNDS.maxZ + 0.8,
+      },
+      roads: [],
+      buildings,
+      plots: [],
+      stations,
+      exits,
     };
   }
 
@@ -378,7 +426,9 @@ export function createMinimap({
     const project = (x, z) => worldToMinimap(x, z, viewport, size, 9);
 
     // 1. Ground fill
-    ctx.fillStyle = sceneData.zoneId === VILLAGE_ZONE_ID ? '#cfd9b8' : '#d8dec4';
+    ctx.fillStyle = sceneData.zoneId === COTTAGE_ZONE_ID
+      ? '#dfd0b4'
+      : (sceneData.zoneId === VILLAGE_ZONE_ID ? '#cfd9b8' : '#d8dec4');
     ctx.fillRect(0, 0, size, size);
 
     // Subtle field-kit grid lines

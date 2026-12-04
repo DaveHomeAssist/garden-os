@@ -556,6 +556,13 @@ export function createPauseController({
     close: closePauseMenu,
     isOpen,
     toggleBugPanel,
+    openProfileSheet: showProfileSheet,
+    openJournalSheet() {
+      playSFX('ui_click');
+      closePauseMenu();
+      const state = getState();
+      showSeasonJournalSheet(pauseContainer, state.campaign.journalEntries || []);
+    },
     dispose() {
       listenerAbort.abort();
     },

@@ -3,6 +3,12 @@ import WORLD_MAP from 'specs/WORLD_MAP.json';
 import { Actions } from '../game/store.js';
 import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
 import { VILLAGE_ZONE_ID, getVillageLayout } from '../scene/village/village-layout.js';
+import {
+  COTTAGE_BLOCKERS,
+  COTTAGE_BOUNDS,
+  COTTAGE_SPAWN,
+  COTTAGE_ZONE_ID,
+} from '../scene/zones/cottage-interior.js';
 
 function clonePosition(position) {
   if (!position) return null;
@@ -70,9 +76,15 @@ if (!DEFAULT_ZONE_SPAWN_POINTS[VILLAGE_ZONE_ID]) {
   const { x, z } = getVillageLayout().spawn;
   DEFAULT_ZONE_SPAWN_POINTS[VILLAGE_ZONE_ID] = { x, y: 0, z };
 }
+// The cottage interior is entered from the backyard porch steps in both Story and Free Play.
+if (!ZONE_NAMES[COTTAGE_ZONE_ID]) ZONE_NAMES[COTTAGE_ZONE_ID] = 'Your Cottage';
+if (!DEFAULT_ZONE_SPAWN_POINTS[COTTAGE_ZONE_ID]) {
+  DEFAULT_ZONE_SPAWN_POINTS[COTTAGE_ZONE_ID] = { ...COTTAGE_SPAWN };
+}
 
 function getZoneMovementBounds(zoneId, worldMap = WORLD_MAP) {
   if (zoneId === VILLAGE_ZONE_ID && !worldMap.zones?.[zoneId]) return cloneBounds(getVillageLayout().bounds);
+  if (zoneId === COTTAGE_ZONE_ID && !worldMap.zones?.[zoneId]) return cloneBounds(COTTAGE_BOUNDS);
   return cloneBounds(worldMap.zones?.[zoneId]?.bounds ?? null);
 }
 
@@ -85,6 +97,9 @@ function getZoneMovementBlockers(zoneId, worldMap = WORLD_MAP) {
     return getVillageLayout().blockers.map(({ minX, maxX, minZ, maxZ, rotationY }) => (
       rotationY ? { minX, maxX, minZ, maxZ, rotationY } : { minX, maxX, minZ, maxZ }
     ));
+  }
+  if (zoneId === COTTAGE_ZONE_ID && !worldMap.zones?.[zoneId]) {
+    return COTTAGE_BLOCKERS.map(({ minX, maxX, minZ, maxZ }) => ({ minX, maxX, minZ, maxZ }));
   }
   const blockers = worldMap.zones?.[zoneId]?.blockers;
   if (!Array.isArray(blockers)) return [];

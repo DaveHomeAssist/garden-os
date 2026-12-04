@@ -61,6 +61,12 @@ import { buildWorldMapModel, showWorldMapPanel } from './world-map.js';
 import { createMinimap } from './minimap.js';
 import { showInspectSheet } from './inspect-sheet.js';
 import { YARD_INSPECTABLES, buildInspectPayload } from '../data/yard-inspectables.js';
+import {
+  COTTAGE_OUTSIDE_DOOR,
+  COTTAGE_SPAWN,
+  COTTAGE_STATIONS,
+  COTTAGE_ZONE_ID,
+} from '../scene/zones/cottage-interior.js';
 import { createVillageSession, isGardenInputBlocked } from './village-session.js';
 import { VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
 import {
@@ -286,6 +292,7 @@ function bindUI({
     state = nextState;
     if (action?.type === Actions.UPDATE_PLAYER_PROFILE) {
       scene.setPlayerProfile?.(nextState.campaign.playerProfile);
+      zoneManager?.getActiveZoneInstance?.()?.setPlayerProfile?.(nextState.campaign.playerProfile);
     }
     if (action?.type === Actions.ZONE_CHANGED) {
       syncPlayerMovementForZone(nextState.campaign.worldState?.currentZone);
@@ -690,6 +697,17 @@ function bindUI({
     });
 
     if (currentZone === 'player_plot') {
+      const cottageEnterId = 'cottage:enter';
+      interactionSystem.registerInteractable(cottageEnterId, {
+        position: COTTAGE_OUTSIDE_DOOR,
+        radius: 1.35,
+        label: () => 'Enter Cottage',
+        onInteract: () => {
+          void travelToZone(COTTAGE_ZONE_ID, { spawnPoint: COTTAGE_SPAWN });
+        },
+      });
+      registeredWorldInteractableIds.push(cottageEnterId);
+
       YARD_INSPECTABLES.forEach((item) => {
         const interactableId = `inspect:${item.id}`;
         interactionSystem.registerInteractable(interactableId, {
@@ -697,6 +715,35 @@ function bindUI({
           radius: item.radius ?? 1.2,
           label: () => `Inspect ${item.name}`,
           onInteract: () => openInspectObject(item.id),
+        });
+        registeredWorldInteractableIds.push(interactableId);
+      });
+    } else if (currentZone === COTTAGE_ZONE_ID) {
+      if (calvinRegisteredKey) {
+        interactionSystem.unregisterInteractable('inspect:calvin');
+        calvinRegisteredKey = null;
+      }
+      COTTAGE_STATIONS.forEach((station) => {
+        const interactableId = `cottage:${station.id}`;
+        interactionSystem.registerInteractable(interactableId, {
+          position: station.position,
+          radius: station.radius ?? 1.3,
+          label: () => station.label,
+          onInteract: () => {
+            if (station.kind === 'crafting') {
+              showBackpack({ initialTab: 'crafting' });
+            } else if (station.kind === 'keepsakes') {
+              showBackpack({ initialTab: 'keepsakes' });
+            } else if (station.kind === 'calvin') {
+              openInspectObject('calvin');
+            } else if (station.kind === 'journal') {
+              pauseController.openJournalSheet?.();
+            } else if (station.kind === 'profile') {
+              pauseController.openProfileSheet?.();
+            } else if (station.kind === 'exit') {
+              void travelToZone('player_plot', { spawnPoint: COTTAGE_OUTSIDE_DOOR });
+            }
+          },
         });
         registeredWorldInteractableIds.push(interactableId);
       });
@@ -755,7 +802,7 @@ function bindUI({
   function isProximityInteractionEnabled() {
     return letItGrowInteractionMode
       && canMovePlayer()
-      && state.season.phase === PHASES.PLANNING;
+      && (state.season.phase === PHASES.PLANNING || getCurrentZoneId() === COTTAGE_ZONE_ID);
   }
 
   function shouldShowToolHUD() {
@@ -913,7 +960,7 @@ function bindUI({
   zoneManager?.setSystems?.(getWorldSystems());
   zoneManager?.setInteractableRegistry?.({
     register(id, definition) {
-      if (!definition?.position || definition.type === 'exit' || definition.type === 'forage') {
+      if (!definition?.position || definition.type === 'exit' || definition.type === 'forage' || definition.kind) {
         return null;
       }
       interactionSystem.registerInteractable(id, questController.decorateNpcInteractable(definition));
@@ -1335,14 +1382,18 @@ function bindUI({
     closePanelSheets();
     if (audioInitialized) audioManager.playSFX('ui_click');
     if (itemId === 'calvin') {
-      scene.petCalvin?.(playerController.getState()?.position ?? null);
+      const playerPos = playerController.getState()?.position ?? null;
+      scene.petCalvin?.(playerPos);
+      zoneManager?.getActiveZoneInstance?.()?.petCalvin?.(playerPos);
     }
     showInspectSheet(panelContainer, payload, {
       onClose: () => closeInspectSheet(),
       onPet: itemId === 'calvin'
         ? () => {
             calvinPetCount += 1;
-            scene.petCalvin?.(playerController.getState()?.position ?? null);
+            const playerPos = playerController.getState()?.position ?? null;
+            scene.petCalvin?.(playerPos);
+            zoneManager?.getActiveZoneInstance?.()?.petCalvin?.(playerPos);
             if (audioInitialized) audioManager.playSFX('harvest_chime');
             return buildInspectPayload('calvin', state, { petCount: calvinPetCount });
           }
@@ -1477,11 +1528,12 @@ function bindUI({
   }
 
 
-  function showBackpack() {
+  function showBackpack(options = {}) {
     scene.clearTargeting?.();
     closePalette();
     closeWorldMap();
-    showBackpackPanel(panelContainer, buildBackpackData(), () => {
+    closeInspectSheet();
+    showBackpackPanel(panelContainer, { ...buildBackpackData(), initialTab: options.initialTab }, () => {
       backpackOpen = false;
       fabBackpack?.classList.remove('is-open');
       syncToolHUDVisibility();
@@ -2163,7 +2215,7 @@ function bindUI({
       radius,
       reachDistance: (entry.radius ?? 0.8) + 0.4,
       onArrive: () => entry.onInteract?.({ source, store, target: entry }),
-      stillValid: () => (entry.id?.startsWith?.('inspect:')
+      stillValid: () => ((entry.id?.startsWith?.('inspect:') || entry.id?.startsWith?.('cottage:'))
         ? canMovePlayer()
         : (isProximityInteractionEnabled() || state.season.phase === PHASES.PLANNING)),
     });
@@ -2219,12 +2271,12 @@ function bindUI({
     if (getCurrentZoneId() === VILLAGE_ZONE_ID) return false;
     if (wasDragGesture(clientX, clientY)) return true; // swallow: it was a camera drag
     const near = findTapTargets(clientX, clientY);
-    const isInspectTarget = Boolean(near?.id?.startsWith?.('inspect:'));
-    if (near && (state.season.phase === PHASES.PLANNING || isInspectTarget)) {
+    const isDirectTarget = Boolean(near?.id?.startsWith?.('inspect:') || near?.id?.startsWith?.('cottage:'));
+    if (near && (state.season.phase === PHASES.PLANNING || isDirectTarget)) {
       lastTapDebug = { clientX, clientY, target: near.id ?? near.npcId ?? near.type ?? 'entry' };
       const pos = playerController.getState()?.position;
       const dist = pos ? Math.hypot(near.position.x - pos.x, near.position.z - pos.z) : Infinity;
-      if (isInspectTarget && dist <= (near.radius ?? 1.2) + 0.45) {
+      if (isDirectTarget && dist <= (near.radius ?? 1.2) + 0.45) {
         near.onInteract?.({ source: 'tap', store, target: near });
       } else {
         walkToInteractable(near);
@@ -2413,8 +2465,8 @@ function bindUI({
     // offered during PLANNING (isProximityInteractionEnabled), so the menu
     // must not open travel/forage routes the walk-up prompt refuses.
     findInteractablesNearScreenPoint(clientX, clientY).slice(0, 4).forEach(({ entry }) => {
-      const isInspect = Boolean(entry.id?.startsWith?.('inspect:'));
-      if (!isInspect && state.season.phase !== PHASES.PLANNING) return;
+      const isDirect = Boolean(entry.id?.startsWith?.('inspect:') || entry.id?.startsWith?.('cottage:'));
+      if (!isDirect && state.season.phase !== PHASES.PLANNING) return;
       options.push({
         verb: interactionSystem.resolveLabel(entry),
         onSelect: () => {

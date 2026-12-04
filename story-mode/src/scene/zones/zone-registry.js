@@ -6,6 +6,7 @@ import { createForestEdge } from './forest-edge.js';
 import { createRiverside } from './riverside.js';
 import { createGreenhouse } from './greenhouse.js';
 import { createFestivalGrounds } from './festival-grounds.js';
+import { COTTAGE_ZONE_ID, createCottageInterior } from './cottage-interior.js';
 import { WORLD_MAP, getZoneExitPoints } from './world-zone-contract.js';
 import { createVillageScene } from '../village/village-scene.js';
 import { VILLAGE_ZONE_ID } from '../village/village-layout.js';
@@ -40,6 +41,8 @@ export function registerAllZones(zoneManager, store, tracker) {
       );
     });
   });
+
+  zoneManager.registerZone(COTTAGE_ZONE_ID, () => createCottageInterior(store, tracker));
 }
 
 /**

@@ -99,6 +99,11 @@ export function buildObjectiveText({
   // The village has no bed and no neighbours to talk to yet: describe V0's
   // stations whatever the garden phase is.
   if (zoneId === 'village') return touch ? VILLAGE_OBJECTIVE_TEXT_TOUCH : VILLAGE_OBJECTIVE_TEXT;
+  if (zoneId === 'cottage_interior') {
+    return touch
+      ? 'Inside your cottage: tap the kitchen, mantel, journal desk, mirror, or Calvin. Walk to the doormat to step outside.'
+      : 'Inside your cottage: use E or click the kitchen, mantel, journal desk, mirror, or Calvin. Walk to the doormat to step outside.';
+  }
   // Free Play has no chapters, no winter review and no 8-crop minimum.
   if (sandbox && phase === 'PLANNING' && season === 'winter') {
     return planted > 0

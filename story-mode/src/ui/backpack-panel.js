@@ -265,7 +265,7 @@ function renderCrafting(data) {
 
 export function showBackpackPanel(container, initialData, onClose) {
   let data = initialData;
-  let activeTab = 'inventory';
+  let activeTab = TAB_ORDER.includes(initialData?.initialTab) ? initialData.initialTab : 'inventory';
   let selectedSlotIndex = 0;
   // GD-103: one pointer-events drag path for mouse, touch and pen. The old
   // HTML5 dragstart/drop path never fires on phones, and its pointer fallback

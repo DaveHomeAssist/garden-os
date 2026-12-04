@@ -91,9 +91,19 @@ body:has(.harvest-reveal) #hud-minimap {
   user-select: none;
 }
 
-/* Village hides #fab-advance, so the minimap can sit closer to the bottom edge above OSM credits. */
+/* Village and Cottage hide #fab-advance, so the minimap sits cleanly near the bottom edge. */
 body[data-zone="village"] .hud-minimap {
   bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+}
+
+body[data-zone="cottage_interior"] .hud-minimap {
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+body[data-zone="cottage_interior"] #fab-plant,
+body[data-zone="cottage_interior"] #fab-advance,
+body[data-zone="cottage_interior"] #hud-action {
+  display: none !important;
 }
 
 .hud-minimap[hidden] {
@@ -242,7 +252,8 @@ html[data-theme="dark"] .hud-minimap__legend {
 
 @media (max-width: 900px) {
   .hud-minimap,
-  body[data-zone="village"] .hud-minimap {
+  body[data-zone="village"] .hud-minimap,
+  body[data-zone="cottage_interior"] .hud-minimap {
     right: 10px;
     bottom: calc(222px + env(safe-area-inset-bottom, 0px));
     width: 118px;
