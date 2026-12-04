@@ -1653,6 +1653,15 @@ export function createGardenScene(container) {
     return result;
   }
 
+  function playPlayerAction(kind, opts = {}) {
+    const reducedMotion = opts.reducedMotion
+      ?? Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    const target = Number.isInteger(opts.cellIndex) && opts.cellIndex >= 0
+      ? getCellCenter(opts.cellIndex, { x: 0, z: 0 })
+      : (opts.target ?? null);
+    return playerCharacter.playAction?.(kind, { target, reducedMotion, duration: opts.duration }) ?? null;
+  }
+
   function deferPlantJuice(cellIndex, waitSec) {
     let found = false;
     for (const pop of plantPops) {
@@ -3856,6 +3865,8 @@ function getGrowthScale(phase, season) {
     pulseEventFocus,
     playSceneCue,
     playPlantAction,
+    playPlayerAction,
+    getPlayerActionKind() { return playerCharacter.getActionKind?.() ?? null; },
     getCalvinState() {
       const visible = Boolean(
         sheepdogGroup.visible

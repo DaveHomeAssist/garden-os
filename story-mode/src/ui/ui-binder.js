@@ -149,7 +149,18 @@ function bindUI({
   // Remappable keys come from the keymap (defaults W/A/S/D, E, P, B, M, Q;
   // the player can change them in Controls and they persist in localStorage).
   const keymap = createKeymap();
-  const REMAPPABLE_ACTIONS = ['toggle_palette', 'toggle_backpack', 'toggle_world_map', 'interact', 'move_up', 'move_down', 'move_left', 'move_right'];
+  const REMAPPABLE_ACTIONS = [
+    'toggle_palette',
+    'toggle_backpack',
+    'toggle_world_map',
+    'interact',
+    'emote_wave',
+    'emote_cheer',
+    'move_up',
+    'move_down',
+    'move_left',
+    'move_right',
+  ];
   REMAPPABLE_ACTIONS.forEach((id) => inputManager.registerAction(id, { keys: keymap.getKeys(id) }));
   const keymapUnsub = keymap.onChange((id, keys) => {
     if (REMAPPABLE_ACTIONS.includes(id)) inputManager.registerAction(id, { keys });
@@ -1137,6 +1148,14 @@ function bindUI({
     setTimeout(() => app.classList.remove('is-shaking'), 250);
   }
 
+  function playGardenerAction(kind, opts = {}) {
+    const activeZone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
+    if (activeZone?.playPlayerAction) {
+      return activeZone.playPlayerAction(kind, opts);
+    }
+    return scene.playPlayerAction?.(kind, opts) ?? null;
+  }
+
   function awardCampaignKeepsake(keepsakeId, meta = {}) {
     if (hasKeepsake(state.campaign, keepsakeId)) return null;
     const awarded = {
@@ -1154,6 +1173,7 @@ function bindUI({
     if (keepsake) {
       showToast(`Keepsake earned: ${keepsake.name}`, 2600);
     }
+    playGardenerAction('celebrate');
     return awarded;
   }
 
@@ -1385,6 +1405,10 @@ function bindUI({
       const playerPos = playerController.getState()?.position ?? null;
       scene.petCalvin?.(playerPos);
       zoneManager?.getActiveZoneInstance?.()?.petCalvin?.(playerPos);
+      const calvinPos = zoneManager?.getActiveZoneInstance?.()?.getCalvinState?.()?.position
+        ?? scene.getCalvinState?.()?.position
+        ?? null;
+      playGardenerAction('pet', { target: calvinPos });
     }
     showInspectSheet(panelContainer, payload, {
       onClose: () => closeInspectSheet(),
@@ -1394,6 +1418,10 @@ function bindUI({
             const playerPos = playerController.getState()?.position ?? null;
             scene.petCalvin?.(playerPos);
             zoneManager?.getActiveZoneInstance?.()?.petCalvin?.(playerPos);
+            const calvinPos = zoneManager?.getActiveZoneInstance?.()?.getCalvinState?.()?.position
+              ?? scene.getCalvinState?.()?.position
+              ?? null;
+            playGardenerAction('pet', { target: calvinPos });
             if (audioInitialized) audioManager.playSFX('harvest_chime');
             return buildInspectPayload('calvin', state, { petCount: calvinPetCount });
           }
@@ -2035,12 +2063,16 @@ function bindUI({
 
     if (activeToolId === 'water') {
       scene.flashCell(cellIndex, 0x4f8fca, 320);
+      playGardenerAction('water', { cellIndex });
     } else if (activeToolId === 'harvest') {
       scene.flashCell(cellIndex, 0xd0b24a, 320);
+      playGardenerAction('harvest', { cellIndex });
     } else if (activeToolId === 'protect') {
       scene.flashCell(cellIndex, 0x88a1d8, 320);
+      playGardenerAction('protect', { cellIndex });
     } else if (activeToolId === 'mulch') {
       scene.flashCell(cellIndex, 0x8b5d2c, 320);
+      playGardenerAction('mulch', { cellIndex });
     } else {
       scene.flashCell(cellIndex, 0xe8c84a, 260);
     }
@@ -2710,6 +2742,20 @@ function bindUI({
     toggleWorldMap();
   });
 
+  inputManager.on('emote_wave', (payload) => {
+    if (!canMovePlayer()) return;
+    payload.preventDefault();
+    playGardenerAction('wave');
+    if (audioInitialized) audioManager.playSFX('ui_click');
+  });
+
+  inputManager.on('emote_cheer', (payload) => {
+    if (!canMovePlayer()) return;
+    payload.preventDefault();
+    playGardenerAction('celebrate');
+    if (audioInitialized) audioManager.playSFX('harvest_chime');
+  });
+
   dialoguePanel.getSkipButton().addEventListener('click', (event) => {
     // Skip lives inside the panel; without this the same click bubbles to the
     // panel's tap-to-continue handler and advances whatever scene comes next.
@@ -3100,6 +3146,11 @@ function bindUI({
       getMinimap: () => minimap.getDebugState(),
       getCalvinState: () => scene.getCalvinState?.() ?? null,
       inspectObject: (itemId) => openInspectObject(itemId),
+      playGardenerAction,
+      getGardenerAction: () => {
+        const activeZone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
+        return activeZone?.getPlayerActionKind?.() ?? scene.getPlayerActionKind?.() ?? null;
+      },
       getNextObjective: () => questController.getNextObjective?.() ?? null,
       getNpcs: () => (shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.()?.getNpcDebug?.() ?? [] : []),
       project: (x, z) => (shouldRenderActiveZone()

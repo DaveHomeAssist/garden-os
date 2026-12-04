@@ -499,11 +499,17 @@ export function createCottageInterior(store, tracker) {
       if (!snapshot?.position) return;
       playerPosition = { x: snapshot.position.x, y: 0, z: snapshot.position.z };
       playerSnapshot = snapshot;
-      player.update({ ...snapshot, position: { x: snapshot.position.x, y: 0, z: snapshot.position.z } });
+      player.update({ ...snapshot, position: { x: snapshot.position.x, y: 0, z: snapshot.position.z } }, 0);
     },
     setPlayerProfile(profile) {
       player.setProfile?.(profile);
     },
+    playPlayerAction(kind, opts = {}) {
+      const reducedMotion = opts.reducedMotion
+        ?? Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+      return player.playAction?.(kind, { target: opts.target ?? null, reducedMotion, duration: opts.duration }) ?? null;
+    },
+    getPlayerActionKind: () => player.getActionKind?.() ?? null,
     petCalvin() {
       petTimerMs = 2400;
       calvinRig.tongue.visible = true;
@@ -522,6 +528,11 @@ export function createCottageInterior(store, tracker) {
     },
     update(dt = 1 / 60) {
       time += dt;
+      if (playerSnapshot) {
+        player.update({ ...playerSnapshot, position: { x: playerPosition.x, y: 0, z: playerPosition.z } }, dt);
+      } else {
+        player.update({ position: { x: playerPosition.x, y: 0, z: playerPosition.z }, facing: Math.PI, moving: false, speed: 0, time }, dt);
+      }
       // Gentle hearth glow flicker
       const flicker = Math.sin(time * 5.2) * 0.14 + Math.cos(time * 8.7) * 0.08;
       hearthLight.intensity = 1.35 + flicker;

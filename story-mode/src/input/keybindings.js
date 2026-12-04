@@ -17,6 +17,8 @@ export const KEYBINDING_DEFS = [
   { id: 'move_down', label: 'Walk back', group: 'Move', primary: 's', fixed: ['ArrowDown'], remappable: true },
   { id: 'move_right', label: 'Walk right', group: 'Move', primary: 'd', fixed: ['ArrowRight'], remappable: true },
   { id: 'interact', label: 'Talk / use what is in front of you', group: 'Act', primary: 'e', fixed: [], remappable: true },
+  { id: 'emote_wave', label: 'Wave to neighbors', group: 'Act', primary: 'v', fixed: [], remappable: true },
+  { id: 'emote_cheer', label: 'Cheer / celebrate', group: 'Act', primary: 'c', fixed: [], remappable: true },
   { id: 'select_cell', label: 'Plant / select / confirm', group: 'Act', primary: null, fixed: ['Enter', 'Space'], remappable: false },
   { id: 'advance', label: 'Start season / next phase (garden)', group: 'Act', primary: null, fixed: ['Enter'], remappable: false },
   { id: 'toggle_palette', label: 'Crop picker (garden)', group: 'Panels', primary: 'p', fixed: [], remappable: true },

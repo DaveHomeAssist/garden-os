@@ -216,8 +216,14 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
       if (!snapshot?.position) return;
       playerPosition = { x: snapshot.position.x, z: snapshot.position.z };
       playerSnapshot = snapshot;
-      player.update({ ...snapshot, position: { x: snapshot.position.x, y: 0, z: snapshot.position.z } });
+      player.update({ ...snapshot, position: { x: snapshot.position.x, y: 0, z: snapshot.position.z } }, 0);
     },
+    playPlayerAction(kind, opts = {}) {
+      const reducedMotion = opts.reducedMotion
+        ?? Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+      return player.playAction?.(kind, { target: opts.target ?? null, reducedMotion, duration: opts.duration }) ?? null;
+    },
+    getPlayerActionKind: () => player.getActionKind?.() ?? null,
     /** statuses: { [npcId]: 'offer' | 'ready' | null } */
     setNpcMarkers(statuses = {}) {
       figures.forEach((figure) => figure.setMarker(statuses[figure.npcId] ?? null));
@@ -235,6 +241,11 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
     },
     update(dt) {
       time += dt;
+      if (playerSnapshot) {
+        player.update({ ...playerSnapshot, position: { x: playerPosition.x, y: 0, z: playerPosition.z } }, dt);
+      } else {
+        player.update({ position: { x: playerPosition.x, y: 0, z: playerPosition.z }, facing: Math.PI, moving: false, speed: 0, time }, dt);
+      }
       figures.forEach((figure) => figure.update(dt, playerPosition));
       followCamera.update(dt, playerPosition);
     },

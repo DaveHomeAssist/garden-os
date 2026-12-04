@@ -533,7 +533,7 @@ export function createVillageScene({
   function update(dt = 1 / 60) {
     const clamped = Math.min(0.1, Math.max(0, dt));
     syncFov();
-    player.update(playerState);
+    player.update(playerState, clamped);
     rig.update(playerState.position, clamped);
     rig.apply(camera);
     sun.target.position.copy(rig.getTarget());
@@ -631,6 +631,12 @@ export function createVillageScene({
     },
     getPlayerPose,
     setPlayerPose,
+    playPlayerAction(kind, opts = {}) {
+      const reducedMotion = opts.reducedMotion
+        ?? Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+      return player.playAction?.(kind, { target: opts.target ?? null, reducedMotion, duration: opts.duration }) ?? null;
+    },
+    getPlayerActionKind: () => player.getActionKind?.() ?? null,
     getInsideTriggers: () => triggers.getInsideTriggers(),
     /** Owner of the walk sim (ui-binder / lab) moves its own state when the pose is set. */
     setPoseHandler(fn) { poseHandler = typeof fn === 'function' ? fn : null; },

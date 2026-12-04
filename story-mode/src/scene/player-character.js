@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { getPlayerProfilePalette, normalizePlayerProfile } from '../data/player-profile.js';
 import { createPlantAction, facingToward, lerpAngle } from './plant-action.js';
+import { createCharacterActions } from './character-actions.js';
 
 // Canonical humanoid template. Future characters derive from this rig by
 // overriding palette/features via buildCharacterModel(options) instead of
@@ -47,17 +48,21 @@ export function buildCharacterModel(options = {}) {
     blush: mat(blushHex(palette.skin), 0.95),
     hair: mat(palette.hair, 0.9),
     shirt: mat(palette.shirt, 0.78),
+    shirtAccent: mat(shadeHex(palette.shirt, 0.84), 0.82),
     apron: mat(palette.apron, 0.92),
+    apronShade: mat(shadeHex(palette.apron, 0.86), 0.9),
     pants: mat(palette.pants, 0.84),
+    pantsCuff: mat(shadeHex(palette.pants, 0.84), 0.88),
     boots: mat(palette.boots, 0.92),
     hat: mat(palette.hat, 0.88),
     hatBand: mat(shadeHex(palette.hat, 0.68), 0.86),
+    sprout: mat(0x69a34e, 0.78),
     eyes: mat(palette.eyes, 0.4),
     mouth: mat(palette.mouth, 0.6),
   };
 
   // Retint the whole model from a partial palette; derived tints (nose shade,
-  // blush, hat band) follow their base color automatically.
+  // blush, hat band, cuffs, straps) follow their base color automatically.
   function applyPalette(next = {}) {
     if (next.skin != null) {
       materials.skin.color.setHex(next.skin);
@@ -65,9 +70,18 @@ export function buildCharacterModel(options = {}) {
       materials.blush.color.setHex(blushHex(next.skin));
     }
     if (next.hair != null) materials.hair.color.setHex(next.hair);
-    if (next.shirt != null) materials.shirt.color.setHex(next.shirt);
-    if (next.apron != null) materials.apron.color.setHex(next.apron);
-    if (next.pants != null) materials.pants.color.setHex(next.pants);
+    if (next.shirt != null) {
+      materials.shirt.color.setHex(next.shirt);
+      materials.shirtAccent.color.setHex(shadeHex(next.shirt, 0.84));
+    }
+    if (next.apron != null) {
+      materials.apron.color.setHex(next.apron);
+      materials.apronShade.color.setHex(shadeHex(next.apron, 0.86));
+    }
+    if (next.pants != null) {
+      materials.pants.color.setHex(next.pants);
+      materials.pantsCuff.color.setHex(shadeHex(next.pants, 0.84));
+    }
     if (next.boots != null) materials.boots.color.setHex(next.boots);
     if (next.hat != null) {
       materials.hat.color.setHex(next.hat);
@@ -94,17 +108,40 @@ export function buildCharacterModel(options = {}) {
   torso.scale.set(1.12, 0.85, 0.88);
   torso.position.y = 0.15;
 
+  const collar = addMesh(torsoPivot, new THREE.CylinderGeometry(0.06, 0.075, 0.036, 14), materials.shirtAccent);
+  collar.name = 'gardener-collar';
+  collar.position.y = 0.256;
+
   if (features.apron) {
     // Closed geometry only — an open-ended cylinder here reads as a floating
     // crescent once backfaces cull.
-    const bib = addMesh(torsoPivot, new RoundedBoxGeometry(0.09, 0.11, 0.02, 3, 0.008), materials.apron);
-    bib.position.set(0, 0.155, 0.078);
+    const bib = addMesh(torsoPivot, new RoundedBoxGeometry(0.094, 0.115, 0.022, 3, 0.008), materials.apron);
+    bib.position.set(0, 0.156, 0.078);
     bib.rotation.x = 0.06;
 
-    const skirt = addMesh(torsoPivot, new THREE.CylinderGeometry(0.05, 0.088, 0.13, 18), materials.apron);
-    skirt.scale.set(1.05, 1, 0.4);
+    const pocket = addMesh(torsoPivot, new RoundedBoxGeometry(0.062, 0.042, 0.012, 2, 0.004), materials.apronShade);
+    pocket.name = 'gardener-apron-pocket';
+    pocket.position.set(0, 0.142, 0.09);
+
+    for (const side of [-1, 1]) {
+      const strap = addMesh(torsoPivot, new RoundedBoxGeometry(0.02, 0.108, 0.11, 2, 0.006), materials.apronShade);
+      strap.position.set(side * 0.046, 0.218, 0.002);
+    }
+
+    const skirt = addMesh(torsoPivot, new THREE.CylinderGeometry(0.052, 0.09, 0.13, 18), materials.apron);
+    skirt.scale.set(1.05, 1, 0.42);
     skirt.position.set(0, 0.045, 0.058);
     skirt.rotation.x = -0.05;
+
+    // Back waist sash & tied bow knot (clearly visible from the default follow camera)
+    const waistSash = addMesh(torsoPivot, new THREE.CylinderGeometry(0.104, 0.106, 0.022, 16), materials.apronShade);
+    waistSash.scale.set(1.09, 1, 0.89);
+    waistSash.position.set(0, 0.088, 0);
+
+    const bowKnot = addMesh(torsoPivot, new THREE.SphereGeometry(0.022, 10, 8), materials.apron);
+    bowKnot.name = 'gardener-apron-bow';
+    bowKnot.scale.set(1.2, 0.85, 0.75);
+    bowKnot.position.set(0, 0.086, -0.094);
   }
 
   // --- Head ----------------------------------------------------------------
@@ -114,6 +151,12 @@ export function buildCharacterModel(options = {}) {
 
   const head = addMesh(headPivot, new THREE.SphereGeometry(0.095, 24, 18), materials.skin);
   head.scale.set(1, 0.96, 0.97);
+
+  for (const side of [-1, 1]) {
+    const ear = addMesh(headPivot, new THREE.SphereGeometry(0.019, 8, 6), materials.skin);
+    ear.scale.set(0.65, 1.05, 0.8);
+    ear.position.set(side * 0.093, -0.004, -0.004);
+  }
 
   // Sits up and back so the face stays clear; shows at the sides, back, and
   // under the hat brim without masking the eyes.
@@ -156,12 +199,22 @@ export function buildCharacterModel(options = {}) {
   mouth.rotation.z = Math.PI + (Math.PI - Math.PI * 0.72) / 2;
 
   if (features.hat) {
-    const brim = addMesh(headPivot, new THREE.CylinderGeometry(0.145, 0.145, 0.014, 28), materials.hat);
+    const brim = addMesh(headPivot, new THREE.CylinderGeometry(0.145, 0.148, 0.014, 24), materials.hat);
     brim.position.y = 0.068;
-    const crown = addMesh(headPivot, new THREE.CylinderGeometry(0.082, 0.098, 0.085, 24), materials.hat);
-    crown.position.y = 0.115;
-    const band = addMesh(headPivot, new THREE.CylinderGeometry(0.09, 0.102, 0.026, 24), materials.hatBand);
+    const brimLip = addMesh(headPivot, new THREE.TorusGeometry(0.145, 0.007, 6, 24), materials.hat);
+    brimLip.rotation.x = Math.PI / 2;
+    brimLip.position.y = 0.072;
+    const crown = addMesh(headPivot, new THREE.CylinderGeometry(0.08, 0.098, 0.082, 20), materials.hat);
+    crown.position.y = 0.114;
+    const crownTop = addMesh(headPivot, new THREE.SphereGeometry(0.08, 16, 8), materials.hat);
+    crownTop.scale.set(1, 0.3, 1);
+    crownTop.position.y = 0.154;
+    const band = addMesh(headPivot, new THREE.CylinderGeometry(0.09, 0.102, 0.026, 20), materials.hatBand);
     band.position.y = 0.082;
+    const hatLeaf = addMesh(headPivot, new THREE.CapsuleGeometry(0.008, 0.028, 4, 6), materials.sprout);
+    hatLeaf.name = 'gardener-hat-sprout';
+    hatLeaf.position.set(0.095, 0.108, 0.026);
+    hatLeaf.rotation.z = -0.45;
   }
 
   // --- Arms ----------------------------------------------------------------
@@ -174,6 +227,9 @@ export function buildCharacterModel(options = {}) {
 
     const upperArm = addMesh(armPivot, new THREE.CapsuleGeometry(0.03, 0.09, 5, 10), materials.shirt);
     upperArm.position.y = -0.06;
+
+    const cuff = addMesh(armPivot, new THREE.CylinderGeometry(0.033, 0.033, 0.018, 10), materials.shirtAccent);
+    cuff.position.y = -0.098;
 
     const forearm = addMesh(armPivot, new THREE.CapsuleGeometry(0.026, 0.06, 5, 10), materials.skin);
     forearm.position.y = -0.135;
@@ -195,13 +251,16 @@ export function buildCharacterModel(options = {}) {
     const upperLeg = addMesh(legPivot, new THREE.CapsuleGeometry(0.042, 0.08, 6, 12), materials.pants);
     upperLeg.position.y = -0.06;
 
-    // Knee joint: shin + boot hang from it (at rest it reads exactly as before).
+    // Knee joint: shin + rolled cuff + boot hang from it (at rest it reads cleanly).
     const kneePivot = new THREE.Group();
     kneePivot.position.y = -0.11;
     legPivot.add(kneePivot);
 
     const lowerLeg = addMesh(kneePivot, new THREE.CapsuleGeometry(0.037, 0.07, 5, 10), materials.pants);
     lowerLeg.position.y = -0.05;
+
+    const ankleCuff = addMesh(kneePivot, new THREE.CylinderGeometry(0.041, 0.041, 0.018, 10), materials.pantsCuff);
+    ankleCuff.position.y = -0.105;
 
     const boot = addMesh(kneePivot, new THREE.CapsuleGeometry(0.042, 0.045, 4, 10), materials.boots);
     boot.scale.set(1, 0.62, 1.45);
@@ -240,44 +299,89 @@ export function createPlayerCharacter(tracker = null, initialProfile = null) {
   toolGroup.position.set(0.01, -0.19, 0.03);
   armPivots[1].add(toolGroup);
 
+  // Handcrafted miniature 3D tools (only the active tool is visible).
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c502c, roughness: 0.8 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x9aa4ae, roughness: 0.4, metalness: 0.45 });
+  const brassToolMat = new THREE.MeshStandardMaterial({ color: 0xd8b24c, roughness: 0.45, metalness: 0.35 });
+
+  const waterTool = new THREE.Group();
+  waterTool.name = 'tool-water';
+  const canMat = new THREE.MeshStandardMaterial({ color: 0x4b8ec6, roughness: 0.48, metalness: 0.12 });
+  const canBody = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.085, 10), canMat);
+  canBody.position.set(0.015, -0.045, 0.035);
+  const canSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.095, 8), canMat);
+  canSpout.rotation.x = 0.95;
+  canSpout.position.set(0.015, -0.025, 0.095);
+  const canRose = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.01, 0.016, 8), brassToolMat);
+  canRose.rotation.x = 0.95;
+  canRose.position.set(0.015, 0.004, 0.138);
+  const canHandle = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.006, 6, 12, Math.PI), canMat);
+  canHandle.rotation.y = Math.PI / 2;
+  canHandle.position.set(0.015, -0.01, 0.02);
+  waterTool.add(canBody, canSpout, canRose, canHandle);
+
+  const plantTool = new THREE.Group();
+  plantTool.name = 'tool-plant';
+  const trowelHandle = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.055, 4, 8), woodMat);
+  trowelHandle.rotation.x = Math.PI / 2;
+  trowelHandle.position.set(0.01, -0.01, 0.015);
+  const trowelBlade = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.085, 6), steelMat);
+  trowelBlade.rotation.x = Math.PI / 2;
+  trowelBlade.scale.set(1.15, 1, 0.42);
+  trowelBlade.position.set(0.01, -0.012, 0.085);
+  plantTool.add(trowelHandle, trowelBlade);
+
+  const harvestTool = new THREE.Group();
+  harvestTool.name = 'tool-harvest';
+  const basketMat = new THREE.MeshStandardMaterial({ color: 0xc59a50, roughness: 0.88 });
+  const basketBody = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.036, 0.068, 10), basketMat);
+  basketBody.position.set(0.015, -0.055, 0.035);
+  const basketRim = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.007, 6, 12), woodMat);
+  basketRim.rotation.x = Math.PI / 2;
+  basketRim.position.set(0.015, -0.021, 0.035);
+  const basketArc = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.006, 6, 12, Math.PI), woodMat);
+  basketArc.position.set(0.015, -0.02, 0.035);
+  harvestTool.add(basketBody, basketRim, basketArc);
+
+  const protectTool = new THREE.Group();
+  protectTool.name = 'tool-protect';
+  const clocheDome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.052, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xa6c8d8, roughness: 0.22, metalness: 0.15, transparent: true, opacity: 0.72 }),
+  );
+  clocheDome.position.set(0.015, -0.045, 0.045);
+  const clocheRim = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.006, 6, 12), steelMat);
+  clocheRim.rotation.x = Math.PI / 2;
+  clocheRim.position.set(0.015, -0.045, 0.045);
+  protectTool.add(clocheDome, clocheRim);
+
+  const mulchTool = new THREE.Group();
+  mulchTool.name = 'tool-mulch';
+  const scoopHandle = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.045, 4, 8), woodMat);
+  scoopHandle.rotation.x = Math.PI / 2;
+  scoopHandle.position.set(0.012, -0.015, 0.012);
+  const mulchMound = new THREE.Mesh(
+    new THREE.SphereGeometry(0.042, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0x6c4c28, roughness: 0.94 }),
+  );
+  mulchMound.scale.set(1.1, 0.68, 1.0);
+  mulchMound.position.set(0.012, -0.022, 0.058);
+  mulchTool.add(scoopHandle, mulchMound);
+
   const toolMeshes = {
-    water: new THREE.Mesh(
-      new THREE.CylinderGeometry(0.018, 0.026, 0.16, 8),
-      new THREE.MeshStandardMaterial({ color: 0x4e8fc8, roughness: 0.52 }),
-    ),
-    plant: new THREE.Mesh(
-      new THREE.ConeGeometry(0.034, 0.12, 8),
-      new THREE.MeshStandardMaterial({ color: 0x8aa667, roughness: 0.72 }),
-    ),
-    harvest: new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.022, 0.04, 4, 8),
-      new THREE.MeshStandardMaterial({ color: 0xc7a954, roughness: 0.78 }),
-    ),
-    protect: new THREE.Mesh(
-      new THREE.SphereGeometry(0.05, 10, 8),
-      new THREE.MeshStandardMaterial({ color: 0x8898af, roughness: 0.48 }),
-    ),
-    mulch: new THREE.Mesh(
-      new THREE.SphereGeometry(0.045, 10, 8),
-      new THREE.MeshStandardMaterial({ color: 0x7a5a33, roughness: 0.9 }),
-    ),
+    water: waterTool,
+    plant: plantTool,
+    harvest: harvestTool,
+    protect: protectTool,
+    mulch: mulchTool,
   };
 
-  toolMeshes.water.rotation.z = Math.PI / 2;
-  toolMeshes.water.position.set(0.015, -0.03, 0.03);
-  toolMeshes.plant.rotation.z = -0.85;
-  toolMeshes.plant.position.set(0.02, -0.02, 0.04);
-  toolMeshes.harvest.rotation.z = Math.PI / 2;
-  toolMeshes.harvest.scale.set(1, 0.86, 0.8);
-  toolMeshes.harvest.position.set(0.016, -0.04, 0.03);
-  toolMeshes.protect.position.set(0.02, -0.03, 0.045);
-  toolMeshes.mulch.scale.set(1.08, 0.72, 0.86);
-  toolMeshes.mulch.position.set(0.015, -0.035, 0.02);
-
-  Object.values(toolMeshes).forEach((mesh) => {
-    mesh.castShadow = true;
-    mesh.visible = false;
-    toolGroup.add(mesh);
+  Object.values(toolMeshes).forEach((toolObj) => {
+    toolObj.traverse((child) => {
+      if (child.isMesh) child.castShadow = true;
+    });
+    toolObj.visible = false;
+    toolGroup.add(toolObj);
   });
 
   let lastSnapshot = {
@@ -299,6 +403,7 @@ export function createPlayerCharacter(tracker = null, initialProfile = null) {
   const rigBaseY = rig.position.y;
   const armBaseZ = armPivots.map((a) => a.rotation.z);
   const plantAction = createPlantAction();
+  const characterActions = createCharacterActions();
   let lastActionTime = null;
   let lastWallMs = null;
 
@@ -320,7 +425,127 @@ export function createPlayerCharacter(tracker = null, initialProfile = null) {
    * Returns { skipped, queued, hitInSec } — hitInSec is when the trowel meets the soil.
    */
   function playPlantAction(target, opts = {}) {
+    characterActions.cancel();
     return plantAction.trigger(target, opts);
+  }
+
+  /**
+   * Play an expressive tool or social action (`water`, `harvest`, `mulch`,
+   * `protect`, `pet`, `wave`, `celebrate`). Never blocks movement.
+   */
+  function playAction(kind, opts = {}) {
+    plantAction.cancel();
+    return characterActions.trigger(kind, opts);
+  }
+
+  function applyCharacterActionPose(pose, snapshot) {
+    if (pose.target) {
+      group.rotation.y = lerpAngle(
+        snapshot.facing,
+        facingToward(snapshot.position, pose.target),
+        pose.turn,
+      );
+    }
+
+    switch (pose.kind) {
+      case 'water': {
+        // Gentle forward lean, pouring sweep with the watering can hand
+        torsoPivot.rotation.x = 0.24 * pose.pour;
+        torsoPivot.rotation.z = pose.sweep * 0.08;
+        headPivot.rotation.x = 0.16 * pose.pour;
+        armPivots[1].rotation.x = -1.18 * pose.pour;
+        armPivots[1].rotation.z = armBaseZ[1] + 0.34 * pose.pour + pose.sweep * 0.26;
+        armPivots[0].rotation.x = -0.22 * pose.pour;
+        armPivots[0].rotation.z = armBaseZ[0] - 0.18 * pose.pour;
+        toolGroup.rotation.x = 0.42 * pose.pour;
+        break;
+      }
+      case 'harvest': {
+        // Light crouch & double-hand tug followed by an upbeat lift
+        const dip = pose.crouch * 0.09;
+        rig.position.y = rigBaseY - dip + pose.lift * 0.03;
+        legPivots[0].rotation.x = -0.45 * pose.crouch;
+        kneePivots[0].rotation.x = 0.8 * pose.crouch;
+        legPivots[1].rotation.x = -0.45 * pose.crouch;
+        kneePivots[1].rotation.x = 0.8 * pose.crouch;
+        torsoPivot.rotation.x = 0.45 * pose.crouch - 0.12 * pose.lift;
+        armPivots[0].rotation.x = -0.95 * pose.crouch - 0.15 * pose.tug - 1.35 * pose.lift;
+        armPivots[1].rotation.x = -1.05 * pose.crouch - 0.15 * pose.tug - 1.45 * pose.lift;
+        armPivots[0].rotation.z = armBaseZ[0] - 0.18 * pose.lift;
+        armPivots[1].rotation.z = armBaseZ[1] + 0.18 * pose.lift;
+        headPivot.rotation.x = 0.14 * pose.crouch - 0.16 * pose.lift;
+        break;
+      }
+      case 'mulch': {
+        // Scoop low, then flick a wide wrist arc across the row
+        rig.position.y = rigBaseY - 0.06 * pose.scoop;
+        torsoPivot.rotation.x = 0.35 * pose.scoop + 0.16 * pose.scatter;
+        torsoPivot.rotation.z = -0.14 * pose.arc;
+        armPivots[1].rotation.x = -0.9 * pose.scoop - 1.25 * pose.scatter;
+        armPivots[1].rotation.z = armBaseZ[1] + 0.55 * pose.arc;
+        armPivots[0].rotation.x = -0.35 * pose.scoop;
+        break;
+      }
+      case 'protect': {
+        // Bend forward placing both hands gently over the crop row
+        rig.position.y = rigBaseY - 0.07 * pose.place;
+        legPivots[0].rotation.x = -0.35 * pose.place;
+        kneePivots[0].rotation.x = 0.65 * pose.place;
+        legPivots[1].rotation.x = -0.35 * pose.place;
+        kneePivots[1].rotation.x = 0.65 * pose.place;
+        torsoPivot.rotation.x = 0.42 * pose.place;
+        armPivots[0].rotation.x = -(1.15 + 0.2 * pose.press) * pose.place;
+        armPivots[1].rotation.x = -(1.15 + 0.2 * pose.press) * pose.place;
+        armPivots[0].rotation.z = armBaseZ[0] + 0.22 * pose.place;
+        armPivots[1].rotation.z = armBaseZ[1] - 0.22 * pose.place;
+        break;
+      }
+      case 'pet': {
+        // Warm crouch and gentle patting strokes (Calvin!)
+        rig.position.y = rigBaseY - 0.11 * pose.crouch;
+        legPivots[0].rotation.x = -0.75 * pose.crouch;
+        kneePivots[0].rotation.x = 1.05 * pose.crouch;
+        legPivots[1].rotation.x = -0.35 * pose.crouch;
+        kneePivots[1].rotation.x = 0.75 * pose.crouch;
+        torsoPivot.rotation.x = 0.48 * pose.crouch;
+        headPivot.rotation.x = 0.16 * pose.crouch;
+        headPivot.rotation.z = 0.1 * pose.crouch;
+        armPivots[1].rotation.x = -1.25 * pose.crouch + 0.24 * pose.pat;
+        armPivots[1].rotation.z = armBaseZ[1] + 0.22 * pose.crouch;
+        armPivots[0].rotation.x = -0.4 * pose.crouch;
+        break;
+      }
+      case 'wave': {
+        // Friendly high overhead wave with gentle head tilt & cheerful sway
+        torsoPivot.position.y = 0.34 + 0.018 * pose.raise;
+        torsoPivot.rotation.z = -0.07 * pose.raise + 0.04 * pose.wag;
+        headPivot.rotation.z = 0.12 * pose.raise;
+        armPivots[1].rotation.x = -2.45 * pose.raise;
+        armPivots[1].rotation.z = armBaseZ[1] + 0.42 * pose.raise + 0.34 * pose.wag;
+        armPivots[0].rotation.z = armBaseZ[0] - 0.14 * pose.raise;
+        break;
+      }
+      case 'celebrate': {
+        // Joyful double-hop with both arms raised in a fist pump
+        const hopHeight = 0.14 * pose.hop;
+        rig.position.y = rigBaseY + hopHeight;
+        torsoPivot.rotation.x = -0.1 * pose.cheer;
+        headPivot.rotation.x = -0.15 * pose.cheer;
+        armPivots[0].rotation.x = -2.55 * pose.cheer + 0.22 * pose.pump;
+        armPivots[1].rotation.x = -2.55 * pose.cheer - 0.22 * pose.pump;
+        armPivots[0].rotation.z = armBaseZ[0] - 0.38 * pose.cheer;
+        armPivots[1].rotation.z = armBaseZ[1] + 0.38 * pose.cheer;
+        legPivots[0].rotation.x = 0.25 * pose.hop;
+        legPivots[1].rotation.x = 0.25 * pose.hop;
+        kneePivots[0].rotation.x = 0.55 * pose.hop;
+        kneePivots[1].rotation.x = 0.55 * pose.hop;
+        shadow.scale.setScalar(Math.max(0.68, 1 - hopHeight * 1.8));
+        shadow.material.opacity = Math.max(0.08, 0.18 - hopHeight * 0.55);
+        break;
+      }
+      default:
+        break;
+    }
   }
 
   function applyPlantPose(pose, snapshot) {
@@ -392,9 +617,12 @@ export function createPlayerCharacter(tracker = null, initialProfile = null) {
     headPivot.rotation.x = 0;
     armPivots[0].rotation.z = armBaseZ[0];
     armPivots[1].rotation.z = armBaseZ[1];
+    toolGroup.rotation.set(0, 0, 0);
 
     const pose = plantAction.update(dt, { moving: Boolean(snapshot.moving) });
+    const actionPose = characterActions.update(dt, { moving: Boolean(snapshot.moving) });
     if (pose) applyPlantPose(pose, snapshot);
+    else if (actionPose) applyCharacterActionPose(actionPose, snapshot);
   }
 
   function getFocusTarget(target = new THREE.Vector3()) {
@@ -423,7 +651,11 @@ export function createPlayerCharacter(tracker = null, initialProfile = null) {
     setEquippedTool,
     setProfile,
     playPlantAction,
+    playAction,
     isPlanting: () => plantAction.isActive(),
+    isActing: () => characterActions.isActive() || plantAction.isActive(),
+    getActionKind: () => (plantAction.isActive() ? 'plant' : characterActions.getKind()),
+    getActionPose: () => characterActions.getPose(),
     getPlantPose: () => plantAction.getPose(),
   };
 }
