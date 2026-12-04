@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Added
+- Added Daily Crossword to the Story Mode title screen, opening Cross-Pollinate in a new tab.
 - Replaced the droning seasonal ambient hum with a 6-track procedural Web Audio soundtrack (*Porch Coffee & First Sprouts*, *South Philly Sun*, *Cedar Bed Gold*, *Still Soil*, *Bramble Lane Bounce*, and *Block Party Jam*), warmer filtered SFX, automatic season/village/festival switching, and a Music Jukebox control in the Pause menu.
 - Added four Story Mode street neighbors (Pat, Sam, Jo and Robin) who live in the Neighborhood all year and hand out 15 small town errands, at least one every chapter, paid in reputation, XP and garden supplies.
 - Added click and tap to walk in Story Mode: tap open ground to walk there (a ring marks the spot), or tap a neighbor, sign or exit to walk up and use it; the stick and WASD still take over, and bed taps still plant.
