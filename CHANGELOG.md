@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Changed
+- Upgraded Old Gus's 3D character model in Story Mode and the Free Play Village to match the stylized gardener rig proportions, adding weathered overalls with brass hardware, a neckerchief, silver hair/beard/eyebrows, a wide-brim sun hat with leather band and wheat sprig, a gnarled walking cane, animated stride legs, and aligned Village resident sizing.
 - Story Mode's high-quality yard is cheaper to draw without changing the layout or controls: pixel ratio caps at 1.5, antialiasing lives only on the colour-grade pass (2x, not a second full-screen MSAA buffer), the 2048² sun shadow updates when the sun or a moving character changes rather than every frame, grass no longer samples that shadow map, and the lawn mesh is 32×32 instead of 128×128. A Mid graphics preset now sits between High and Low in the pause menu.
 
 ### Added

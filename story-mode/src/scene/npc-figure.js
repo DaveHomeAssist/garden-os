@@ -15,9 +15,29 @@
  * - a floating "!" (new request) or "?" (ready to turn in) marker.
  */
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const NPC_LOOKS = {
-  old_gus: { shirt: 0x6b4226, pants: 0x4a4038, skin: 0xd8b48a, hat: 'brim', hatColor: 0x8a7a52, height: 1.0 },
+  old_gus: {
+    variant: 'old_gus',
+    shirt: 0x824426,
+    vest: 0x546842,
+    neckerchief: 0xb0412d,
+    leather: 0x442c1a,
+    brass: 0xd6ab48,
+    pants: 0x494038,
+    boots: 0x342419,
+    skin: 0xd8b48a,
+    blush: 0xc68265,
+    hair: 0xe2dfd7,
+    eyes: 0x241813,
+    hat: 'brim',
+    hatColor: 0xa68e5c,
+    wheat: 0xe0bd4c,
+    leaf: 0x5a7d3a,
+    cane: 0x5e3b20,
+    height: 1.08,
+  },
   maya: { shirt: 0x3da558, pants: 0x34495e, skin: 0xc68a5a, hat: 'goggles', hatColor: 0x2b2b2b, hair: 0x3b2618, height: 0.95 },
   lila: { shirt: 0xf3efe6, pants: 0x8b4595, skin: 0xe2b896, hat: 'chef', hatColor: 0xffffff, height: 0.98 },
   neighbor_pat: { shirt: 0xd9733b, pants: 0x4b6a8a, skin: 0xe8c29c, hat: 'cap', hatColor: 0x2f6d9b, height: 0.97 },
@@ -33,9 +53,12 @@ function geo(key, make) {
   return geometries[key];
 }
 const materials = new Map();
-function mat(color) {
-  if (!materials.has(color)) materials.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.92, metalness: 0 }));
-  return materials.get(color);
+function mat(color, { roughness = 0.92, metalness = 0 } = {}) {
+  const key = `${color}:${roughness}:${metalness}`;
+  if (!materials.has(key)) {
+    materials.set(key, new THREE.MeshStandardMaterial({ color, roughness, metalness }));
+  }
+  return materials.get(key);
 }
 
 function makeTextTexture(text, { bg = 'rgba(18, 20, 18, 0.85)', fg = '#f7f0da', border = '#e8c84a', w = 256, h = 72, font = '700 40px sans-serif' } = {}) {
@@ -92,7 +115,331 @@ function markerTexture(kind) {
   return markerTextures[kind];
 }
 
+function buildOldGusBody(look) {
+  const body = new THREE.Group();
+  body.name = 'old-gus-body';
+
+  const shirtMat = mat(look.shirt, { roughness: 0.82 });
+  const vestMat = mat(look.vest, { roughness: 0.9 });
+  const neckerchiefMat = mat(look.neckerchief, { roughness: 0.85 });
+  const leatherMat = mat(look.leather, { roughness: 0.84 });
+  const brassMat = mat(look.brass, { roughness: 0.45, metalness: 0.38 });
+  const pantsMat = mat(look.pants, { roughness: 0.88 });
+  const bootsMat = mat(look.boots, { roughness: 0.92 });
+  const skinMat = mat(look.skin, { roughness: 0.82 });
+  const blushMat = mat(look.blush, { roughness: 0.88 });
+  const hairMat = mat(look.hair, { roughness: 0.9 });
+  const eyesMat = mat(look.eyes, { roughness: 0.35 });
+  const glintMat = geo('gus-glint-mat', () => new THREE.MeshBasicMaterial({ color: 0xfff6e8 }));
+  const hatMat = mat(look.hatColor, { roughness: 0.88 });
+  const wheatMat = mat(look.wheat, { roughness: 0.78 });
+  const leafMat = mat(look.leaf, { roughness: 0.82 });
+  const caneMat = mat(look.cane, { roughness: 0.76 });
+
+  // --- Torso (matches player-character.js proportions, slightly broader) ---
+  const torsoPivot = new THREE.Group();
+  torsoPivot.name = 'old-gus-torso';
+  torsoPivot.position.y = 0.34;
+  body.add(torsoPivot);
+
+  const hipsMesh = new THREE.Mesh(geo('gus-hips', () => {
+    const g = new THREE.SphereGeometry(0.105, 14, 10);
+    g.scale(1.12, 0.64, 0.94);
+    return g;
+  }), pantsMat);
+  torsoPivot.add(hipsMesh);
+
+  const shirtMesh = new THREE.Mesh(geo('gus-shirt', () => {
+    const chest = new THREE.CapsuleGeometry(0.102, 0.105, 6, 14);
+    chest.scale(1.15, 0.88, 0.92);
+    chest.translate(0, 0.155, 0);
+    const collar = new THREE.CylinderGeometry(0.068, 0.084, 0.042, 12);
+    collar.translate(0, 0.268, 0);
+    return mergeSimple([chest, collar]);
+  }), shirtMat);
+  torsoPivot.add(shirtMesh);
+
+  const neckerchiefMesh = new THREE.Mesh(geo('gus-neckerchief', () => {
+    const band = new THREE.TorusGeometry(0.068, 0.02, 6, 14);
+    band.rotateX(Math.PI / 2);
+    band.translate(0, 0.272, 0.004);
+    const knot = new THREE.SphereGeometry(0.024, 8, 6);
+    knot.scale(1.1, 1.25, 0.75);
+    knot.translate(0, 0.25, 0.072);
+    return mergeSimple([band, knot]);
+  }), neckerchiefMat);
+  torsoPivot.add(neckerchiefMesh);
+
+  const overallsMesh = new THREE.Mesh(geo('gus-overalls', () => {
+    const bib = new RoundedBoxGeometry(0.108, 0.13, 0.026, 2, 0.01);
+    bib.rotateX(0.05);
+    bib.translate(0, 0.165, 0.088);
+
+    const pocket = new RoundedBoxGeometry(0.058, 0.042, 0.012, 2, 0.004);
+    pocket.translate(0, 0.152, 0.103);
+
+    const waist = new THREE.CylinderGeometry(0.108, 0.118, 0.115, 14);
+    waist.scale(1.1, 1, 0.92);
+    waist.translate(0, 0.065, 0);
+
+    const strapL = new RoundedBoxGeometry(0.024, 0.125, 0.125, 2, 0.007);
+    strapL.translate(-0.056, 0.232, 0.004);
+
+    const strapR = new RoundedBoxGeometry(0.024, 0.125, 0.125, 2, 0.007);
+    strapR.translate(0.056, 0.232, 0.004);
+
+    return mergeSimple([bib, pocket, waist, strapL, strapR]);
+  }), vestMat);
+  torsoPivot.add(overallsMesh);
+
+  const beltAndPouch = new THREE.Mesh(geo('gus-belt-pouch', () => {
+    const belt = new THREE.CylinderGeometry(0.113, 0.115, 0.028, 14);
+    belt.scale(1.11, 1, 0.93);
+    belt.translate(0, 0.055, 0);
+
+    const pouch = new RoundedBoxGeometry(0.042, 0.065, 0.055, 2, 0.01);
+    pouch.translate(-0.122, 0.045, 0.025);
+
+    const flap = new RoundedBoxGeometry(0.044, 0.02, 0.058, 2, 0.006);
+    flap.translate(-0.122, 0.072, 0.027);
+
+    return mergeSimple([belt, pouch, flap]);
+  }), leatherMat);
+  torsoPivot.add(beltAndPouch);
+
+  const brassHardware = new THREE.Mesh(geo('gus-brass', () => {
+    const btnL = new THREE.SphereGeometry(0.01, 8, 6);
+    btnL.translate(-0.042, 0.215, 0.103);
+    const btnR = new THREE.SphereGeometry(0.01, 8, 6);
+    btnR.translate(0.042, 0.215, 0.103);
+    const buckle = new THREE.BoxGeometry(0.036, 0.032, 0.014);
+    buckle.translate(0, 0.055, 0.105);
+    return mergeSimple([btnL, btnR, buckle]);
+  }), brassMat);
+  torsoPivot.add(brassHardware);
+
+  // --- Head, expressive face, silver beard & wide-brim hat -----------------
+  const head = new THREE.Group();
+  head.name = 'old-gus-head';
+  head.position.y = 0.33;
+  torsoPivot.add(head);
+
+  const headSkin = new THREE.Mesh(geo('gus-head-skin', () => {
+    const skull = new THREE.SphereGeometry(0.098, 18, 14);
+    skull.scale(1.02, 0.97, 0.98);
+    const earL = new THREE.SphereGeometry(0.021, 8, 6);
+    earL.scale(0.65, 1.05, 0.8);
+    earL.translate(-0.096, -0.005, -0.004);
+    const earR = new THREE.SphereGeometry(0.021, 8, 6);
+    earR.scale(0.65, 1.05, 0.8);
+    earR.translate(0.096, -0.005, -0.004);
+    return mergeSimple([skull, earL, earR]);
+  }), skinMat);
+  head.add(headSkin);
+
+  const noseAndCheeks = new THREE.Mesh(geo('gus-nose-cheeks', () => {
+    const nose = new THREE.SphereGeometry(0.019, 10, 8);
+    nose.scale(0.95, 0.82, 1.08);
+    nose.translate(0, -0.01, 0.096);
+    const cheekL = new THREE.SphereGeometry(0.018, 8, 6);
+    cheekL.scale(1, 0.62, 0.32);
+    cheekL.rotateY(-0.42);
+    cheekL.translate(-0.056, -0.016, 0.072);
+    const cheekR = new THREE.SphereGeometry(0.018, 8, 6);
+    cheekR.scale(1, 0.62, 0.32);
+    cheekR.rotateY(0.42);
+    cheekR.translate(0.056, -0.016, 0.072);
+    return mergeSimple([nose, cheekL, cheekR]);
+  }), blushMat);
+  head.add(noseAndCheeks);
+
+  const eyesMesh = new THREE.Mesh(geo('gus-eyes', () => {
+    const eyeL = new THREE.SphereGeometry(0.0115, 10, 8);
+    eyeL.translate(-0.034, 0.008, 0.089);
+    const eyeR = new THREE.SphereGeometry(0.0115, 10, 8);
+    eyeR.translate(0.034, 0.008, 0.089);
+    return mergeSimple([eyeL, eyeR]);
+  }), eyesMat);
+  head.add(eyesMesh);
+
+  const glintsMesh = new THREE.Mesh(geo('gus-eye-glints', () => {
+    const glintL = new THREE.SphereGeometry(0.004, 6, 6);
+    glintL.translate(-0.03, 0.012, 0.098);
+    const glintR = new THREE.SphereGeometry(0.004, 6, 6);
+    glintR.translate(0.038, 0.012, 0.098);
+    return mergeSimple([glintL, glintR]);
+  }), glintMat);
+  head.add(glintsMesh);
+
+  const beardAndHair = new THREE.Mesh(geo('gus-beard-hair', () => {
+    const hairBack = new THREE.SphereGeometry(0.103, 14, 10);
+    hairBack.scale(1.04, 0.74, 1.02);
+    hairBack.translate(0, 0.022, -0.018);
+
+    const templeL = new THREE.SphereGeometry(0.027, 8, 6);
+    templeL.translate(-0.088, -0.014, 0.018);
+    const templeR = new THREE.SphereGeometry(0.027, 8, 6);
+    templeR.translate(0.088, -0.014, 0.018);
+
+    const browL = new THREE.CapsuleGeometry(0.009, 0.026, 4, 8);
+    browL.rotateZ(Math.PI / 2 - 0.14);
+    browL.translate(-0.036, 0.035, 0.088);
+    const browR = new THREE.CapsuleGeometry(0.009, 0.026, 4, 8);
+    browR.rotateZ(Math.PI / 2 + 0.14);
+    browR.translate(0.036, 0.035, 0.088);
+
+    const stacheL = new THREE.CapsuleGeometry(0.014, 0.028, 4, 8);
+    stacheL.rotateZ(Math.PI / 2 + 0.28);
+    stacheL.translate(-0.025, -0.031, 0.095);
+    const stacheR = new THREE.CapsuleGeometry(0.014, 0.028, 4, 8);
+    stacheR.rotateZ(Math.PI / 2 - 0.28);
+    stacheR.translate(0.025, -0.031, 0.095);
+
+    const beardCore = new THREE.SphereGeometry(0.068, 12, 10);
+    beardCore.scale(1.06, 1.12, 0.78);
+    beardCore.translate(0, -0.068, 0.056);
+
+    const beardTip = new THREE.SphereGeometry(0.044, 10, 8);
+    beardTip.scale(0.92, 1.0, 0.7);
+    beardTip.translate(0, -0.106, 0.061);
+
+    const cheekBeardL = new THREE.SphereGeometry(0.038, 8, 6);
+    cheekBeardL.translate(-0.052, -0.05, 0.055);
+    const cheekBeardR = new THREE.SphereGeometry(0.038, 8, 6);
+    cheekBeardR.translate(0.052, -0.05, 0.055);
+
+    return mergeSimple([
+      hairBack, templeL, templeR,
+      browL, browR, stacheL, stacheR,
+      beardCore, beardTip, cheekBeardL, cheekBeardR,
+    ]);
+  }), hairMat);
+  beardAndHair.name = 'old-gus-beard';
+  head.add(beardAndHair);
+
+  const hatGroup = new THREE.Group();
+  hatGroup.name = 'old-gus-hat';
+  hatGroup.rotation.x = -0.05;
+  head.add(hatGroup);
+
+  const hatShell = new THREE.Mesh(geo('gus-hat-shell', () => {
+    const brim = new THREE.CylinderGeometry(0.168, 0.175, 0.016, 20);
+    brim.translate(0, 0.068, 0);
+    const lip = new THREE.TorusGeometry(0.168, 0.009, 6, 20);
+    lip.rotateX(Math.PI / 2);
+    lip.translate(0, 0.073, 0);
+    const crown = new THREE.CylinderGeometry(0.078, 0.102, 0.095, 16);
+    crown.translate(0, 0.118, 0);
+    const dome = new THREE.SphereGeometry(0.078, 14, 8);
+    dome.scale(1, 0.32, 1);
+    dome.translate(0, 0.164, 0);
+    return mergeSimple([brim, lip, crown, dome]);
+  }), hatMat);
+  hatGroup.add(hatShell);
+
+  const hatBand = new THREE.Mesh(geo('gus-hat-band', () => {
+    const band = new THREE.CylinderGeometry(0.098, 0.105, 0.026, 16);
+    band.translate(0, 0.086, 0);
+    return band;
+  }), leatherMat);
+  hatGroup.add(hatBand);
+
+  const wheatSprig = new THREE.Mesh(geo('gus-hat-wheat', () => {
+    const ear1 = new THREE.CapsuleGeometry(0.008, 0.036, 4, 6);
+    ear1.rotateZ(-0.38);
+    ear1.translate(0.104, 0.126, 0.03);
+    const ear2 = new THREE.CapsuleGeometry(0.007, 0.028, 4, 6);
+    ear2.rotateZ(-0.62);
+    ear2.translate(0.114, 0.112, 0.044);
+    return mergeSimple([ear1, ear2]);
+  }), wheatMat);
+  hatGroup.add(wheatSprig);
+
+  const hatLeaf = new THREE.Mesh(geo('gus-hat-leaf', () => {
+    const leaf = new THREE.CapsuleGeometry(0.007, 0.026, 4, 6);
+    leaf.rotateZ(-0.95);
+    leaf.translate(0.112, 0.094, 0.02);
+    return leaf;
+  }), leafMat);
+  hatGroup.add(hatLeaf);
+
+  // --- Arms & gnarled walking staff ----------------------------------------
+  const sleeveGeo = geo('gus-arm-sleeve', () => {
+    const upper = new THREE.CapsuleGeometry(0.035, 0.09, 5, 10);
+    upper.translate(0, -0.055, 0);
+    const cuff = new THREE.CylinderGeometry(0.038, 0.038, 0.022, 10);
+    cuff.translate(0, -0.102, 0);
+    return mergeSimple([upper, cuff]);
+  });
+  const forearmHandGeo = geo('gus-arm-forearm', () => {
+    const forearm = new THREE.CapsuleGeometry(0.028, 0.06, 5, 10);
+    forearm.translate(0, -0.135, 0);
+    const hand = new THREE.SphereGeometry(0.036, 10, 8);
+    hand.translate(0, -0.185, 0);
+    return mergeSimple([forearm, hand]);
+  });
+
+  const arms = [-1, 1].map((side) => {
+    const armPivot = new THREE.Group();
+    armPivot.name = side < 0 ? 'old-gus-arm-left' : 'old-gus-arm-right';
+    armPivot.position.set(side * 0.132, 0.245, 0);
+    armPivot.rotation.z = side * 0.11;
+    torsoPivot.add(armPivot);
+    armPivot.add(new THREE.Mesh(sleeveGeo, shirtMat));
+    armPivot.add(new THREE.Mesh(forearmHandGeo, skinMat));
+    return armPivot;
+  });
+
+  const caneGroup = new THREE.Group();
+  caneGroup.name = 'old-gus-cane';
+  caneGroup.position.set(0.014, -0.185, 0.032);
+  caneGroup.rotation.x = 0.12;
+  const caneWood = new THREE.Mesh(geo('gus-cane-wood', () => {
+    const shaft = new THREE.CylinderGeometry(0.013, 0.011, 0.42, 8);
+    shaft.translate(0, -0.18, 0);
+    const crook = new THREE.TorusGeometry(0.032, 0.012, 6, 12, Math.PI);
+    crook.rotateY(Math.PI / 2);
+    crook.translate(0, 0.03, -0.032);
+    return mergeSimple([shaft, crook]);
+  }), caneMat);
+  const caneTip = new THREE.Mesh(geo('gus-cane-tip', () => {
+    const tip = new THREE.CylinderGeometry(0.012, 0.01, 0.036, 8);
+    tip.translate(0, -0.382, 0);
+    return tip;
+  }), brassMat);
+  caneGroup.add(caneWood, caneTip);
+  arms[1].add(caneGroup);
+
+  // --- Separate animated legs with sturdy work boots -----------------------
+  const legTrouserGeo = geo('gus-leg-trouser', () => {
+    const upper = new THREE.CapsuleGeometry(0.045, 0.08, 5, 10);
+    upper.translate(0, -0.06, 0);
+    const lower = new THREE.CapsuleGeometry(0.04, 0.075, 5, 10);
+    lower.translate(0, -0.16, 0);
+    return mergeSimple([upper, lower]);
+  });
+  const bootGeo = geo('gus-leg-boot', () => {
+    const boot = new THREE.CapsuleGeometry(0.045, 0.05, 4, 10);
+    boot.scale(1.05, 0.62, 1.48);
+    boot.translate(0, -0.256, 0.024);
+    return boot;
+  });
+
+  const legs = [-1, 1].map((side) => {
+    const legPivot = new THREE.Group();
+    legPivot.name = side < 0 ? 'old-gus-leg-left' : 'old-gus-leg-right';
+    legPivot.position.set(side * 0.064, 0.3, 0);
+    body.add(legPivot);
+    legPivot.add(new THREE.Mesh(legTrouserGeo, pantsMat));
+    legPivot.add(new THREE.Mesh(bootGeo, bootsMat));
+    return legPivot;
+  });
+
+  return { body, torsoPivot, arms, legs, head, topY: 0.89, hasCane: true };
+}
+
 function buildBody(look) {
+  if (look.variant === 'old_gus') return buildOldGusBody(look);
   const body = new THREE.Group();
   const legs = new THREE.Mesh(geo('legs', () => {
     const g = new THREE.BoxGeometry(0.2, 0.34, 0.12);
@@ -184,7 +531,7 @@ function buildBody(look) {
       break;
   }
   if (hat) body.add(hat);
-  return { body, arms, head };
+  return { body, torsoPivot: null, arms, legs: null, head, topY: 1.05, hasCane: false };
 }
 
 /** Merge a few small non-indexed geometries without pulling in BufferGeometryUtils. */
@@ -198,6 +545,10 @@ function mergeSimple(parts) {
     position.set(g.attributes.position.array, offset * 3);
     normal.set(g.attributes.normal.array, offset * 3);
     offset += g.attributes.position.count;
+  });
+  flat.forEach((g, index) => {
+    if (g !== parts[index]) g.dispose();
+    parts[index].dispose?.();
   });
   const merged = new THREE.BufferGeometry();
   merged.setAttribute('position', new THREE.BufferAttribute(position, 3));
@@ -225,7 +576,7 @@ export function createNpcFigure(npc, home, { wander = null, scale = 1.35, label 
   const look = NPC_LOOKS[npc.id] ?? DEFAULT_LOOK;
   const group = new THREE.Group();
   group.name = `npc:${npc.id}`;
-  const { body, arms, head } = buildBody(look);
+  const { body, torsoPivot, arms, legs, head, topY: bodyTopY, hasCane } = buildBody(look);
   const figureScale = scale * (look.height ?? 1);
   body.scale.setScalar(figureScale);
   group.add(body);
@@ -245,7 +596,7 @@ export function createNpcFigure(npc, home, { wander = null, scale = 1.35, label 
   // about 3.2% of the viewport height, i.e. ~27 px tall with ~14 px text on
   // an 844 px phone screen.
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTexture, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, sizeAttenuation: false }));
-  const topY = 1.05 * figureScale;
+  const topY = (bodyTopY ?? 1.05) * figureScale;
   tag.position.y = topY + 0.12;
   tag.center.set(0.5, 0);
   tag.scale.set(0.111, 0.031, 1);
@@ -324,8 +675,22 @@ export function createNpcFigure(npc, home, { wander = null, scale = 1.35, label 
     group.position.set(position.x, 0, position.z);
     const swing = walking ? Math.sin(time * 8) * 0.5 : Math.sin(time * 1.6) * 0.06;
     arms[0].rotation.x = swing;
-    arms[1].rotation.x = -swing;
-    body.position.y = walking ? Math.abs(Math.sin(time * 8)) * 0.03 : Math.sin(time * 2.2) * 0.008;
+    arms[1].rotation.x = hasCane
+      ? (walking ? -0.14 - swing * 0.45 : -0.16 + Math.sin(time * 1.4) * 0.025)
+      : -swing;
+    if (legs) {
+      const legSwing = walking ? Math.sin(time * 8) * 0.48 : 0;
+      legs[0].rotation.x = walking ? -legSwing : 0;
+      legs[1].rotation.x = walking ? legSwing : 0;
+    }
+    if (torsoPivot) {
+      const bob = walking ? Math.abs(Math.sin(time * 8)) * 0.024 : Math.sin(time * 2.2) * 0.007;
+      torsoPivot.position.y = 0.34 + bob;
+      torsoPivot.rotation.z = walking ? Math.sin(time * 8) * 0.032 : 0;
+      head.rotation.x = Math.sin(time * 1.3) * 0.025;
+    } else {
+      body.position.y = walking ? Math.abs(Math.sin(time * 8)) * 0.03 : Math.sin(time * 2.2) * 0.008;
+    }
     head.rotation.z = Math.sin(time * 0.7) * 0.05;
     if (marker.visible) marker.position.y = topY + 0.12 + Math.sin(time * 3) * 0.05;
   }

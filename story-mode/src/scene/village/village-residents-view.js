@@ -60,6 +60,7 @@ export function mountVillageResidents({ scene, layout, context = {} } = {}) {
     if (!npc) return;
     const figure = createNpcFigure(npc, resident.position, {
       wander: resident.wander,
+      scale: resident.npcId === 'old_gus' ? 1.0 : 0.9,
       label: resident.label,
     });
     scene.add(figure.group);
