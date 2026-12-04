@@ -3,7 +3,7 @@ Status: Active
 Document Version: 1.3
 Compatible With: Garden OS v5, Story Mode v1, Schema v3, Season Engine v4 (legacy)
 Owner: Dave Robertson
-Last Updated: 2026-10-27
+Last Updated: 2026-12-04
 Artifact Class: Ref
 ---
 
@@ -13,6 +13,17 @@ Artifact Class: Ref
 > **Live:** [davehomeassist.github.io/garden-os/](https://davehomeassist.github.io/garden-os/)
 
 ---
+
+## MMO Architecture Decisions (Locked — 2026-12-04)
+
+Approved product and technical calls governing `M2.1`–`M2.3` and later multiplayer phases:
+
+1. **Single backend source of truth (Supabase):** Supabase (`garden-os-online`, `us-east-1`) owns Auth, `profiles`, `cloud_gardens`, and future public snapshots. Do not run a split session store alongside it — either retire the unauthenticated Vercel+Upstash authority endpoint (`garden-os-theta.vercel.app/api`) or narrow it to a stateless Supabase-JWT-verified worker writing back to Postgres. Reconcile `<meta name="garden-os-authority-url">` in `story-mode/index.html` and `story-mode/public/privacy.html` before enabling online features.
+2. **Async social first (`M2.1` → `M2.2` → `M2.3`):** Ship cloud saves (`M2.1`), server verification (`M2.2`), and async social (`M2.3`: real-player snapshots in the 6 reserved Village V0 neighbor plots via `resolvePlotSnapshot()`, read-only garden visits, daily-capped neighbor gifts, weekly deterministic leaderboards) before building live 7-player rooms (`Phase 3`). Offline-first local play remains guaranteed.
+3. **Accounts, privacy gate, & domain consolidation:** Enable Supabase Anonymous Auth first (optional cloud save) only after updating and activating `story-mode/public/privacy.html`. Move the canonical Story Mode origin to `garden.mixmash.games` (unifying storage/cookies with `mixmash.games` and eliminating third-party iframe partitioning) before enabling Google/Discord OAuth; keep `davehomeassist.github.io/garden-os/story-mode/` with a clean migration/export path.
+4. **Character art direction (stylized procedural):** Keep characters stylized procedural, unifying NPCs (`npc-figure.js`) onto the `CHARACTER_TEMPLATE` / `buildCharacterModel()` pattern (`player-character.js`) so visiting player appearances serialize as tiny JSON palettes. Reserve Scaler's GLB/3D art budget for village buildings, props, and landmarks.
+5. **Story Mode vs. Free Play:** Keep separate save targets (`0–2` for Story and post-campaign *Keep gardening*; `'freeplay'` for the persistent online Free Play world; `cloud_gardens` stores one Free Play garden per user). Add optional one-way Story → Free Play cosmetic/keepsake carryover later without gating Free Play behind Story completion.
+6. **Economy & player safety:** Keep the already-unified single spendable currency (`campaign.currency.balance` coins) plus non-transferable `reputation`. **No open P2P trading** in Phases 1–3 (use daily-capped async neighbor gifts + server-verified NPC market + shared seasonal goals). **No free-text chat** — preset emotes/garden phrases only; expand `reserved_handles` with profanity filtering and a report flow before handles become public in `M2.3`.
 
 ## Local integration — 2026-12-02
 
