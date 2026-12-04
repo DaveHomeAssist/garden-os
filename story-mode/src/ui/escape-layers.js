@@ -13,12 +13,14 @@
 export function topEscapeLayer({
   pauseOpen = false,
   cutsceneActive = false,
+  inspectOpen = false,
   cropPaletteOpen = false,
   backpackOpen = false,
   worldMapOpen = false,
 } = {}) {
   // Pause (Esc resumes) and cutscenes (Esc skips) own the key themselves.
   if (pauseOpen || cutsceneActive) return null;
+  if (inspectOpen) return 'inspect-sheet';
   if (cropPaletteOpen) return 'crop-palette';
   if (backpackOpen) return 'backpack';
   if (worldMapOpen) return 'world-map';

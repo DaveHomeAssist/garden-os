@@ -1026,10 +1026,11 @@ export function createGardenScene(container) {
   // Uses deterministic timing based on elapsed scene time (no Math.random).
   const calvinIdleState = {
     active: false,
-    cooldownMs: 12000,       // wait before first appearance
+    cooldownMs: 1200,        // trot into the yard quickly when no cutscene runs
     hangoutMs: 0,            // how long he stays
     fadeInMs: 0,
     fadeOutMs: 0,
+    petTimerMs: 0,           // excited wag/hop window after being petted
     appearCount: 0,          // cycles through loiter spots deterministically
   };
   // True while a cutscene/dialogue is on screen. Suppresses the ambient idle
@@ -3513,17 +3514,26 @@ function getGrowthScale(phase, season) {
           // Currently loitering
           calvinIdleState.hangoutMs -= dt * 1000;
 
-          // Idle animation — sitting / sniffing / looking around
+          // Idle animation — sitting / sniffing / looking around (or wagging happily when petted)
           const idleTime = time;
+          const petting = calvinIdleState.petTimerMs > 0;
+          if (petting) {
+            calvinIdleState.petTimerMs = Math.max(0, calvinIdleState.petTimerMs - dt * 1000);
+            if (calvinIdleState.petTimerMs <= 0) {
+              dogTongue.visible = false;
+              dogThoughtBubble.visible = false;
+            }
+          }
           sheepdogGroup.visible = true;
-          dogTorso.position.y = 0.34 + Math.sin(idleTime * 2.0) * 0.008;
-          dogHeadPivot.rotation.z = Math.sin(idleTime * 0.9) * 0.06;
-          dogHeadPivot.rotation.x = Math.sin(idleTime * 0.7 + 1.0) * 0.04;
-          dogTailPivot.rotation.y = Math.sin(idleTime * 2.8) * 0.3;
-          dogTailPivot.rotation.z = 0.32 + Math.cos(idleTime * 2.8) * 0.08;
-          // Ears twitch gently
+          const petBounce = petting ? Math.abs(Math.sin(idleTime * 9)) * 0.045 : 0;
+          dogTorso.position.y = 0.34 + Math.sin(idleTime * 2.0) * 0.008 + petBounce;
+          dogHeadPivot.rotation.z = Math.sin(idleTime * (petting ? 5.2 : 0.9)) * (petting ? 0.14 : 0.06);
+          dogHeadPivot.rotation.x = Math.sin(idleTime * 0.7 + 1.0) * 0.04 + (petting ? -0.1 : 0);
+          dogTailPivot.rotation.y = Math.sin(idleTime * (petting ? 14 : 2.8)) * (petting ? 0.65 : 0.3);
+          dogTailPivot.rotation.z = (petting ? 0.52 : 0.32) + Math.cos(idleTime * (petting ? 14 : 2.8)) * 0.08;
+          // Ears twitch gently (or perk up when petted)
           dogEars.forEach((earPivot, idx) => {
-            earPivot.rotation.z = (idx === 0 ? 1 : -1) * 0.05 + Math.sin(idleTime * 1.5 + idx * 2) * 0.03;
+            earPivot.rotation.z = (idx === 0 ? 1 : -1) * (petting ? 0.14 : 0.05) + Math.sin(idleTime * (petting ? 8 : 1.5) + idx * 2) * (petting ? 0.08 : 0.03);
           });
 
           // Fade in
@@ -3548,9 +3558,10 @@ function getGrowthScale(phase, season) {
           // Time to leave
           if (calvinIdleState.hangoutMs <= 0) {
             calvinIdleState.active = false;
+            calvinIdleState.petTimerMs = 0;
             calvinIdleState.fadeOutMs = 600;
-            // Cooldown before next appearance: 18-35s (deterministic)
-            calvinIdleState.cooldownMs = 18000 + (calvinIdleState.appearCount * 7331 % 17000);
+            // Cooldown before next appearance: 5-10s (deterministic)
+            calvinIdleState.cooldownMs = 5000 + (calvinIdleState.appearCount * 3137 % 5000);
           }
         } else if (calvinIdleState.fadeOutMs > 0) {
           // Fading out after loiter
@@ -3587,9 +3598,10 @@ function getGrowthScale(phase, season) {
             const spot = CALVIN_LOITER_SPOTS[calvinIdleState.appearCount % CALVIN_LOITER_SPOTS.length];
             calvinIdleState.appearCount++;
             calvinIdleState.active = true;
-            // Hang out 8-20 seconds (deterministic)
-            calvinIdleState.hangoutMs = 8000 + (calvinIdleState.appearCount * 5113 % 12000);
+            // Hang out 18-32 seconds (deterministic)
+            calvinIdleState.hangoutMs = 18000 + (calvinIdleState.appearCount * 5113 % 14000);
             calvinIdleState.fadeInMs = 600;
+            calvinIdleState.petTimerMs = 0;
 
             resetSheepdogVisuals();
             sheepdogGroup.position.set(spot.x, 0, spot.z);
@@ -3844,6 +3856,40 @@ function getGrowthScale(phase, season) {
     pulseEventFocus,
     playSceneCue,
     playPlantAction,
+    getCalvinState() {
+      const visible = Boolean(
+        sheepdogGroup.visible
+        && calvinIdleState.active
+        && calvinIdleState.fadeOutMs <= 0
+        && !sheepdogHoldState.active
+        && !sheepdogRunState.active,
+      );
+      return {
+        visible,
+        petting: calvinIdleState.petTimerMs > 0,
+        position: {
+          x: sheepdogGroup.position.x,
+          y: sheepdogGroup.position.y,
+          z: sheepdogGroup.position.z,
+        },
+      };
+    },
+    petCalvin(playerPosition = null) {
+      if (!sheepdogGroup.visible || !calvinIdleState.active || calvinIdleState.fadeOutMs > 0) return false;
+      calvinIdleState.petTimerMs = 2400;
+      calvinIdleState.hangoutMs = Math.max(calvinIdleState.hangoutMs, 16000);
+      dogTongue.visible = true;
+      dogThoughtBubble.visible = true;
+      if (playerPosition && Number.isFinite(playerPosition.x) && Number.isFinite(playerPosition.z)) {
+        const dx = playerPosition.x - sheepdogGroup.position.x;
+        const dz = playerPosition.z - sheepdogGroup.position.z;
+        if (Math.hypot(dx, dz) > 0.05) {
+          sheepdogGroup.rotation.y = Math.atan2(dx, dz);
+        }
+      }
+      yardArt.notifyCasterPose?.('calvin', sheepdogGroup);
+      return true;
+    },
     getPlayerPlantPose() { return playerCharacter.getPlantPose?.() ?? null; },
     getPlayerWorldPosition() { return playerCharacter.group.getWorldPosition(new THREE.Vector3()); },
     weather,

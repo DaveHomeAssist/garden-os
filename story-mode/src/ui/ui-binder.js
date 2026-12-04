@@ -59,6 +59,8 @@ import {
 } from './zone-travel.js';
 import { buildWorldMapModel, showWorldMapPanel } from './world-map.js';
 import { createMinimap } from './minimap.js';
+import { showInspectSheet } from './inspect-sheet.js';
+import { YARD_INSPECTABLES, buildInspectPayload } from '../data/yard-inspectables.js';
 import { createVillageSession, isGardenInputBlocked } from './village-session.js';
 import { VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
 import {
@@ -235,6 +237,9 @@ function bindUI({
   let backpackOpen = false;
   let cropPaletteOpen = false;
   let worldMapOpen = false;
+  let inspectOpen = false;
+  let calvinPetCount = 0;
+  let calvinRegisteredKey = null;
   let gameInputEnabled = true;
   let holdTimer = null;
   const interventionCtx = {};
@@ -683,6 +688,49 @@ function bindUI({
       interactionSystem.registerInteractable(definition.id, definition);
       registeredWorldInteractableIds.push(definition.id);
     });
+
+    if (currentZone === 'player_plot') {
+      YARD_INSPECTABLES.forEach((item) => {
+        const interactableId = `inspect:${item.id}`;
+        interactionSystem.registerInteractable(interactableId, {
+          position: item.position,
+          radius: item.radius ?? 1.2,
+          label: () => `Inspect ${item.name}`,
+          onInteract: () => openInspectObject(item.id),
+        });
+        registeredWorldInteractableIds.push(interactableId);
+      });
+    } else if (calvinRegisteredKey) {
+      interactionSystem.unregisterInteractable('inspect:calvin');
+      calvinRegisteredKey = null;
+    }
+  }
+
+  function syncCalvinInteractable(currentZone) {
+    if (currentZone !== 'player_plot' || cutsceneMachine.isActive()) {
+      if (calvinRegisteredKey) {
+        interactionSystem.unregisterInteractable('inspect:calvin');
+        calvinRegisteredKey = null;
+      }
+      return;
+    }
+    const calvin = scene.getCalvinState?.();
+    if (!calvin?.visible || !calvin.position) {
+      if (calvinRegisteredKey) {
+        interactionSystem.unregisterInteractable('inspect:calvin');
+        calvinRegisteredKey = null;
+      }
+      return;
+    }
+    const nextKey = `${Math.round(calvin.position.x * 20)}:${Math.round(calvin.position.z * 20)}`;
+    if (nextKey === calvinRegisteredKey) return;
+    calvinRegisteredKey = nextKey;
+    interactionSystem.registerInteractable('inspect:calvin', {
+      position: { x: calvin.position.x, y: 0, z: calvin.position.z },
+      radius: 1.35,
+      label: () => 'Inspect Calvin',
+      onInteract: () => openInspectObject('calvin'),
+    });
   }
 
   function setGameInputEnabled(enabled) {
@@ -721,6 +769,7 @@ function bindUI({
       && !backpackOpen
       && !cropPaletteOpen
       && !worldMapOpen
+      && !inspectOpen
       && state.season.phase === PHASES.PLANNING
     );
   }
@@ -1269,6 +1318,41 @@ function bindUI({
     syncToolHUDVisibility();
   }
 
+  function closeInspectSheet() {
+    const sheet = panelContainer?.querySelector('#inspect-sheet');
+    if (sheet) {
+      sheet.classList.remove('is-open');
+      setTimeout(() => sheet.remove(), 220);
+    }
+    inspectOpen = false;
+    syncToolHUDVisibility();
+  }
+
+  function openInspectObject(itemId) {
+    if (!panelContainer) return false;
+    const payload = buildInspectPayload(itemId, state, { petCount: calvinPetCount });
+    if (!payload) return false;
+    closePanelSheets();
+    if (audioInitialized) audioManager.playSFX('ui_click');
+    if (itemId === 'calvin') {
+      scene.petCalvin?.(playerController.getState()?.position ?? null);
+    }
+    showInspectSheet(panelContainer, payload, {
+      onClose: () => closeInspectSheet(),
+      onPet: itemId === 'calvin'
+        ? () => {
+            calvinPetCount += 1;
+            scene.petCalvin?.(playerController.getState()?.position ?? null);
+            if (audioInitialized) audioManager.playSFX('harvest_chime');
+            return buildInspectPayload('calvin', state, { petCount: calvinPetCount });
+          }
+        : null,
+    });
+    inspectOpen = true;
+    syncToolHUDVisibility();
+    return true;
+  }
+
   function closePanelSheets() {
     if (panelContainer) {
       panelContainer.innerHTML = '';
@@ -1276,6 +1360,7 @@ function bindUI({
     cropPaletteOpen = false;
     backpackOpen = false;
     worldMapOpen = false;
+    inspectOpen = false;
     fabBackpack?.classList.remove('is-open');
     if (!interventionTargeting.isActive()) {
       scene.clearTargeting?.();
@@ -2049,6 +2134,7 @@ function bindUI({
   // corner waypoints, then hand each leg to the straight-line autopilot.
   function queueRoutedWalk({ x, z, radius = 0.12, reachDistance = 0, onArrive = null, stillValid = null }) {
     const zoneId = getCurrentZoneId();
+    syncCalvinInteractable(zoneId);
     const start = playerController.getState()?.position ?? null;
     const route = start
       ? planWalkRoute(start, { x, z }, getZoneMovementBlockers(zoneId), {
@@ -2077,7 +2163,9 @@ function bindUI({
       radius,
       reachDistance: (entry.radius ?? 0.8) + 0.4,
       onArrive: () => entry.onInteract?.({ source, store, target: entry }),
-      stillValid: () => isProximityInteractionEnabled() || state.season.phase === PHASES.PLANNING,
+      stillValid: () => (entry.id?.startsWith?.('inspect:')
+        ? canMovePlayer()
+        : (isProximityInteractionEnabled() || state.season.phase === PHASES.PLANNING)),
     });
   }
 
@@ -2130,13 +2218,21 @@ function bindUI({
     if (!canMovePlayer()) return false;
     if (getCurrentZoneId() === VILLAGE_ZONE_ID) return false;
     if (wasDragGesture(clientX, clientY)) return true; // swallow: it was a camera drag
-    if (state.season.phase === PHASES.PLANNING) {
-      const near = findTapTargets(clientX, clientY);
-      lastTapDebug = { clientX, clientY, target: near ? (near.id ?? near.npcId ?? near.type ?? 'entry') : null };
-      if (near) {
+    const near = findTapTargets(clientX, clientY);
+    const isInspectTarget = Boolean(near?.id?.startsWith?.('inspect:'));
+    if (near && (state.season.phase === PHASES.PLANNING || isInspectTarget)) {
+      lastTapDebug = { clientX, clientY, target: near.id ?? near.npcId ?? near.type ?? 'entry' };
+      const pos = playerController.getState()?.position;
+      const dist = pos ? Math.hypot(near.position.x - pos.x, near.position.z - pos.z) : Infinity;
+      if (isInspectTarget && dist <= (near.radius ?? 1.2) + 0.45) {
+        near.onInteract?.({ source: 'tap', store, target: near });
+      } else {
         walkToInteractable(near);
-        return true;
       }
+      return true;
+    }
+    if (state.season.phase === PHASES.PLANNING) {
+      lastTapDebug = { clientX, clientY, target: null };
     }
     const ground = raycastWalkGround(clientX, clientY);
     if (!ground) return false;
@@ -2316,21 +2412,21 @@ function bindUI({
     // Match the proximity-prompt path's gating: interactables are only
     // offered during PLANNING (isProximityInteractionEnabled), so the menu
     // must not open travel/forage routes the walk-up prompt refuses.
-    if (state.season.phase === PHASES.PLANNING) {
-      findInteractablesNearScreenPoint(clientX, clientY).slice(0, 4).forEach(({ entry }) => {
-        options.push({
-          verb: interactionSystem.resolveLabel(entry),
-          onSelect: () => {
-            queueWalkAction({
-              x: entry.position.x,
-              z: entry.position.z,
-              radius: Math.max(entry.radius ?? 0.6, 0.55),
-              onArrive: () => entry.onInteract?.({ source: 'context-menu', store, target: entry }),
-            });
-          },
-        });
+    findInteractablesNearScreenPoint(clientX, clientY).slice(0, 4).forEach(({ entry }) => {
+      const isInspect = Boolean(entry.id?.startsWith?.('inspect:'));
+      if (!isInspect && state.season.phase !== PHASES.PLANNING) return;
+      options.push({
+        verb: interactionSystem.resolveLabel(entry),
+        onSelect: () => {
+          queueWalkAction({
+            x: entry.position.x,
+            z: entry.position.z,
+            radius: Math.max(entry.radius ?? 0.6, 0.55),
+            onArrive: () => entry.onInteract?.({ source: 'context-menu', store, target: entry }),
+          });
+        },
       });
-    }
+    });
 
     if (!inZone) {
       const ground = scene.raycastGround?.(clientX, clientY);
@@ -2505,13 +2601,15 @@ function bindUI({
     const layer = topEscapeLayer({
       pauseOpen: pauseController.isOpen(),
       cutsceneActive: cutsceneMachine.isActive(),
+      inspectOpen,
       cropPaletteOpen,
       backpackOpen,
       worldMapOpen,
     });
     if (!layer) return;
     payload.preventDefault();
-    if (layer === 'crop-palette') closePalette();
+    if (layer === 'inspect-sheet') closeInspectSheet();
+    else if (layer === 'crop-palette') closePalette();
     else if (layer === 'backpack') closeBackpackPanel();
     else if (layer === 'world-map') closeWorldMap();
   });
@@ -2782,6 +2880,7 @@ function bindUI({
 
   function syncTownGuides(dt, playerState) {
     const zoneId = getCurrentZoneId();
+    syncCalvinInteractable(zoneId);
     const inVillage = zoneId === VILLAGE_ZONE_ID;
     const activeZone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
     const zoneScene = activeZone?.scene ?? null;
@@ -2947,6 +3046,8 @@ function bindUI({
     town: {
       getGuides: () => worldGuides.getDebugState(),
       getMinimap: () => minimap.getDebugState(),
+      getCalvinState: () => scene.getCalvinState?.() ?? null,
+      inspectObject: (itemId) => openInspectObject(itemId),
       getNextObjective: () => questController.getNextObjective?.() ?? null,
       getNpcs: () => (shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.()?.getNpcDebug?.() ?? [] : []),
       project: (x, z) => (shouldRenderActiveZone()
