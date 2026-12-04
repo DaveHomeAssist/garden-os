@@ -14,6 +14,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 - Story Mode's high-quality yard is cheaper to draw without changing the layout or controls: pixel ratio caps at 1.5, antialiasing lives only on the colour-grade pass (2x, not a second full-screen MSAA buffer), the 2048² sun shadow updates when the sun or a moving character changes rather than every frame, grass no longer samples that shadow map, and the lawn mesh is 32×32 instead of 128×128. A Mid graphics preset now sits between High and Low in the pause menu.
 
 ### Added
+- Added Calvin's 3D-scan fur coat texture (`#111`), remappable keyboard shortcuts with a `?` / `F1` Controls overlay (`#95`), and portrait camera aspect preservation when entering Story Mode zones (`#88`).
 - Added a kneeling planting animation for the gardener in Story Mode (`#90`), an origin-agnostic `GOS_SITE_BASE` Pages build plus planner-wide checksummed backup/restore on `journal.html` (`#69`), and `MISSING_PART` yard-prop diagnostics with regression coverage (`prop-kit.test.js`).
 - Added opt-in M2.1 Cloud Save support for Free Play in the Pause menu (`Cloud Save`), with Privacy Note v1 gating, anonymous Supabase auth + handle rules, optimistic revision conflict resolution, data export, account deletion, and local-only offline fallback; cleared the default unauthenticated authority meta URL so live play stays local-only unless opted in.
 - Added Daily Crossword to the Story Mode title screen, opening Cross-Pollinate in a new tab.
