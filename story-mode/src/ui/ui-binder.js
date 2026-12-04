@@ -58,6 +58,7 @@ import {
   resolveZoneSpawnPoint,
 } from './zone-travel.js';
 import { buildWorldMapModel, showWorldMapPanel } from './world-map.js';
+import { createMinimap } from './minimap.js';
 import { createVillageSession, isGardenInputBlocked } from './village-session.js';
 import { VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
 import {
@@ -752,6 +753,10 @@ function bindUI({
   // Town update (Nov 30): the ground ring under a click / tap walk target and
   // the "next thing to do" pointer, drawn into whichever scene is on screen.
   const worldGuides = createWorldGuides();
+  const minimap = createMinimap({
+    container: document.getElementById('app') ?? document.body,
+    onOpenWorldMap: () => toggleWorldMap(),
+  });
 
   function clearWalkTarget() {
     walkAutopilot.clear();
@@ -2810,8 +2815,16 @@ function bindUI({
       }
     }
     const pointerOn = !cutsceneMachine.isActive() && !pauseController.isOpen() && gameInputEnabled;
-    worldGuides.setObjectiveTarget(pointerOn ? resolveObjectiveTarget(cachedObjective, zoneId) : null);
+    const objectiveTarget = pointerOn ? resolveObjectiveTarget(cachedObjective, zoneId) : null;
+    worldGuides.setObjectiveTarget(objectiveTarget);
     worldGuides.update(dt, playerState?.position ?? null);
+    minimap.update({
+      zoneId,
+      zoneName: getCurrentZoneName(),
+      activeZone,
+      playerState,
+      objectiveTarget,
+    });
   }
 
   const loop = createLoop({
@@ -2933,6 +2946,7 @@ function bindUI({
     },
     town: {
       getGuides: () => worldGuides.getDebugState(),
+      getMinimap: () => minimap.getDebugState(),
       getNextObjective: () => questController.getNextObjective?.() ?? null,
       getNpcs: () => (shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.()?.getNpcDebug?.() ?? [] : []),
       project: (x, z) => (shouldRenderActiveZone()
@@ -3010,6 +3024,7 @@ function bindUI({
     villageSession?.dispose();
     villageSession = null;
     worldGuides.dispose();
+    minimap.dispose();
     document.body.removeAttribute('data-scene-held');
     questController.dispose();
     destroyInit?.();

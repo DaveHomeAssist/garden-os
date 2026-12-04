@@ -1,0 +1,610 @@
+/**
+ * Lightweight 2D canvas corner minimap for walkable exploration zones
+ * (Free Play Village and Story Mode outer zones: Neighborhood, Meadow,
+ * Forest Edge, Market Square, Riverside, Greenhouse, Festival Grounds).
+ *
+ * Uses zero WebGL draw calls so the Village V0 phone budget gate stays
+ * untouched, degrades gracefully in jsdom/headless tests, and lets players
+ * click to open the full World Map (M) or collapse to a compact corner pill.
+ */
+import WORLD_MAP from 'specs/WORLD_MAP.json';
+import { getVillageLayout, VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
+import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
+
+const DEFAULT_CANVAS_SIZE = 152;
+const VILLAGE_VIEW_HALF_SPAN = 26;
+const REDRAW_INTERVAL_MS = 120;
+
+const NEIGHBORHOOD_ROADS = Object.freeze([
+  { points: [[0, -6], [0, 6]], width: 1.8, sidewalkWidth: 0 },
+  { points: [[-6, 1.4], [6, 1.4]], width: 1.8, sidewalkWidth: 0 },
+]);
+
+const DEFAULT_OUTER_BOUNDS = Object.freeze({
+  minX: -9.5,
+  maxX: 9.5,
+  minZ: -9.5,
+  maxZ: 9.5,
+});
+
+function finiteNumber(value, fallback = 0) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+/**
+ * Compute the world-space rectangle displayed on the minimap.
+ * Smaller Story Mode zones show the full zone; the larger Free Play Village
+ * shows a crisp player-centered local window clamped to the village bounds.
+ */
+export function resolveMinimapViewport(bounds, playerPosition, { maxSpan = VILLAGE_VIEW_HALF_SPAN * 2 } = {}) {
+  const minX = finiteNumber(bounds?.minX, DEFAULT_OUTER_BOUNDS.minX);
+  const maxX = finiteNumber(bounds?.maxX, DEFAULT_OUTER_BOUNDS.maxX);
+  const minZ = finiteNumber(bounds?.minZ, DEFAULT_OUTER_BOUNDS.minZ);
+  const maxZ = finiteNumber(bounds?.maxZ, DEFAULT_OUTER_BOUNDS.maxZ);
+  const width = Math.max(1, maxX - minX);
+  const height = Math.max(1, maxZ - minZ);
+
+  if (width <= maxSpan && height <= maxSpan) {
+    const span = Math.max(width, height);
+    const cx = (minX + maxX) / 2;
+    const cz = (minZ + maxZ) / 2;
+    return {
+      minX: cx - span / 2,
+      maxX: cx + span / 2,
+      minZ: cz - span / 2,
+      maxZ: cz + span / 2,
+    };
+  }
+
+  const half = maxSpan / 2;
+  const px = finiteNumber(playerPosition?.x, (minX + maxX) / 2);
+  const pz = finiteNumber(playerPosition?.z, (minZ + maxZ) / 2);
+  const cx = width <= maxSpan
+    ? (minX + maxX) / 2
+    : Math.max(minX + half, Math.min(maxX - half, px));
+  const cz = height <= maxSpan
+    ? (minZ + maxZ) / 2
+    : Math.max(minZ + half, Math.min(maxZ - half, pz));
+
+  return {
+    minX: cx - half,
+    maxX: cx + half,
+    minZ: cz - half,
+    maxZ: cz + half,
+  };
+}
+
+/** Map a world (x, z) point to 2D minimap canvas pixels (+x right, +z down). */
+export function worldToMinimap(x, z, viewport, size = DEFAULT_CANVAS_SIZE, padding = 8) {
+  const inner = Math.max(1, size - padding * 2);
+  const spanX = Math.max(1e-4, viewport.maxX - viewport.minX);
+  const spanZ = Math.max(1e-4, viewport.maxZ - viewport.minZ);
+  const scale = inner / Math.max(spanX, spanZ);
+  const offsetX = padding + (inner - spanX * scale) / 2;
+  const offsetY = padding + (inner - spanZ * scale) / 2;
+  return {
+    x: offsetX + (x - viewport.minX) * scale,
+    y: offsetY + (z - viewport.minZ) * scale,
+    scale,
+  };
+}
+
+/** Build static geometry + static landmarks for a walkable zone. */
+export function buildMinimapSceneData(zoneId, {
+  activeZone = null,
+  worldMap = WORLD_MAP,
+  villageLayout = null,
+} = {}) {
+  if (!zoneId || zoneId === 'player_plot') return null;
+
+  if (zoneId === VILLAGE_ZONE_ID) {
+    const layout = villageLayout ?? getVillageLayout();
+    const roads = [];
+    const buildings = [];
+    const plots = [];
+
+    (layout.entries ?? []).forEach((entry) => {
+      if (entry.kind === 'path' && Array.isArray(entry.points) && entry.points.length >= 2) {
+        roads.push({
+          points: entry.points,
+          width: finiteNumber(entry.width, 5),
+          sidewalkWidth: finiteNumber(entry.sidewalkWidth, 1.2),
+        });
+      } else if (entry.kind === 'building' && entry.footprint) {
+        buildings.push({
+          x: entry.x,
+          z: entry.z,
+          w: entry.footprint.w,
+          d: entry.footprint.d,
+          rotation: finiteNumber(entry.rotation, 0),
+        });
+      } else if (entry.kind === 'plot' && entry.footprint) {
+        plots.push({
+          id: entry.id,
+          plotId: entry.plotId ?? entry.id,
+          isHome: entry.plotId === 'home',
+          x: entry.x,
+          z: entry.z,
+          w: entry.footprint.w,
+          d: entry.footprint.d,
+          rotation: finiteNumber(entry.rotation, 0),
+        });
+      }
+    });
+
+    const stations = (layout.interactables ?? [])
+      .filter((item) => item?.position && (
+        item.type === 'open_shop'
+        || item.type === 'open_seeds'
+        || item.type === 'open_tools'
+        || item.type === 'open_compost'
+      ))
+      .map((item) => ({
+        id: item.id,
+        label: item.prompt ?? item.id,
+        kind: item.type,
+        x: item.position.x,
+        z: item.position.z,
+      }));
+
+    return {
+      zoneId,
+      zoneName: 'The Village',
+      bounds: { ...layout.bounds },
+      roads,
+      buildings,
+      plots,
+      stations,
+      exits: [],
+    };
+  }
+
+  const zoneDef = worldMap?.zones?.[zoneId] ?? null;
+  const rawBounds = zoneDef?.bounds ?? DEFAULT_OUTER_BOUNDS;
+  const bounds = {
+    minX: finiteNumber(rawBounds.minX, DEFAULT_OUTER_BOUNDS.minX) - 1,
+    maxX: finiteNumber(rawBounds.maxX, DEFAULT_OUTER_BOUNDS.maxX) + 1,
+    minZ: finiteNumber(rawBounds.minZ, DEFAULT_OUTER_BOUNDS.minZ) - 1,
+    maxZ: finiteNumber(rawBounds.maxZ, DEFAULT_OUTER_BOUNDS.maxZ) + 1,
+  };
+
+  const buildings = (zoneDef?.blockers ?? []).map((blocker) => ({
+    x: (blocker.minX + blocker.maxX) / 2,
+    z: (blocker.minZ + blocker.maxZ) / 2,
+    w: Math.max(0.4, blocker.maxX - blocker.minX),
+    d: Math.max(0.4, blocker.maxZ - blocker.minZ),
+    rotation: 0,
+  }));
+
+  const exits = getZoneExitPoints(zoneId, worldMap).map((exit) => ({
+    id: exit.id,
+    label: exit.destination,
+    x: exit.position.x,
+    z: exit.position.z,
+  }));
+
+  const stations = (activeZone?.interactables ?? [])
+    .filter((entry) => entry?.position && (entry.type === 'forage' || entry.type === 'custom'))
+    .map((entry) => ({
+      id: entry.id,
+      label: entry.label ?? entry.id,
+      kind: entry.type,
+      x: entry.position.x,
+      z: entry.position.z,
+    }));
+
+  return {
+    zoneId,
+    zoneName: zoneDef?.name ?? zoneId.replace(/_/g, ' '),
+    bounds,
+    roads: zoneId === 'neighborhood' ? NEIGHBORHOOD_ROADS : [],
+    buildings,
+    plots: [],
+    stations,
+    exits,
+  };
+}
+
+function collectLiveNpcs(activeZone) {
+  if (!activeZone) return [];
+  if (Array.isArray(activeZone.npcFigures) && activeZone.npcFigures.length > 0) {
+    return activeZone.npcFigures.map((figure) => {
+      const pos = figure.getPosition?.() ?? figure.home ?? { x: 0, z: 0 };
+      return {
+        npcId: figure.npcId,
+        x: finiteNumber(pos.x, 0),
+        z: finiteNumber(pos.z, 0),
+        marker: figure.getMarker?.() ?? null,
+      };
+    });
+  }
+  return (activeZone.interactables ?? [])
+    .filter((entry) => entry?.position && entry.npcId)
+    .map((entry) => ({
+      npcId: entry.npcId,
+      x: finiteNumber(entry.position.x, 0),
+      z: finiteNumber(entry.position.z, 0),
+      marker: null,
+    }));
+}
+
+function drawRotatedRect(ctx, cx, cy, w, h, rotation, fill, stroke = null) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (rotation) ctx.rotate(-rotation);
+  ctx.fillStyle = fill;
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+  }
+  ctx.restore();
+}
+
+function drawDiamond(ctx, x, y, radius, fill, stroke) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - radius);
+  ctx.lineTo(x + radius, y);
+  ctx.lineTo(x, y + radius);
+  ctx.lineTo(x - radius, y);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+  }
+}
+
+export function createMinimap({
+  container = globalThis.document?.getElementById?.('app') ?? globalThis.document?.body,
+  onOpenWorldMap = null,
+  worldMap = WORLD_MAP,
+  villageLayout = null,
+} = {}) {
+  if (!container || typeof document === 'undefined') {
+    return {
+      element: null,
+      update() {},
+      setCollapsed() {},
+      isCollapsed: () => false,
+      getDebugState: () => ({ visible: false, zoneId: null, npcCount: 0 }),
+      dispose() {},
+    };
+  }
+
+  const root = document.createElement('aside');
+  root.id = 'hud-minimap';
+  root.className = 'hud-minimap';
+  root.setAttribute('aria-label', 'Zone minimap');
+  root.hidden = true;
+
+  const header = document.createElement('div');
+  header.className = 'hud-minimap__header';
+
+  const titleEl = document.createElement('span');
+  titleEl.className = 'hud-minimap__title';
+  titleEl.textContent = 'Map';
+
+  const actions = document.createElement('div');
+  actions.className = 'hud-minimap__actions';
+
+  const worldMapBtn = document.createElement('button');
+  worldMapBtn.type = 'button';
+  worldMapBtn.className = 'hud-minimap__btn hud-minimap__btn--map';
+  worldMapBtn.textContent = 'M';
+  worldMapBtn.setAttribute('aria-label', 'Open full world map (M)');
+  worldMapBtn.title = 'Open World Map (M)';
+
+  const toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.className = 'hud-minimap__btn hud-minimap__btn--toggle';
+  toggleBtn.textContent = '−';
+  toggleBtn.setAttribute('aria-label', 'Collapse minimap');
+  toggleBtn.setAttribute('aria-expanded', 'true');
+  toggleBtn.title = 'Collapse minimap';
+
+  actions.append(worldMapBtn, toggleBtn);
+  header.append(titleEl, actions);
+
+  const canvasWrap = document.createElement('button');
+  canvasWrap.type = 'button';
+  canvasWrap.className = 'hud-minimap__canvas-wrap';
+  canvasWrap.setAttribute('aria-label', 'Open full world map');
+  canvasWrap.title = 'Open World Map (M)';
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'hud-minimap__canvas';
+  canvas.width = DEFAULT_CANVAS_SIZE;
+  canvas.height = DEFAULT_CANVAS_SIZE;
+  canvasWrap.appendChild(canvas);
+
+  const legend = document.createElement('div');
+  legend.className = 'hud-minimap__legend';
+  legend.setAttribute('aria-hidden', 'true');
+  legend.innerHTML = [
+    '<span class="hud-minimap__key"><i class="hud-minimap__dot hud-minimap__dot--player"></i>You</span>',
+    '<span class="hud-minimap__key"><i class="hud-minimap__dot hud-minimap__dot--npc"></i>NPC</span>',
+    '<span class="hud-minimap__key"><i class="hud-minimap__dot hud-minimap__dot--poi"></i>Spot</span>',
+  ].join('');
+
+  root.append(header, canvasWrap, legend);
+  container.appendChild(root);
+
+  let collapsed = false;
+  let cachedZoneId = null;
+  let cachedSceneData = null;
+  let lastDrawAt = -Infinity;
+  let lastPoseKey = '';
+  let lastNpcCount = 0;
+
+  function setCollapsed(next) {
+    collapsed = Boolean(next);
+    root.classList.toggle('is-collapsed', collapsed);
+    toggleBtn.textContent = collapsed ? '+' : '−';
+    toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    toggleBtn.setAttribute('aria-label', collapsed ? 'Expand minimap' : 'Collapse minimap');
+    toggleBtn.title = collapsed ? 'Expand minimap' : 'Collapse minimap';
+  }
+
+  const handleOpenMap = () => {
+    if (typeof onOpenWorldMap === 'function') onOpenWorldMap();
+  };
+  const handleToggle = () => setCollapsed(!collapsed);
+
+  worldMapBtn.addEventListener('click', handleOpenMap);
+  canvasWrap.addEventListener('click', handleOpenMap);
+  toggleBtn.addEventListener('click', handleToggle);
+
+  function renderCanvas(sceneData, playerState, npcs, objectiveTarget) {
+    let ctx = null;
+    try { ctx = canvas.getContext('2d'); } catch { ctx = null; }
+    if (!ctx || typeof ctx.fillRect !== 'function') return;
+
+    const dpr = Math.min(2, globalThis.window?.devicePixelRatio || 1);
+    const pixelSize = Math.round(DEFAULT_CANVAS_SIZE * dpr);
+    if (canvas.width !== pixelSize || canvas.height !== pixelSize) {
+      canvas.width = pixelSize;
+      canvas.height = pixelSize;
+    }
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    const size = DEFAULT_CANVAS_SIZE;
+    const viewport = resolveMinimapViewport(sceneData.bounds, playerState?.position);
+    const project = (x, z) => worldToMinimap(x, z, viewport, size, 9);
+
+    // 1. Ground fill
+    ctx.fillStyle = sceneData.zoneId === VILLAGE_ZONE_ID ? '#cfd9b8' : '#d8dec4';
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle field-kit grid lines
+    ctx.strokeStyle = 'rgba(54, 70, 44, 0.08)';
+    ctx.lineWidth = 1;
+    const step = 32;
+    for (let g = step; g < size; g += step) {
+      ctx.beginPath();
+      ctx.moveTo(g, 0);
+      ctx.lineTo(g, size);
+      ctx.moveTo(0, g);
+      ctx.lineTo(size, g);
+      ctx.stroke();
+    }
+
+    // 2. Plots (Village)
+    sceneData.plots.forEach((plot) => {
+      const p = project(plot.x, plot.z);
+      drawRotatedRect(
+        ctx,
+        p.x,
+        p.y,
+        Math.max(4, plot.w * p.scale),
+        Math.max(4, plot.d * p.scale),
+        plot.rotation,
+        plot.isHome ? 'rgba(61, 122, 79, 0.72)' : 'rgba(130, 166, 98, 0.45)',
+        plot.isHome ? '#f7f1de' : 'rgba(54, 78, 42, 0.35)',
+      );
+    });
+
+    // 3. Roads & paths
+    sceneData.roads.forEach((road) => {
+      if (!road.points?.length) return;
+      const sample = project(0, 0);
+      const scale = sample.scale;
+
+      const traceRoad = () => {
+        ctx.beginPath();
+        road.points.forEach(([rx, rz], index) => {
+          const pt = project(rx, rz);
+          if (index === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+      };
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (road.sidewalkWidth > 0) {
+        traceRoad();
+        ctx.strokeStyle = '#ebe1c8';
+        ctx.lineWidth = Math.max(4, (road.width + road.sidewalkWidth * 2) * scale);
+        ctx.stroke();
+      }
+      traceRoad();
+      ctx.strokeStyle = sceneData.zoneId === VILLAGE_ZONE_ID ? '#8d867b' : '#c6ab7c';
+      ctx.lineWidth = Math.max(3, road.width * scale);
+      ctx.stroke();
+    });
+
+    // 4. Buildings / blockers
+    sceneData.buildings.forEach((b) => {
+      const p = project(b.x, b.z);
+      drawRotatedRect(
+        ctx,
+        p.x,
+        p.y,
+        Math.max(4, b.w * p.scale),
+        Math.max(4, b.d * p.scale),
+        b.rotation,
+        '#956f4d',
+        '#5a3f28',
+      );
+    });
+
+    // 5. Exits (teal chevrons/circles)
+    sceneData.exits.forEach((exit) => {
+      const p = project(exit.x, exit.z);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#3b8298';
+      ctx.fill();
+      ctx.strokeStyle = '#fff9ec';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    });
+
+    // 6. Stations / shops / forage spots
+    sceneData.stations.forEach((station) => {
+      const p = project(station.x, station.z);
+      drawDiamond(ctx, p.x, p.y, 4.4, '#e8c44a', '#4a3418');
+    });
+
+    // 7. Objective target ring (when in this zone)
+    if (objectiveTarget && Number.isFinite(objectiveTarget.x) && Number.isFinite(objectiveTarget.z)) {
+      const p = project(objectiveTarget.x, objectiveTarget.z);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 7.5, 0, Math.PI * 2);
+      ctx.strokeStyle = '#d99b26';
+      ctx.lineWidth = 1.75;
+      ctx.stroke();
+    }
+
+    // 8. Live NPCs + quest badges
+    npcs.forEach((npc) => {
+      const p = project(npc.x, npc.z);
+      const isGus = npc.npcId === 'old_gus';
+      const radius = isGus ? 4.2 : 3.4;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = isGus ? '#c4632c' : '#b85c38';
+      ctx.fill();
+      ctx.strokeStyle = isGus ? '#f4d36c' : '#fff8ea';
+      ctx.lineWidth = isGus ? 1.5 : 1.1;
+      ctx.stroke();
+
+      if (npc.marker === 'offer' || npc.marker === 'ready') {
+        ctx.beginPath();
+        ctx.arc(p.x + 3.4, p.y - 3.4, 2.7, 0, Math.PI * 2);
+        ctx.fillStyle = npc.marker === 'ready' ? '#3d7a4f' : '#e8c84a';
+        ctx.fill();
+        ctx.strokeStyle = '#1f160d';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+    });
+
+    // 9. Player facing cone & dot
+    if (playerState?.position) {
+      const p = project(playerState.position.x, playerState.position.z);
+      const facing = finiteNumber(playerState.facing, Math.PI);
+      const angle = Math.atan2(Math.cos(facing), Math.sin(facing));
+
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.arc(p.x, p.y, 13, angle - 0.45, angle + 0.45);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(46, 118, 66, 0.28)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#2d7a47';
+      ctx.fill();
+      ctx.strokeStyle = '#fffdf6';
+      ctx.lineWidth = 1.75;
+      ctx.stroke();
+    }
+
+    // 10. Compass north badge
+    ctx.fillStyle = 'rgba(34, 42, 30, 0.72)';
+    ctx.fillRect(size / 2 - 8, 3, 16, 12);
+    ctx.fillStyle = '#f8f2e1';
+    ctx.font = '700 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('N', size / 2, 9.5);
+
+    ctx.restore();
+  }
+
+  function update({
+    zoneId = null,
+    zoneName = null,
+    activeZone = null,
+    playerState = null,
+    objectiveTarget = null,
+    now = globalThis.performance?.now?.() ?? Date.now(),
+  } = {}) {
+    if (!zoneId || zoneId === 'player_plot') {
+      root.hidden = true;
+      cachedZoneId = null;
+      cachedSceneData = null;
+      lastNpcCount = 0;
+      return;
+    }
+
+    root.hidden = false;
+    if (cachedZoneId !== zoneId || !cachedSceneData) {
+      cachedZoneId = zoneId;
+      cachedSceneData = buildMinimapSceneData(zoneId, { activeZone, worldMap, villageLayout });
+      lastDrawAt = -Infinity;
+      lastPoseKey = '';
+    }
+    if (!cachedSceneData) {
+      root.hidden = true;
+      return;
+    }
+
+    const rawLabel = zoneName ?? cachedSceneData.zoneName;
+    const label = rawLabel.replace(/^The\s+/i, '');
+    if (titleEl.textContent !== label) {
+      titleEl.textContent = label;
+      root.setAttribute('aria-label', `${rawLabel} minimap`);
+    }
+
+    if (collapsed) return;
+
+    const px = finiteNumber(playerState?.position?.x, 0);
+    const pz = finiteNumber(playerState?.position?.z, 0);
+    const facing = finiteNumber(playerState?.facing, Math.PI);
+    const poseKey = `${Math.round(px * 20)}:${Math.round(pz * 20)}:${Math.round(facing * 16)}`;
+    if (poseKey === lastPoseKey && (now - lastDrawAt) < REDRAW_INTERVAL_MS) return;
+
+    lastPoseKey = poseKey;
+    lastDrawAt = now;
+    const npcs = collectLiveNpcs(activeZone);
+    lastNpcCount = npcs.length;
+    renderCanvas(cachedSceneData, playerState, npcs, objectiveTarget);
+  }
+
+  return {
+    element: root,
+    update,
+    setCollapsed,
+    isCollapsed: () => collapsed,
+    getDebugState: () => ({
+      visible: !root.hidden,
+      collapsed,
+      zoneId: cachedZoneId,
+      npcCount: lastNpcCount,
+    }),
+    dispose() {
+      worldMapBtn.removeEventListener('click', handleOpenMap);
+      canvasWrap.removeEventListener('click', handleOpenMap);
+      toggleBtn.removeEventListener('click', handleToggle);
+      root.remove();
+    },
+  };
+}

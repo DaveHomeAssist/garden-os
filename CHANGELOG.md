@@ -11,10 +11,12 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Changed
+- Added a smooth player-follow camera (`zone-camera.js`) across Story Mode's Neighborhood and outer exploration zones (Meadow, Forest Edge, Market Square, Riverside, Greenhouse, Festival Grounds) so the camera tracks the gardener while walking instead of staying fixed, while keeping portrait phone framing intact.
 - Upgraded Old Gus's 3D character model in Story Mode and the Free Play Village to match the stylized gardener rig proportions, adding weathered overalls with brass hardware, a neckerchief, silver hair/beard/eyebrows, a wide-brim sun hat with leather band and wheat sprig, a gnarled walking cane, animated stride legs, and aligned Village resident sizing.
 - Story Mode's high-quality yard is cheaper to draw without changing the layout or controls: pixel ratio caps at 1.5, antialiasing lives only on the colour-grade pass (2x, not a second full-screen MSAA buffer), the 2048² sun shadow updates when the sun or a moving character changes rather than every frame, grass no longer samples that shadow map, and the lawn mesh is 32×32 instead of 128×128. A Mid graphics preset now sits between High and Low in the pause menu.
 
 ### Added
+- Added a collapsible 2D corner minimap HUD (`#hud-minimap`) for the Free Play Village and Story Mode exploration zones showing streets, buildings, plots, shops/exits, live NPC locations with `!`/`?` quest markers, player facing cone, and one-click World Map (`M`) access.
 - Added Calvin's 3D-scan fur coat texture (`#111`), remappable keyboard shortcuts with a `?` / `F1` Controls overlay (`#95`), and portrait camera aspect preservation when entering Story Mode zones (`#88`).
 - Added a kneeling planting animation for the gardener in Story Mode (`#90`), an origin-agnostic `GOS_SITE_BASE` Pages build plus planner-wide checksummed backup/restore on `journal.html` (`#69`), and `MISSING_PART` yard-prop diagnostics with regression coverage (`prop-kit.test.js`).
 - Added opt-in M2.1 Cloud Save support for Free Play in the Pause menu (`Cloud Save`), with Privacy Note v1 gating, anonymous Supabase auth + handle rules, optimistic revision conflict resolution, data export, account deletion, and local-only offline fallback; cleared the default unauthenticated authority meta URL so live play stays local-only unless opted in.

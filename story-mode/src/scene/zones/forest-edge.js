@@ -3,6 +3,7 @@ import { SEASON_PALETTE, applyBase } from './season-palette.js';
 import { getNPCsPresentInZone } from '../npc-presence.js';
 import { makeNpcMesh, makeForageSpotMesh } from './zone-interactables.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
+import { createZoneFollowCamera } from './zone-camera.js';
 
 const ZONE_DEF = {
   id: 'forest_edge', name: 'Forest Edge', biome: 'forest',
@@ -29,7 +30,7 @@ export function createForestEdge(store, tracker) {
   scene.background = new THREE.Color(0x5c7a48);
   scene.fog = new THREE.FogExp2(0x5c7a48, 0.03);
   const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 100);
-  camera.position.set(0, 9, 11); camera.lookAt(0, 0.8, 0);
+  const followCamera = createZoneFollowCamera(camera, { clampX: 5.2, clampZ: 5.2 });
   scene.add(new THREE.HemisphereLight(0xc5d4b0, 0x3a5228, 1.0));
   const sun = new THREE.DirectionalLight(0xd4e0b0, 0.45); // dappled light
   sun.position.set(3, 6, 4); scene.add(sun);
@@ -94,7 +95,8 @@ export function createForestEdge(store, tracker) {
   let spawnPoint = { ...ZONE_DEF.spawnPoint }, playerPosition = { ...spawnPoint };
   return {
     scene, camera, interactables, spawnPoints: { ...ZONE_DEF.spawnPoint }, zoneId: ZONE_DEF.id,
-    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; } },
+    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; followCamera.snap(playerPosition); } },
+    fitCamera(aspect) { followCamera.fit(aspect); },
     getPlayerPosition() { return { ...playerPosition }; },
     setPlayerPosition(pos) { if (pos) playerPosition = { ...pos }; },
     setSeason(season) {
@@ -106,7 +108,7 @@ export function createForestEdge(store, tracker) {
         c.visible = s !== 'winter';
       });
     },
-    update() {},
+    update(dt) { followCamera.update(dt, playerPosition); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
     dispose() { tracker.disposeObject(root); },
   };

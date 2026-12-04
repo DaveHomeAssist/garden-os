@@ -4,6 +4,7 @@ import { getNPCsPresentInZone } from '../npc-presence.js';
 import { makeNpcMesh } from './zone-interactables.js';
 import { createTradePanel } from '../../ui/trade-panel.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
+import { createZoneFollowCamera } from './zone-camera.js';
 
 const ZONE_DEF = {
   id: 'market_square', name: 'Market Square', biome: 'town',
@@ -20,7 +21,7 @@ export function createMarketSquare(store, tracker) {
   scene.background = new THREE.Color(0xc4b28a);
   scene.fog = new THREE.FogExp2(0xc4b28a, 0.02);
   const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 100);
-  camera.position.set(0, 9, 11); camera.lookAt(0, 0.8, 0);
+  const followCamera = createZoneFollowCamera(camera, { clampX: 4.6, clampZ: 4.6 });
   scene.add(new THREE.HemisphereLight(0xf5f1da, 0x546244, 1.1));
   const sun = new THREE.DirectionalLight(0xfff3d6, 0.9);
   sun.position.set(5, 8, 3); scene.add(sun);
@@ -105,14 +106,15 @@ export function createMarketSquare(store, tracker) {
   let spawnPoint = { ...ZONE_DEF.spawnPoint }, playerPosition = { ...spawnPoint };
   return {
     scene, camera, interactables, spawnPoints: { ...ZONE_DEF.spawnPoint }, zoneId: ZONE_DEF.id,
-    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; } },
+    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; followCamera.snap(playerPosition); } },
+    fitCamera(aspect) { followCamera.fit(aspect); },
     getPlayerPosition() { return { ...playerPosition }; },
     setPlayerPosition(pos) { if (pos) playerPosition = { ...pos }; },
     setSeason(season) {
       const s = season || 'spring';
       applyBase(this, s, ground, hemi, scene.fog);
     },
-    update() {},
+    update(dt) { followCamera.update(dt, playerPosition); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
     dispose() { tradePanel?.dispose(); tracker.disposeObject(root); },
   };

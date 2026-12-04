@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SEASON_PALETTE, applyBase } from './season-palette.js';
 import { makeForageSpotMesh } from './zone-interactables.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
+import { createZoneFollowCamera } from './zone-camera.js';
 
 const ZONE_DEF = {
   id: 'riverside', name: 'Riverside', biome: 'river',
@@ -19,7 +20,7 @@ export function createRiverside(store, tracker) {
   scene.background = new THREE.Color(0x7ea8c0);
   scene.fog = new THREE.FogExp2(0x7ea8c0, 0.02);
   const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 100);
-  camera.position.set(0, 9, 11); camera.lookAt(0, 0.8, 0);
+  const followCamera = createZoneFollowCamera(camera, { clampX: 5.2, clampZ: 5.2 });
   scene.add(new THREE.HemisphereLight(0xd0e0f0, 0x4a6858, 1.1));
   const sun = new THREE.DirectionalLight(0xfff3d6, 0.8);
   sun.position.set(5, 8, 3); scene.add(sun);
@@ -86,7 +87,8 @@ export function createRiverside(store, tracker) {
   let spawnPoint = { ...ZONE_DEF.spawnPoint }, playerPosition = { ...spawnPoint }, time = 0;
   return {
     scene, camera, interactables, spawnPoints: { ...ZONE_DEF.spawnPoint }, zoneId: ZONE_DEF.id,
-    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; } },
+    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; followCamera.snap(playerPosition); } },
+    fitCamera(aspect) { followCamera.fit(aspect); },
     getPlayerPosition() { return { ...playerPosition }; },
     setPlayerPosition(pos) { if (pos) playerPosition = { ...pos }; },
     setSeason(season) {
@@ -96,7 +98,7 @@ export function createRiverside(store, tracker) {
       bm.color.setHex(SEASON_PALETTE.foliage[s]);
       gm.color.setHex(SEASON_PALETTE.foliage[s]);
     },
-    update(dt) { time += dt; water.position.y = 0.02 + Math.sin(time * 1.5) * 0.04; },
+    update(dt) { time += dt; water.position.y = 0.02 + Math.sin(time * 1.5) * 0.04; followCamera.update(dt, playerPosition); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
     dispose() { tracker.disposeObject(root); },
   };

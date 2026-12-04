@@ -9,6 +9,7 @@ import { WORLD_MAP } from './world-zone-contract.js';
 import { createNpcFigure } from '../npc-figure.js';
 import { createPlayerCharacter } from '../player-character.js';
 import { nearestPointOutsideBlockers } from '../../game/walk-autopilot.js';
+import { createZoneFollowCamera } from './zone-camera.js';
 
 const NPC_CLEARANCE = 0.32;
 const PLAYER_SCALE = 1.35;
@@ -86,9 +87,11 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
   scene.fog = new THREE.FogExp2(0xc7d2b0, 0.025);
 
   const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 100);
-  camera.position.set(0, 9, 11);
-  camera.lookAt(0, 0.8, 0);
-  const BASE_CAMERA_DISTANCE = Math.hypot(8.2, 11);
+  const followCamera = createZoneFollowCamera(camera, {
+    clampX: 4.6,
+    clampZ: 4.6,
+    minSpanWidth: 14,
+  });
 
   const hemi = new THREE.HemisphereLight(0xf5f1da, 0x546244, 1.1);
   const sun = new THREE.DirectionalLight(0xfff3d6, 0.9);
@@ -189,24 +192,16 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
       if (point) {
         spawnPoint = { ...point };
         playerPosition = { ...point };
+        followCamera.snap(playerPosition);
       }
     },
     npcFigures: figures,
     /**
-     * Keep the whole street in view on narrow (portrait phone) screens: the
-     * camera backs off along its view line until ~14 m of street fits across.
+     * Keep the whole street in view on narrow (portrait phone) screens while
+     * smoothly following the player as they walk around the neighborhood.
      */
     fitCamera(aspect) {
-      if (!Number.isFinite(aspect) || aspect <= 0) return;
-      if (Math.abs(camera.aspect - aspect) > 0.001) {
-        camera.aspect = aspect;
-      }
-      const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const distance = Math.max(BASE_CAMERA_DISTANCE, 7 / (halfTan * aspect));
-      const scale = distance / BASE_CAMERA_DISTANCE;
-      camera.position.set(0, 0.8 + 8.2 * scale, 11 * scale);
-      camera.lookAt(0, 0.8, 0);
-      camera.updateProjectionMatrix();
+      followCamera.fit(aspect);
     },
     getPlayerPosition() {
       return { ...playerPosition };
@@ -241,6 +236,7 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
     update(dt) {
       time += dt;
       figures.forEach((figure) => figure.update(dt, playerPosition));
+      followCamera.update(dt, playerPosition);
     },
     registerInteractables(register) {
       if (typeof register !== 'function') return;

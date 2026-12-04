@@ -3,6 +3,7 @@ import { getNPCsPresentInZone } from '../npc-presence.js';
 import { makeNpcMesh, makeQuestSiteMesh } from './zone-interactables.js';
 import { getQuestSitesForZone } from '../../data/quest-sites.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
+import { createZoneFollowCamera } from './zone-camera.js';
 // Greenhouse intentionally ignores external season — always warm and green inside.
 
 const ZONE_DEF = {
@@ -20,7 +21,7 @@ export function createGreenhouse(store, tracker) {
   scene.background = new THREE.Color(0x8ab888);
   scene.fog = new THREE.FogExp2(0x8ab888, 0.025);
   const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 100);
-  camera.position.set(0, 9, 11); camera.lookAt(0, 0.8, 0);
+  const followCamera = createZoneFollowCamera(camera, { clampX: 4, clampZ: 4 });
   scene.add(new THREE.HemisphereLight(0xe8f0d8, 0x4a7048, 1.2));
   const sun = new THREE.DirectionalLight(0xf0f8e0, 0.7);
   sun.position.set(0, 10, 0); scene.add(sun);
@@ -87,14 +88,15 @@ export function createGreenhouse(store, tracker) {
   let spawnPoint = { ...ZONE_DEF.spawnPoint }, playerPosition = { ...spawnPoint };
   return {
     scene, camera, interactables, spawnPoints: { ...ZONE_DEF.spawnPoint }, zoneId: ZONE_DEF.id,
-    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; } },
+    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; followCamera.snap(playerPosition); } },
+    fitCamera(aspect) { followCamera.fit(aspect); },
     getPlayerPosition() { return { ...playerPosition }; },
     setPlayerPosition(pos) { if (pos) playerPosition = { ...pos }; },
     setSeason(/* season */) {
       // Greenhouse interior stays warm and green regardless of outdoor season.
       // Only subtle fog change to hint at exterior conditions.
     },
-    update() {},
+    update(dt) { followCamera.update(dt, playerPosition); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
     dispose() { tracker.disposeObject(root); },
   };

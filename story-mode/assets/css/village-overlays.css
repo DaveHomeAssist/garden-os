@@ -54,9 +54,208 @@ body:has(.harvest-reveal) #village-back {
   min-height: 36px;
 }
 
-/* Step the village prompt aside while an NPC talk or cutscene dialogue is open. */
+/* Step the village prompt and minimap aside while modals or dialogue are open. */
 body:has(#dp-panel.dp-panel--visible) #village-prompt,
 body:has(#dp-panel.dp-panel--visible) #village-prompt .interaction-prompt__hint {
   visibility: hidden;
   pointer-events: none;
+}
+
+body:has(#pause-menu.is-open) #hud-minimap,
+body:has(#shop-panel) #hud-minimap,
+body:has(#compost-panel) #hud-minimap,
+body:has(.panel-sheet.is-open) #hud-minimap,
+body:has(#dp-panel.dp-panel--visible) #hud-minimap,
+body:has(.harvest-reveal) #hud-minimap {
+  display: none !important;
+}
+
+/* Corner zone minimap (Village + Story Mode outer zones) */
+.hud-minimap {
+  position: fixed;
+  right: 16px;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  z-index: 18;
+  width: 176px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1.5px solid var(--hud-border, rgba(61, 47, 31, 0.24));
+  background: var(--hud-paper, rgba(247, 241, 224, 0.94));
+  color: var(--hud-ink, #231a12);
+  box-shadow: 0 8px 22px rgba(24, 20, 14, 0.22);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: auto;
+  user-select: none;
+}
+
+/* Village hides #fab-advance, so the minimap can sit closer to the bottom edge above OSM credits. */
+body[data-zone="village"] .hud-minimap {
+  bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+}
+
+.hud-minimap[hidden] {
+  display: none !important;
+}
+
+.hud-minimap.is-collapsed {
+  width: auto;
+  min-width: 118px;
+}
+
+.hud-minimap.is-collapsed .hud-minimap__canvas-wrap,
+.hud-minimap.is-collapsed .hud-minimap__legend {
+  display: none;
+}
+
+.hud-minimap__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.hud-minimap__title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hud-ink, #231a12);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-minimap__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.hud-minimap__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1px solid var(--hud-border, rgba(61, 47, 31, 0.24));
+  background: rgba(255, 252, 242, 0.85);
+  color: var(--hud-ink, #231a12);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hud-minimap__btn:hover {
+  background: var(--hud-gold, #e8c84a);
+  color: #1f160d;
+}
+
+.hud-minimap__btn:focus-visible,
+.hud-minimap__canvas-wrap:focus-visible {
+  outline: 2px solid var(--hud-leaf, #3d7a4f);
+  outline-offset: 2px;
+}
+
+.hud-minimap__canvas-wrap {
+  display: block;
+  padding: 0;
+  border: 1px solid rgba(46, 56, 38, 0.25);
+  border-radius: 9px;
+  overflow: hidden;
+  background: #cfd9b8;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.hud-minimap__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+
+.hud-minimap__legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3px;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--hud-ink-soft, #5a4b39);
+}
+
+.hud-minimap__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.hud-minimap__dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(25, 20, 14, 0.55);
+}
+
+.hud-minimap__dot--player {
+  background: #2d7a47;
+}
+
+.hud-minimap__dot--npc {
+  background: #c4632c;
+}
+
+.hud-minimap__dot--poi {
+  background: #e8c44a;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+html[data-theme="dark"] .hud-minimap {
+  background: rgba(26, 30, 24, 0.92);
+  border-color: rgba(232, 200, 74, 0.28);
+  color: #f4eedc;
+}
+
+html[data-theme="dark"] .hud-minimap__title {
+  color: #f4eedc;
+}
+
+html[data-theme="dark"] .hud-minimap__btn {
+  background: rgba(44, 50, 41, 0.9);
+  border-color: rgba(244, 238, 220, 0.22);
+  color: #f4eedc;
+}
+
+html[data-theme="dark"] .hud-minimap__legend {
+  color: #cfc7b2;
+}
+
+@media (max-width: 900px) {
+  .hud-minimap,
+  body[data-zone="village"] .hud-minimap {
+    right: 10px;
+    bottom: calc(222px + env(safe-area-inset-bottom, 0px));
+    width: 118px;
+    padding: 5px;
+    border-radius: 12px;
+  }
+
+  .hud-minimap__legend {
+    display: none;
+  }
+
+  .hud-minimap__btn {
+    min-width: 26px;
+    height: 26px;
+  }
 }

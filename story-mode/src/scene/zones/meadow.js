@@ -4,6 +4,7 @@ import { getNPCsPresentInZone } from '../npc-presence.js';
 import { makeNpcMesh, makeForageSpotMesh, makeQuestSiteMesh } from './zone-interactables.js';
 import { getQuestSitesForZone } from '../../data/quest-sites.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
+import { createZoneFollowCamera } from './zone-camera.js';
 
 const ZONE_DEF = {
   id: 'meadow', name: 'Meadow', biome: 'grassland',
@@ -21,7 +22,7 @@ export function createMeadow(store, tracker) {
   scene.background = new THREE.Color(0xa8c97e);
   scene.fog = new THREE.FogExp2(0xa8c97e, 0.018);
   const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 100);
-  camera.position.set(0, 9, 11); camera.lookAt(0, 0.8, 0);
+  const followCamera = createZoneFollowCamera(camera, { clampX: 6, clampZ: 6 });
   scene.add(new THREE.HemisphereLight(0xf5f1da, 0x546244, 1.1));
   const sun = new THREE.DirectionalLight(0xfff3d6, 0.9);
   sun.position.set(5, 8, 3); scene.add(sun);
@@ -92,7 +93,8 @@ export function createMeadow(store, tracker) {
   let spawnPoint = { ...ZONE_DEF.spawnPoint }, playerPosition = { ...spawnPoint };
   return {
     scene, camera, interactables, spawnPoints: { ...ZONE_DEF.spawnPoint }, zoneId: ZONE_DEF.id,
-    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; } },
+    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; followCamera.snap(playerPosition); } },
+    fitCamera(aspect) { followCamera.fit(aspect); },
     getPlayerPosition() { return { ...playerPosition }; },
     setPlayerPosition(pos) { if (pos) playerPosition = { ...pos }; },
     setSeason(season) {
@@ -103,7 +105,7 @@ export function createMeadow(store, tracker) {
       const wfColors = { spring: [0xe84488,0xeecc44], summer: [0xdd66aa,0xff8844], fall: [0xcc6622,0xaa4411] };
       if (wfColors[s]) wildflowers.forEach((w, i) => w.material.color.setHex(wfColors[s][i % wfColors[s].length]));
     },
-    update() {},
+    update(dt) { followCamera.update(dt, playerPosition); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
     dispose() { tracker.disposeObject(root); },
   };
