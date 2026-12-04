@@ -67,8 +67,14 @@ try {
     page.on('console', (m) => { if (m.type() === 'error' && !/status of 404/.test(m.text())) errors.push(m.text()); });
     page.on('response', (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url().replace(`http://127.0.0.1:${port}`, '')}`); });
     await page.addInitScript(() => { globalThis.GARDEN_OS_PRESERVE_DRAWING_BUFFER = true; });
-    await page.goto(`http://127.0.0.1:${port}/garden-os/story-mode/village-lab.html?quality=${quality}&hud=0`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.villageLab, null, { timeout: 120000 });
+    const base = (vite.config.base || '/garden-os/story-mode/').replace(/\/?$/, '/');
+    const url = `http://127.0.0.1:${port}${base}village-lab.html?quality=${quality}&hud=0`;
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    try {
+      await page.waitForFunction(() => window.villageLab, null, { timeout: 120000 });
+    } catch (err) {
+      throw new Error(`village-lab failed to boot at ${url}: ${err.message}; page errors: ${JSON.stringify(errors)}`);
+    }
     await page.evaluate(() => window.villageLab.ready);
     await page.waitForTimeout(1500);
     const gl = await page.evaluate(() => {

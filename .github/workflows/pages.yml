@@ -26,6 +26,10 @@ concurrency:
 jobs:
   build:
     runs-on: ${{ vars.GARDEN_OS_RUNNER || 'ubuntu-latest' }}
+    env:
+      # Prevent Git Bash on Windows self-hosted runners from converting
+      # GOS_SITE_BASE=/garden-os/ into C:/Program Files/Git/garden-os/.
+      MSYS_NO_PATHCONV: '1'
     steps:
       - name: Checkout
         uses: actions/checkout@v7
