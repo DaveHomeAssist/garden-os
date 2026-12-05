@@ -126,10 +126,12 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
   const archRight = makeBox(tracker, { x: 0.18, y: 1.8, z: 0.18 }, 0x5d3b22, { x: -0.7, y: 0.9, z: 7.1 });
   const archTop = makeBox(tracker, { x: 1.6, y: 0.18, z: 0.18 }, 0x5d3b22, { x: 0, y: 1.75, z: 7.1 });
   root.add(archLeft, archRight, archTop);
-  const sign = document.createElement('canvas');
-  sign.width = 256;
-  sign.height = 64;
-  const signContext = sign.getContext('2d');
+  const sign = globalThis.document?.createElement('canvas');
+  if (sign) {
+    sign.width = 256;
+    sign.height = 64;
+  }
+  const signContext = sign?.getContext('2d');
   if (signContext) {
     signContext.fillStyle = '#5d3b22';
     signContext.fillRect(0, 0, sign.width, sign.height);
