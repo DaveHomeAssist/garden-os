@@ -52,7 +52,8 @@ function loadRuntimeModules() {
       import('./scene/zone-manager.js'),
       import('./scene/zones/zone-registry.js'),
       import('./scene/resource-tracker.js'),
-    ]).then(([inputManagerModule, sceneModule, uiModule, zmModule, zrModule, rtModule]) => ({
+      import('./ui/zone-travel.js'),
+    ]).then(([inputManagerModule, sceneModule, uiModule, zmModule, zrModule, rtModule, travelModule]) => ({
       InputManager: inputManagerModule.InputManager,
       createGardenScene: sceneModule.createGardenScene,
       bindUI: uiModule.bindUI,
@@ -60,6 +61,7 @@ function loadRuntimeModules() {
       registerAllZones: zrModule.registerAllZones,
       registerVillageZone: zrModule.registerVillageZone,
       ResourceTracker: rtModule.ResourceTracker,
+      resolveSavedSpawnPoint: travelModule.resolveSavedSpawnPoint,
     }));
   }
   return runtimeModulesPromise;
@@ -104,7 +106,7 @@ async function startSession({ initialState, slot, viewport, planner }) {
 
   try {
     const {
-      InputManager, createGardenScene, bindUI,
+      InputManager, createGardenScene, bindUI, resolveSavedSpawnPoint,
       ZoneManager, registerAllZones, registerVillageZone, ResourceTracker,
     } = await loadRuntimeModules();
     clearLoading();
@@ -151,7 +153,7 @@ async function startSession({ initialState, slot, viewport, planner }) {
 
     // Transition to the player's current zone (or default to player_plot)
     const startZone = packResult.state.campaign?.worldState?.currentZone ?? 'player_plot';
-    const startSpawn = packResult.state.campaign?.worldState?.lastSpawnPoint ?? null;
+    const startSpawn = resolveSavedSpawnPoint(startZone, packResult.state.campaign?.worldState?.lastSpawnPoint ?? null);
     zoneManager.transitionTo(startZone, startSpawn);
 
     bindUI({

@@ -26,7 +26,7 @@
         { "id": "tree_east", "minX": 4.68, "maxX": 4.92, "minZ": -0.02, "maxZ": 0.22 },
         { "id": "tree_west", "minX": -4.82, "maxX": -4.58, "minZ": 3.68, "maxZ": 3.92 }
       ],
-      "spawnPoint": { "x": 0, "z": 0 },
+      "spawnPoint": { "x": 0, "z": 3 },
       "exitPoints": [
         { "edge": "south", "position": { "x": 0, "z": -8.5 }, "destination": "neighborhood", "spawnPoint": { "x": 0, "z": 7 } }
       ],
