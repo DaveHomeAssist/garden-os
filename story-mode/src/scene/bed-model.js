@@ -287,31 +287,34 @@ export function buildBed(tracker = null, cols = COLS, rows = ROWS) {
     canvas.width = 256;
     canvas.height = 64;
     const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, 256, 64);
+    const label = getRowLabel(row, rows);
+    const labelPadding = 14;
+    ctx.font = '600 28px monospace';
+    const pillWidth = Math.min(canvas.width - 4, Math.max(212, Math.ceil(ctx.measureText(label).width) + labelPadding * 2));
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = 'rgba(18,12,8,0.76)';
     if (typeof ctx.roundRect === 'function') {
       ctx.beginPath();
-      ctx.roundRect(0, 8, 212, 48, 16);
+      ctx.roundRect(0, 8, pillWidth, 48, 16);
       ctx.fill();
     } else {
-      ctx.fillRect(0, 8, 212, 48);
+      ctx.fillRect(0, 8, pillWidth, 48);
     }
     ctx.strokeStyle = 'rgba(232,200,74,0.42)';
     ctx.lineWidth = 2;
     if (typeof ctx.roundRect === 'function') {
       ctx.beginPath();
-      ctx.roundRect(1, 9, 210, 46, 15);
+      ctx.roundRect(1, 9, pillWidth - 2, 46, 15);
       ctx.stroke();
     } else {
-      ctx.strokeRect(1, 9, 210, 46);
+      ctx.strokeRect(1, 9, pillWidth - 2, 46);
     }
-    ctx.font = '600 28px monospace';
     ctx.fillStyle = '#f4ead8';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0,0,0,0.55)';
     ctx.shadowBlur = 6;
-    ctx.fillText(getRowLabel(row, rows), 14, 32);
+    ctx.fillText(label, labelPadding, 32, pillWidth - labelPadding * 2);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.minFilter = THREE.LinearFilter;
