@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { Actions } from '../game/store.js';
-import { applyZoneTravelState, resolveZoneSpawnPoint } from './zone-travel.js';
+import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
+import { applyZoneTravelState, resolveSavedSpawnPoint, resolveZoneSpawnPoint } from './zone-travel.js';
 
 describe('zone-travel', () => {
   it('resolves destination spawn points from the reverse route when available', () => {
@@ -10,8 +11,22 @@ describe('zone-travel', () => {
   });
 
   it('falls back to a zone default spawn when no reverse route exists', () => {
-    expect(resolveZoneSpawnPoint('unknown_zone', 'player_plot')).toEqual({ x: 0, y: 0, z: 0 });
+    expect(resolveZoneSpawnPoint('unknown_zone', 'player_plot')).toEqual({ x: 0, y: 0, z: 3 });
     expect(resolveZoneSpawnPoint('unknown_zone', 'market_square')).toEqual({ x: 0, y: 0, z: 5 });
+  });
+
+  it('shares the authored arrival between interact and walk-through Neighborhood exits', () => {
+    const exit = getZoneExitPoints('neighborhood').find(({ destination }) => destination === 'player_plot');
+    expect(resolveZoneSpawnPoint('neighborhood', 'player_plot')).toEqual({ y: 0, ...exit.spawnPoint });
+  });
+
+  it('recovers a save inside the bed and preserves a valid saved position', () => {
+    const arrival = resolveZoneSpawnPoint('neighborhood', 'player_plot');
+    expect(resolveSavedSpawnPoint('player_plot', { x: 0, z: 0 })).toEqual(arrival);
+    expect(resolveSavedSpawnPoint('player_plot', { x: 0, z: 1.45 })).toEqual(arrival);
+    const safe = { x: 0.2, z: 4.4 };
+    expect(resolveSavedSpawnPoint('player_plot', safe)).toBe(safe);
+    expect(resolveSavedSpawnPoint('neighborhood', safe)).toBe(safe);
   });
 
   it('resets the player and refreshes scene interaction state after a zone change', () => {
