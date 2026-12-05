@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { SEASON_PALETTE, applyBase } from './season-palette.js';
-import { getZoneExitPoints } from './world-zone-contract.js';
+import { WORLD_MAP, getZoneExitPoints } from './world-zone-contract.js';
 
 import { getNPCsPresentInZone } from '../npc-presence.js';
 import { getQuestSitesForZone } from '../../data/quest-sites.js';
 import { makeQuestSiteMesh } from './zone-interactables.js';
-import { WORLD_MAP } from './world-zone-contract.js';
 import { createNpcFigure } from '../npc-figure.js';
 import { createPlayerCharacter } from '../player-character.js';
 import { nearestPointOutsideBlockers } from '../../game/walk-autopilot.js';
@@ -127,6 +126,31 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
   const archRight = makeBox(tracker, { x: 0.18, y: 1.8, z: 0.18 }, 0x5d3b22, { x: -0.7, y: 0.9, z: 7.1 });
   const archTop = makeBox(tracker, { x: 1.6, y: 0.18, z: 0.18 }, 0x5d3b22, { x: 0, y: 1.75, z: 7.1 });
   root.add(archLeft, archRight, archTop);
+  const sign = globalThis.document?.createElement('canvas');
+  if (sign) {
+    sign.width = 256;
+    sign.height = 64;
+  }
+  const signContext = sign?.getContext('2d');
+  if (signContext) {
+    signContext.fillStyle = '#5d3b22';
+    signContext.fillRect(0, 0, sign.width, sign.height);
+    signContext.fillStyle = '#f7f2ea';
+    signContext.font = 'bold 36px sans-serif';
+    signContext.textAlign = 'center';
+    signContext.textBaseline = 'middle';
+    signContext.fillText(WORLD_MAP.zones.player_plot.name, sign.width / 2, sign.height / 2);
+    const texture = new THREE.CanvasTexture(sign);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const signboard = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.55, 0.39),
+      new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }),
+    );
+    signboard.rotation.y = Math.PI;
+    signboard.position.set(0, 1.87, 6.99);
+    tracker.track(signboard);
+    root.add(signboard);
+  }
 
   [
     [-7, -7], [-7, 7], [7, -7], [7, 7], [-1, 7], [6, -2], [-6, 1],

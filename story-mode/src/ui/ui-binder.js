@@ -854,7 +854,7 @@ function bindUI({
   const walkAutopilot = createWalkAutopilot({
     getPosition: () => playerController.getState()?.position,
     getZoneId: () => getCurrentZoneId(),
-    onUnreachable: () => showToast("You can't reach that.", 1500, 'info'),
+    onUnreachable: ({ groundWalk }) => showToast(groundWalk ? 'Path blocked' : "You can't reach that.", 1500, 'info'),
   });
 
   // Town update (Nov 30): the ground ring under a click / tap walk target and
@@ -2216,7 +2216,7 @@ function bindUI({
 
   // Walk around blockers (bed, houses) instead of grinding into them: plan
   // corner waypoints, then hand each leg to the straight-line autopilot.
-  function queueRoutedWalk({ x, z, radius = 0.12, reachDistance = 0, onArrive = null, stillValid = null }) {
+  function queueRoutedWalk({ x, z, radius = 0.12, reachDistance = 0, onArrive = null, stillValid = null, reportBlocked = false }) {
     const zoneId = getCurrentZoneId();
     syncCalvinInteractable(zoneId);
     const start = playerController.getState()?.position ?? null;
@@ -2231,8 +2231,8 @@ function bindUI({
       const point = route[index];
       const last = index >= route.length - 1;
       walkAutopilot.queue(last
-        ? { x, z, radius, reachDistance, onArrive, stillValid }
-        : { x: point.x, z: point.z, radius: 0.3, reachDistance: 0.6, onArrive: () => stepTo(index + 1), stillValid });
+        ? { x, z, radius, reachDistance, onArrive, stillValid, reportBlocked }
+        : { x: point.x, z: point.z, radius: 0.3, reachDistance: 0.6, onArrive: () => stepTo(index + 1), stillValid, reportBlocked });
       worldGuides.setWalkTarget(walkAutopilot.hasTarget() ? marker : null);
     };
     stepTo(0);
@@ -2309,6 +2309,7 @@ function bindUI({
       const pos = playerController.getState()?.position;
       const dist = pos ? Math.hypot(near.position.x - pos.x, near.position.z - pos.z) : Infinity;
       if (isDirectTarget && dist <= (near.radius ?? 1.2) + 0.45) {
+        clearWalkTarget();
         near.onInteract?.({ source: 'tap', store, target: near });
       } else {
         walkToInteractable(near);
@@ -2321,7 +2322,7 @@ function bindUI({
     const ground = raycastWalkGround(clientX, clientY);
     if (!ground) return false;
     const walkable = clampToZoneBounds(standableWalkPoint(ground.x, ground.z));
-    queueRoutedWalk({ x: walkable.x, z: walkable.z, radius: 0.12 });
+    queueRoutedWalk({ x: walkable.x, z: walkable.z, radius: 0.12, reportBlocked: true });
     if (audioInitialized) audioManager.playSFX('ui_click');
     return true;
   }
