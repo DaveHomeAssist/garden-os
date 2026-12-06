@@ -33,7 +33,7 @@
     }
   },
   "ceilingExempt": {
-    "neighborhood": "Still over the phone ceiling after the props kit merge (the gardener and NPC figures are the rest). It is retired by S2, which moves its contents into the Village, so it is held by the ratchet only."
+    "neighborhood": "Still over the phone ceiling after the props kit merge (the gardener and NPC figures are the rest). S2 also places its houses and forage props in the Village; this scene stays for fade travel, so it is held by the ratchet only."
   },
   "scenes": {
     "low": {
@@ -86,10 +86,10 @@
         "wideTriangles": 886
       },
       "village": {
-        "calls": 93,
-        "triangles": 51020,
-        "wideCalls": 93,
-        "wideTriangles": 51020
+        "calls": 68,
+        "triangles": 44352,
+        "wideCalls": 95,
+        "wideTriangles": 53852
       }
     },
     "high": {
@@ -142,10 +142,10 @@
         "wideTriangles": 886
       },
       "village": {
-        "calls": 158,
-        "triangles": 108430,
-        "wideCalls": 158,
-        "wideTriangles": 108430
+        "calls": 133,
+        "triangles": 101762,
+        "wideCalls": 160,
+        "wideTriangles": 111262
       }
     }
   }

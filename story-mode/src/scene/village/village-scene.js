@@ -18,13 +18,17 @@
  *
  * Draw-call shape: one InstancedMesh per graybox asset part, one road mesh,
  * one sidewalk mesh, one ground, one sky, one merged props_set1 mesh, the
- * treeline variants and the player rig. Nothing here opens UI.
+ * treeline variants, one merged town-dressing mesh (the Neighborhood houses
+ * and forage props) and the player rig. Nothing here opens UI.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getVillageLayout } from './village-layout.js';
+import WORLD_MAP from 'specs/WORLD_MAP.json';
+import { buildTownDressing, villageTownZoneDef } from '../props/town-props.js';
+import { NEIGHBORHOOD_DRESSING } from '../zones/neighborhood.js';
 import { createTriggerTracker } from './village-triggers.js';
 import { createFollowRig, dampFactor, resolveFollowFrame, segmentHitsOrientedBox, treeInViewCorridor } from './follow-camera.js';
 import { buildWalkGrid, findPath, createPathWalker, hasLineOfSight } from '../../game/village-path.js';
@@ -280,6 +284,24 @@ export function createVillageScene({
     }
   }
 
+  // Neighborhood houses and forage props, one opaque mesh and one glass mesh.
+  // South of the home plot, off the straight walk to the meadow seam.
+  const townPick = [];
+  buildTownDressing(NEIGHBORHOOD_DRESSING, villageTownZoneDef(WORLD_MAP.zones.neighborhood), {
+    labels: false,
+    merge: true,
+  }).forEach((prop) => {
+    scene.add(prop);
+    prop.traverse((child) => { if (child.isMesh) townPick.push(child); });
+  });
+  const townHouses = layout.entries.filter((entry) => entry.asset === 'town_kit' && entry.collides && entry.footprint);
+  // Roof overhang sits just outside the collision footprint. A tap there is still the house.
+  const townHouseAt = (x, z) => townHouses.find((entry) => {
+    const pad = 0.25;
+    return Math.abs(x - entry.x) <= entry.footprint.w / 2 + pad
+      && Math.abs(z - entry.z) <= entry.footprint.d / 2 + pad;
+  });
+
   // ---- treeline just outside the walk bounds (instanced per variant)
   const rng = makeRng(layout.seed ?? 1);
   const treeSets = Object.fromEntries(TREE_VARIANTS.map((v) => [v, []]));
@@ -421,10 +443,20 @@ export function createVillageScene({
     // not objects: a tap on them walks to the tapped spot. Redirecting them to
     // the plot's trigger anchor pinned every tap inside a plot to its centre
     // and pulled taps near a plot metres off target.
-    const objHit = raycaster.intersectObjects(instanced, false)
+    const instancedHit = raycaster.intersectObjects(instanced, false)
       .find((h) => h.instanceId != null && !isCutAway(h.object, h.instanceId)
         && h.object.userData.villageEntries?.[h.instanceId]?.collides !== false);
+    // The town street is two merged meshes, not instanced grayboxes. A hit
+    // counts only when it lands on a colliding house, so a tap on the mailbox
+    // or the flower bed still falls through to the ground.
+    const townHit = raycaster.intersectObjects(townPick, false)
+      .find((h) => townHouseAt(h.point.x, h.point.z));
+    const objHit = [instancedHit, townHit].filter(Boolean).sort((a, b) => a.distance - b.distance)[0];
     if (objHit) {
+      if (townPick.includes(objHit.object)) {
+        const house = townHouseAt(objHit.point.x, objHit.point.z);
+        return { x: objHit.point.x, z: objHit.point.z, objectId: house?.id ?? null };
+      }
       const entry = objHit.object.userData.villageEntries?.[objHit.instanceId];
       const item = entry && interactableById.get(entry.id);
       if (item) return { x: item.position.x, z: item.position.z, interactableId: item.id };

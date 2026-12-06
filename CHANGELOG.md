@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Changed
+- The Village now includes Gus's house, Maya's house, Lila's cottage, the corner bed, the mailbox row and the curb stones, just south of the home plot.
 - Story and Sandbox now play by the same rules. Goals, bounties, and the almanac are on every save. A story still draws its chapter events and keeps chapter-gated quests until it ends; Keep Gardening stays on that save and then uses the sandbox event pool. The chapter label stays on the HUD while a story is active.
 - Made the town props kit (houses, the Corner Bed, mailbox row, curb stones) far cheaper to draw with no visible change: each prop is merged into one opaque and one lit-window mesh on two shared vertex-colour materials, taking the Neighborhood's phone frame from 290 to 164 draw calls and its 16:9 frame from 286 to 161. Each zone now gets its own resource tracker, so freeing one zone can't free a neighbour's geometry. `village-session.js` binds the Village instance whatever the active zone id reads, and its restore takes an optional `isWalkable` check; a seamless crossing no longer resets the player. These are the groundwork for walking between areas without a fade.
 - Story slots and the Free Play world now share one save. Opening an older save keeps a backup and continues it, and the title lists Story and Sandbox together. The title logo stays visible on a phone.

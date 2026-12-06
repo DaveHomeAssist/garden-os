@@ -208,7 +208,7 @@ export function makeTownHouse(def) {
   doorGroup.add(box(0.46, 0.06, 0.05, trimMat, 0, 0.12 + 0.72, 0.03));
   doorGroup.add(box(0.03, 0.03, 0.03, mat(0xd4a832, { metalness: 0.4 }), 0.12, 0.12 + 0.36, 0.05));
   doorGroup.add(box(0.6, 0.08, 0.26, mat(0x9a9186), 0, 0.04, 0.15));
-  const plaque = makeNamePlaque(`${def.owner}'s`, { width: 0.5, height: 0.15 });
+  const plaque = def.labels === false ? null : makeNamePlaque(`${def.owner}'s`, { width: 0.5, height: 0.15 });
   if (plaque) {
     plaque.position.set(0, 0.12 + 0.95, 0.045);
     doorGroup.add(plaque);
@@ -249,7 +249,7 @@ export function makeTownHouse(def) {
 }
 
 /** The corner bed forage spot: a low cedar frame full of wildflowers. */
-export function makeCornerBed({ x, z }, { w = 2.8, d = 2.4 } = {}) {
+export function makeCornerBed({ x, z }, { w = 2.8, d = 2.4, labels = true } = {}) {
   const group = new THREE.Group();
   group.name = 'town-corner-bed';
   group.userData.townProp = 'corner_bed';
@@ -275,7 +275,7 @@ export function makeCornerBed({ x, z }, { w = 2.8, d = 2.4 } = {}) {
     bloom.position.set(px, h + tall + 0.03, pz);
     group.add(bloom);
   }
-  const plaque = makeNamePlaque('Corner Bed', { width: 0.7, height: 0.18, bg: '#3d7a4f' });
+  const plaque = labels ? makeNamePlaque('Corner Bed', { width: 0.7, height: 0.18, bg: '#3d7a4f' }) : null;
   if (plaque) {
     plaque.position.set(-w / 2 + 0.5, 0.42, d / 2 + 0.02);
     group.add(plaque);
@@ -355,29 +355,65 @@ export function townHouseFromBlocker(blocker, styleId, { door = 'front' } = {}) 
 }
 
 /**
+ * Neighbourhood street, copied into the Village. The shift sits it just
+ * south of the home plot, in front of the spawn camera, and west of the
+ * straight walk from that spawn (-18.46, 14.18) to the meadow seam at x = 41.
+ * That walk's length does not change.
+ */
+export const VILLAGE_TOWN_ORIGIN = Object.freeze({ x: -14, z: 4 });
+
+/** Same blockers and forage spots, moved by `origin`. Does not edit the source zone. */
+export function villageTownZoneDef(zoneDef, origin = VILLAGE_TOWN_ORIGIN) {
+  return {
+    blockers: (zoneDef?.blockers ?? []).map((blocker) => ({
+      ...blocker,
+      minX: blocker.minX + origin.x,
+      maxX: blocker.maxX + origin.x,
+      minZ: blocker.minZ + origin.z,
+      maxZ: blocker.maxZ + origin.z,
+    })),
+    foraging: {
+      spots: (zoneDef?.foraging?.spots ?? []).map((spot) => ({
+        ...spot,
+        position: {
+          x: spot.position.x + origin.x,
+          z: spot.position.z + origin.z,
+        },
+      })),
+    },
+  };
+}
+
+/**
  * Meshes for one zone's placement table.
  * @param {{ houses?: Array<{ blocker: string, style: string, door?: string }>,
  *           props?: Array<{ kind: string, spot: string, fallback?: {x:number,z:number} }> }} layout
  * @param {{ blockers?: object[], foraging?: { spots?: object[] } }} zoneDef  the zone's WORLD_MAP entry
- * @param {{ kit?: ReturnType<typeof createTownKit>, bake?: boolean }} [options]
+ * @param {{ kit?: ReturnType<typeof createTownKit>, bake?: boolean, labels?: boolean, merge?: boolean }} [options]
  *   bake (default true) merges each prop into one opaque and one glass mesh on
  *   a shared kit; pass the zone's own kit to share materials across calls.
+ *   merge folds every prop into one opaque mesh and one glass mesh.
+ *   labels (default true) adds the canvas name plaques.
  * @returns {THREE.Object3D[]}
  */
-export function buildTownDressing(layout = {}, zoneDef = {}, { kit = null, bake = true } = {}) {
-  const sharedKit = bake ? (kit ?? createTownKit()) : null;
-  const finish = (prop) => (bake ? bakeTownProp(prop, sharedKit) : prop);
+export function buildTownDressing(layout = {}, zoneDef = {}, { kit = null, bake = true, labels = true, merge = false } = {}) {
+  const sharedKit = (bake || merge) ? (kit ?? createTownKit()) : null;
+  const finish = (prop) => (bake && !merge ? bakeTownProp(prop, sharedKit) : prop);
   const blockers = zoneDef?.blockers ?? [];
   const spots = zoneDef?.foraging?.spots ?? [];
   const out = [];
   (layout.houses ?? []).forEach(({ blocker, style, door }) => {
     const def = townHouseFromBlocker(blockers.find((entry) => entry.id === blocker), style, { door });
-    if (def) out.push(finish(makeTownHouse(def)));
+    if (def) out.push(finish(makeTownHouse({ ...def, labels })));
   });
   (layout.props ?? []).forEach(({ kind, spot, fallback }) => {
     const build = TOWN_PROP_BUILDERS[kind];
     const position = spots.find((entry) => entry.id === spot)?.position ?? fallback;
-    if (build && position) out.push(finish(build(position)));
+    if (build && position) out.push(finish(build(position, { labels })));
   });
-  return out;
+  if (!merge || !out.length) return out;
+  const root = new THREE.Group();
+  root.name = 'town-dressing';
+  out.forEach((prop) => root.add(prop));
+  return [bakeTownProp(root, sharedKit)];
 }

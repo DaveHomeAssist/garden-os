@@ -6,6 +6,8 @@ import {
   bakeTownProp,
   buildTownDressing,
   createTownKit,
+  VILLAGE_TOWN_ORIGIN,
+  villageTownZoneDef,
   makeTownHouse,
   TOWN_HOUSE_STYLES,
   TOWN_PROP_BUILDERS,
@@ -14,6 +16,30 @@ import {
 import { NEIGHBORHOOD_DRESSING } from '../zones/neighborhood.js';
 
 const neighborhood = WORLD_MAP.zones.neighborhood;
+
+describe('village copy of the neighborhood street', () => {
+  it('shifts the same blockers and forage spots into the southwest corner', () => {
+    const shifted = villageTownZoneDef(neighborhood);
+    const gus = neighborhood.blockers.find((blocker) => blocker.id === 'house_west');
+    const moved = shifted.blockers.find((blocker) => blocker.id === 'house_west');
+    expect(moved.minX).toBeCloseTo(gus.minX + VILLAGE_TOWN_ORIGIN.x);
+    expect(moved.maxZ).toBeCloseTo(gus.maxZ + VILLAGE_TOWN_ORIGIN.z);
+    const spot = neighborhood.foraging.spots.find((entry) => entry.id === 'neighborhood_mailbox_mint');
+    const movedSpot = shifted.foraging.spots.find((entry) => entry.id === 'neighborhood_mailbox_mint');
+    expect(movedSpot.position).toEqual({ x: spot.position.x + VILLAGE_TOWN_ORIGIN.x, z: spot.position.z + VILLAGE_TOWN_ORIGIN.z });
+    expect(moved.maxX).toBeLessThan(20);
+    expect(moved.minX).toBeGreaterThan(-30);
+  });
+
+  it('folds the street into one opaque mesh and one glass mesh', () => {
+    const [root] = buildTownDressing(NEIGHBORHOOD_DRESSING, villageTownZoneDef(neighborhood), { labels: false, merge: true });
+    const meshes = [];
+    root.traverse((child) => { if (child.isMesh) meshes.push(child); });
+    expect(meshes.map((mesh) => mesh.name).sort()).toEqual(['town-dressing:glass', 'town-dressing:opaque']);
+    const house = meshes[0].parent.children.length;
+    expect(house).toBe(2);
+  });
+});
 
 describe('town props kit (zone agnostic)', () => {
   it('sizes a house to whatever blocker it is placed on', () => {
