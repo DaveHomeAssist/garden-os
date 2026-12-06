@@ -155,9 +155,9 @@ describe('game-init title screen', () => {
     saveSeasonState(state.season, 'freeplay');
     const onStart = vi.fn();
     showTitleScreen(onStart);
-    expect(document.querySelector('.freeplay-start-btn').textContent).toBe('Continue Free Play');
-    document.querySelector('[data-mode="freeplay"]').click();
-    document.querySelector('.freeplay-start-btn').click();
+    const sandbox = document.querySelector('[data-slot="freeplay"]');
+    expect(sandbox.textContent).toMatch(/Sandbox/);
+    sandbox.querySelector('[data-action="continue"]').click();
     await vi.runAllTimersAsync();
     const resumed = onStart.mock.calls[0][0];
     expect(resumed.slot).toBe('freeplay');
@@ -171,29 +171,29 @@ describe('game-init title screen', () => {
     showTitleScreen(onStart);
     showTitleScreen(onStart);
 
-    expect(document.querySelectorAll('.freeplay-start-btn')).toHaveLength(1);
+    expect(document.querySelectorAll('.save-slot-card[data-slot="freeplay"]')).toHaveLength(1);
+    expect(document.getElementById('save-slots').style.display).not.toBe('none');
 
-    document.querySelector('[data-mode="freeplay"]').click();
+    document.querySelector('[data-mode="planner"]').click();
 
     expect(document.getElementById('save-slots').style.display).toBe('none');
-    expect(document.querySelector('.freeplay-start-btn').style.display).toBe('');
+    expect(document.querySelector('.planner-start-btn').style.display).toBe('');
   });
 
   it('renders mode choices as keyboard controls with truthful persistence copy', () => {
     showTitleScreen(vi.fn());
 
     const story = document.querySelector('[data-mode="story"]');
-    const freeplay = document.querySelector('[data-mode="freeplay"]');
     const planner = document.querySelector('[data-mode="planner"]');
     const locked = document.querySelector('[data-locked-mode="daily"]');
 
     expect(story.tagName).toBe('BUTTON');
     expect(story.getAttribute('aria-pressed')).toBe('true');
-    expect(freeplay.textContent).toMatch(/saved independently.*resume/i);
+    expect(story.textContent).toMatch(/Sandbox world/i);
     expect(planner.textContent).toMatch(/session only.*main Planner/i);
     expect(locked.getAttribute('aria-disabled')).toBe('true');
 
-    freeplay.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    story.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
 
     expect(planner.getAttribute('aria-pressed')).toBe('true');
     expect(document.activeElement).toBe(planner);
@@ -232,8 +232,7 @@ describe('game-init title screen', () => {
     const onStart = vi.fn();
 
     showTitleScreen(onStart);
-    document.querySelector('[data-mode="freeplay"]').click();
-    document.querySelector('.freeplay-start-btn').click();
+    document.querySelector('[data-slot="freeplay"] [data-action="new"]').click();
     await vi.runAllTimersAsync();
 
     expect(onStart).toHaveBeenCalledWith(

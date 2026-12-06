@@ -19,8 +19,7 @@ const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, is
 const p = await ctx.newPage();
 const errs = []; p.on('pageerror', (e) => errs.push(e.message));
 await p.goto(URL); await p.waitForTimeout(1500);
-await p.locator('[data-mode="freeplay"]').first().click();
-await p.getByRole('button', { name: /Start Free Play/ }).first().click();
+await p.locator('[data-slot="freeplay"] [data-action="new"]').click();
 await p.waitForFunction(() => typeof window.render_game_to_text === 'function', null, { timeout: 60000 });
 await p.waitForFunction(() => { const d = window.gardenOS?.village?.getDebugState?.(); return d && d.zone === 'player_plot' && !d.travelling; }, null, { timeout: 60000 });
 await p.waitForTimeout(2000);

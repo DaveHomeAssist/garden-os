@@ -2844,12 +2844,12 @@ describe('Phase 2 — Quests, NPCs, Reputation, Zones', () => {
       saveCampaign(state.campaign, 0);
 
       const raw = JSON.parse(localStorage.getItem('gos-story-slot-0-campaign'));
-      expect(raw.questLog).toBeDefined();
-      expect(raw.questLog.gus_tomatoes.state).toBe('ACCEPTED');
-      expect(raw.reputation).toBeDefined();
-      expect(raw.reputation.old_gus).toBe(15);
-      expect(raw.worldState).toBeDefined();
-      expect(raw.worldState.currentZone).toBe('neighborhood');
+      expect(raw.version).toBe(12);
+      expect(raw.mode).toBe('story');
+      expect(raw.zone).toBe('village');
+      expect(raw.garden.campaign.questLog.gus_tomatoes.state).toBe('ACCEPTED');
+      expect(raw.garden.campaign.reputation.old_gus).toBe(15);
+      expect(raw.garden.campaign.worldState.currentZone).toBe('village');
     });
 
     it('loading a Phase 2 save restores quest/rep/zone state', () => {

@@ -66,8 +66,7 @@ try {
   };
 
   await page.goto(URL);
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Start Free Play', exact: true }).click();
+  await page.locator('[data-slot="freeplay"] [data-action="new"]').click();
   await page.waitForFunction(() => typeof window.render_game_to_text === 'function');
   await waitZone('player_plot');
   await page.locator('#village-back').waitFor({ state: 'visible' });
@@ -296,8 +295,7 @@ try {
   await page.evaluate(() => window.gardenOS.village.savePosition());
   await page.waitForTimeout(1500);
   await page.reload();
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Continue Free Play', exact: true }).click();
+  await page.locator('[data-slot="freeplay"] [data-action="continue"]').click();
   await page.waitForFunction(() => typeof window.render_game_to_text === 'function');
   await waitZone('village');
   await page.waitForTimeout(600);
@@ -313,8 +311,7 @@ try {
   await waitZone('player_plot');
   await page.waitForTimeout(1500);
   await page.reload();
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Continue Free Play', exact: true }).click();
+  await page.locator('[data-slot="freeplay"] [data-action="continue"]').click();
   await page.waitForFunction(() => typeof window.render_game_to_text === 'function');
   await waitZone('player_plot');
   await page.locator('#village-back').waitFor({ state: 'visible' });
@@ -324,15 +321,13 @@ try {
   // session first (main menu) so its own save cannot overwrite the fixture.
   await page.locator('#hud-pause').click();
   await page.locator('#pause-main-menu').click();
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Continue Free Play', exact: true }).waitFor();
+  await page.locator('[data-slot="freeplay"] [data-action="continue"]').waitFor();
   await page.evaluate(async () => {
     const { seedVillageFixture } = await import('./src/debug/village-fixture.js');
     await seedVillageFixture();
   });
   await page.reload();
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Continue Free Play', exact: true }).click();
+  await page.locator('[data-slot="freeplay"] [data-action="continue"]').click();
   await page.waitForFunction(() => typeof window.render_game_to_text === 'function');
   await waitZone('player_plot');
   // The back button is type=button and does not navigate. After the fixture

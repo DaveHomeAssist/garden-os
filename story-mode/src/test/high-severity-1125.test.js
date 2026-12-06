@@ -161,11 +161,10 @@ describe('H2: storage that throws on every call', () => {
     mountTitleScreenDom();
     const onStart = vi.fn();
     expect(() => showTitleScreen(onStart)).not.toThrow();
-    expect(document.querySelectorAll('.save-slot-card')).toHaveLength(3);
-    expect(document.querySelector('.freeplay-start-btn').textContent).toBe('Start Free Play');
+    expect(document.querySelectorAll('.save-slot-card')).toHaveLength(4);
+    expect(document.querySelector('[data-slot="freeplay"] [data-action="new"]').textContent).toBe('New Game');
 
-    document.querySelector('[data-mode="freeplay"]').click();
-    document.querySelector('.freeplay-start-btn').click();
+    document.querySelector('[data-slot="freeplay"] [data-action="new"]').click();
     await vi.runAllTimersAsync();
     expect(onStart).toHaveBeenCalledTimes(1);
     expect(onStart.mock.calls[0][0].slot).toBe('freeplay');

@@ -125,6 +125,24 @@ describe('save file export -> import round trip', () => {
     const date = new Date(2026, 9, 7);
     expect(saveFileName(date)).toBe('garden-os-save-20261007.json');
     expect(saveFileName(date, { slot: 1 })).toBe('garden-os-save-slot2-20261007.json');
+    expect(saveFileName(date, { slot: 'freeplay' })).toBe('garden-os-save-freeplay-20261007.json');
+  });
+
+  it('exports only the Sandbox world when that slot is named', async () => {
+    const seen = [];
+    const file = await exportStoredSlots({
+      slots: ['freeplay'],
+      loadSave: async (slot) => {
+        seen.push(slot);
+        return {
+          campaign: { ...createGameState().campaign, sandbox: true, mode: 'sandbox', currentChapter: 99 },
+          season: null,
+        };
+      },
+    });
+    expect(seen).toEqual(['freeplay']);
+    expect(file.slots).toHaveLength(1);
+    expect(file.slots[0].slot).toBe('freeplay');
   });
 });
 

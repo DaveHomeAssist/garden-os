@@ -2500,7 +2500,7 @@
     }
 
     @media (max-height: 760px), (max-width: 480px) {
-      .title-mark { display: none; }
+      .title-mark { display: block; width: 56px; height: auto; margin-bottom: -4px; }
     }
 
     .title-eyebrow {
