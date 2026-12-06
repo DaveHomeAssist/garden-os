@@ -65,7 +65,6 @@ function getNPCsPresentInZone(zoneId, state, options = {}) {
 }
 
 export {
-  getNeighborhoodSlot,
   getNPCsPresentInZone,
   resolveNpcPresence,
 };
