@@ -81,6 +81,15 @@ describe('village engine interface', () => {
     const [sx, sy] = toScreen({ x: shop.objectPosition.x, y: 0.6, z: shop.objectPosition.z });
     const picked = v.pickGround(sx, sy, el);
     expect(picked).toEqual(expect.objectContaining({ interactableId: shop.id, x: shop.position.x, z: shop.position.z }));
+    const gus = layout.entries.find((entry) => entry.id === 'gus_house');
+    v.setPlayerPose({ x: gus.x, z: gus.z + 6, facingY: 0 });
+    v.update(1 / 60);
+    v.scene.updateMatrixWorld(true);
+    v.camera.updateMatrixWorld(true);
+    const [hx, hy] = toScreen({ x: gus.x, y: 1.2, z: gus.z });
+    const housePick = v.pickGround(hx, hy, el);
+    expect(housePick?.objectId).toBe('gus_house');
+    expect(Math.hypot(housePick.x - gus.x, housePick.z - gus.z)).toBeLessThan(gus.footprint.w);
     // Open ground still returns a plain ground point
     const ground = v.pickGround(400, 599, el);
     expect(ground?.interactableId).toBeUndefined();
