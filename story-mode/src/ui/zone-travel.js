@@ -71,12 +71,6 @@ const ZONE_NAMES = buildZoneNames(WORLD_MAP);
 const DEFAULT_ZONE_SPAWN_POINTS = buildDefaultZoneSpawnPoints(WORLD_MAP);
 const WORLD_ZONE_INTERACTABLES = buildWorldZoneInteractables(WORLD_MAP);
 
-// The village is registered at runtime for Free Play saves only (zone-registry.js).
-if (!ZONE_NAMES[VILLAGE_ZONE_ID]) ZONE_NAMES[VILLAGE_ZONE_ID] = 'The Village';
-if (!DEFAULT_ZONE_SPAWN_POINTS[VILLAGE_ZONE_ID]) {
-  const { x, z } = getVillageLayout().spawn;
-  DEFAULT_ZONE_SPAWN_POINTS[VILLAGE_ZONE_ID] = { x, y: 0, z };
-}
 // The cottage interior is entered from the backyard porch steps in both Story and Free Play.
 if (!ZONE_NAMES[COTTAGE_ZONE_ID]) ZONE_NAMES[COTTAGE_ZONE_ID] = 'Your Cottage';
 if (!DEFAULT_ZONE_SPAWN_POINTS[COTTAGE_ZONE_ID]) {
@@ -84,21 +78,29 @@ if (!DEFAULT_ZONE_SPAWN_POINTS[COTTAGE_ZONE_ID]) {
 }
 
 function getZoneMovementBounds(zoneId, worldMap = WORLD_MAP) {
-  if (zoneId === VILLAGE_ZONE_ID && !worldMap.zones?.[zoneId]) return cloneBounds(getVillageLayout().bounds);
-  if (zoneId === COTTAGE_ZONE_ID && !worldMap.zones?.[zoneId]) return cloneBounds(COTTAGE_BOUNDS);
-  return cloneBounds(worldMap.zones?.[zoneId]?.bounds ?? null);
+  const fromMap = worldMap.zones?.[zoneId]?.bounds;
+  if (fromMap) return cloneBounds(fromMap);
+  if (zoneId === VILLAGE_ZONE_ID) return cloneBounds(getVillageLayout().bounds);
+  if (zoneId === COTTAGE_ZONE_ID) return cloneBounds(COTTAGE_BOUNDS);
+  return null;
+}
+
+function villageLayoutBlockers() {
+  // Oriented footprints are derived from village-placements.json. Copying them
+  // into WORLD_MAP would drop rotationY (the spec blockers are axis-aligned),
+  // so the layout stays the collision source even though the zone itself is
+  // now in the world map.
+  return getVillageLayout().blockers.map(({ minX, maxX, minZ, maxZ, rotationY }) => (
+    rotationY ? { minX, maxX, minZ, maxZ, rotationY } : { minX, maxX, minZ, maxZ }
+  ));
 }
 
 // Solid footprints (x/z rectangles) the player can't walk through, authored
 // next to the zone's bounds so collision and visible scenery stay in one place.
-// Zones without a list are open ([]).
+// Zones without a list are open ([]). The village is the exception: its
+// oriented footprints come from the placement layout, not this list.
 function getZoneMovementBlockers(zoneId, worldMap = WORLD_MAP) {
-  if (zoneId === VILLAGE_ZONE_ID && !worldMap.zones?.[zoneId]) {
-    // oriented rects: keep rotationY for simulation-core
-    return getVillageLayout().blockers.map(({ minX, maxX, minZ, maxZ, rotationY }) => (
-      rotationY ? { minX, maxX, minZ, maxZ, rotationY } : { minX, maxX, minZ, maxZ }
-    ));
-  }
+  if (zoneId === VILLAGE_ZONE_ID) return villageLayoutBlockers();
   if (zoneId === COTTAGE_ZONE_ID && !worldMap.zones?.[zoneId]) {
     return COTTAGE_BLOCKERS.map(({ minX, maxX, minZ, maxZ }) => ({ minX, maxX, minZ, maxZ }));
   }

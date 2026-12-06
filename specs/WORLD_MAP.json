@@ -1,8 +1,8 @@
 {
   "$schema": "garden-os-world-map-v1",
   "version": 1,
-  "description": "World map for Let It Grow. 8 zones with connections, gates, and content.",
-  "lastUpdated": "2026-10-13",
+  "description": "World map for Let It Grow. 9 zones with connections, gates, and content. The Village is a first-class zone linked to Your Garden by the yard session (Back to village / walk onto your plot), not by a street-end doorway. Outer areas still hang off the Neighborhood.",
+  "lastUpdated": "2026-12-06",
   "zones": {
     "player_plot": {
       "id": "player_plot",
@@ -15,7 +15,7 @@
         "groundColor": "#8b6f47",
         "atmosphere": "Warm afternoon light filtering through a backyard fence. Cedar planks, potting soil, garden hose coiled by the shed."
       },
-      "connections": ["neighborhood"],
+      "connections": ["neighborhood", "village"],
       "gate": null,
       "bedSlots": 3,
       "features": ["garden_bed", "tool_shed"],
@@ -404,10 +404,49 @@
         "winter": "Reduced stalls under heavy canvas, preserved goods and dried herbs, warm bread from a brick oven."
       },
       "biomeCrops": ["compact_tomato", "pepper"]
+    },
+    "village": {
+      "id": "village",
+      "name": "The Village",
+      "description": "Seed stand, seed box, tool shed, compost bin and the neighbor plots. Walk onto your plot to garden. The yard link is the garden session, not a path at the street end, and the Meadow, Forest Edge, Market and Festival Grounds still open from the Neighborhood.",
+      "biome": "town",
+      "hub": true,
+      "hubSummary": "Seed stand, seed box, tool shed, compost bin and the neighbor plots. Walk onto your plot to garden.",
+      "mapPosition": { "x": 322, "y": 228 },
+      "visualTheme": {
+        "primaryColor": "#6b8f71",
+        "secondaryColor": "#c4a574",
+        "groundColor": "#8a8175",
+        "atmosphere": "A connected village of graybox lots, four named streets, and the walk home to your own plot."
+      },
+      "connections": ["player_plot"],
+      "gate": null,
+      "bedSlots": 0,
+      "features": ["seed_stand", "seed_box", "tool_shed", "compost", "neighbor_plots"],
+      "bounds": { "minX": -50, "maxX": 41, "minZ": -29, "maxZ": 41 },
+      "spawnPoint": { "x": -18.46, "z": 14.18 },
+      "exitPoints": [],
+      "foraging": {
+        "enabled": false,
+        "cooldownMinutes": 5,
+        "skillModifier": "foraging",
+        "spots": []
+      },
+      "npcSlots": [],
+      "interactables": [],
+      "ambientAudio": "village_stroll",
+      "seasonalVariation": {
+        "spring": "The same streets in any season. Planting still happens on your own plot.",
+        "summer": "The same streets in any season. Planting still happens on your own plot.",
+        "fall": "The same streets in any season. Planting still happens on your own plot.",
+        "winter": "The same streets in any season. Planting still happens on your own plot."
+      },
+      "biomeCrops": []
     }
   },
   "connections": [
     { "from": "player_plot", "to": "neighborhood", "bidirectional": true },
+    { "from": "player_plot", "to": "village", "bidirectional": true },
     { "from": "neighborhood", "to": "meadow", "bidirectional": true },
     { "from": "neighborhood", "to": "forest_edge", "bidirectional": true },
     { "from": "neighborhood", "to": "market_square", "bidirectional": true },

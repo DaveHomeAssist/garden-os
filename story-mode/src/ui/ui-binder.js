@@ -69,6 +69,7 @@ import {
   COTTAGE_STATIONS,
   COTTAGE_ZONE_ID,
 } from '../scene/zones/cottage-interior.js';
+import { isOneWorldEnabled } from '../game/one-world.js';
 import { createVillageSession, isGardenInputBlocked } from './village-session.js';
 import { VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
 import {
@@ -274,7 +275,7 @@ function bindUI({
   let state = store.getState();
   scene.setPlayerProfile?.(state.campaign.playerProfile);
   let interactionSystem = null;
-  // Free Play village wiring (village-session.js); null in Story Mode.
+  // Village wiring (village-session.js). Story Mode stays null unless ?oneworld=1.
   let villageSession = null;
   const playerController = createPlayerController();
   const simulationWorker = createSimulationWorkerClient({
@@ -3308,7 +3309,7 @@ function bindUI({
     },
   };
 
-  if (state.campaign?.sandbox) {
+  if (state.campaign?.sandbox || isOneWorldEnabled()) {
     try {
       villageSession = createVillageSession({
         store,

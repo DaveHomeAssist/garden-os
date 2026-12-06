@@ -29,6 +29,7 @@ const AUTHORITY_ZONES = {
     bedSlots: 0,
     gate: { type: 'skill', quest: null, activeFestival: false, skill: 'social', level: 2, npc: null, minValue: null },
   },
+  village: { bedSlots: 0, gate: null },
 };
 
 export {

@@ -296,6 +296,7 @@ describe('ZoneManager', () => {
     expect(Object.keys(DEFAULT_ZONE_GATES).sort()).toEqual(Object.keys(WORLD_MAP.zones).sort());
     expect(DEFAULT_ZONE_GATES.player_plot).toEqual({});
     expect(DEFAULT_ZONE_GATES.neighborhood).toEqual({});
+    expect(DEFAULT_ZONE_GATES.village).toEqual({});
     expect(DEFAULT_ZONE_GATES.meadow).toEqual({
       message: WORLD_MAP.zones.meadow.gate.blockerMessage,
       skills: { foraging: 2 },

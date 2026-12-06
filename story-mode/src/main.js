@@ -132,12 +132,18 @@ async function startSession({ initialState, slot, viewport, planner }) {
     const zoneResourceTracker = new ResourceTracker();
     const zoneManager = new ZoneManager(scene.getRenderer?.(), store, zoneResourceTracker);
     registerAllZones(zoneManager, store, zoneResourceTracker);
-    // Village V0: Free Play saves only (Story Mode keeps its yard).
-    registerVillageZone(zoneManager, { slot, store });
+    // Village: Free Play always. Story saves only while ?oneworld=1 is on.
+    const villageReady = registerVillageZone(zoneManager, { slot, store });
 
-    // Transition to the player's current zone (or default to player_plot)
-    const startZone = packResult.state.campaign?.worldState?.currentZone ?? 'player_plot';
-    const startSpawn = resolveSavedSpawnPoint(startZone, packResult.state.campaign?.worldState?.lastSpawnPoint ?? null);
+    // Transition to the player's current zone (or default to player_plot).
+    // A story save left in the village with the flag off has no factory, so
+    // it opens the yard instead of a blank scene.
+    const requestedZone = packResult.state.campaign?.worldState?.currentZone ?? 'player_plot';
+    const startZone = requestedZone === 'village' && !villageReady ? 'player_plot' : requestedZone;
+    const startSpawn = resolveSavedSpawnPoint(
+      startZone,
+      startZone === requestedZone ? packResult.state.campaign?.worldState?.lastSpawnPoint ?? null : null,
+    );
     zoneManager.transitionTo(startZone, startSpawn);
 
     bindUI({
