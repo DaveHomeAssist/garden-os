@@ -81,7 +81,8 @@ export function createWalkAutopilot({ getPosition, getZoneId = () => null, onUnr
     target = null;
   }
 
-  function queue({ x, z, radius = 0.6, onArrive = null, stillValid = null, reachDistance = 0 }) {
+  function queue({ x, z, radius = 0.6, onArrive = null, stillValid = null, reachDistance = 0, reportBlocked = false }) {
+    clear();
     const zoneAtQueue = getZoneId();
     const arrive = onArrive
       ? () => {
@@ -102,6 +103,7 @@ export function createWalkAutopilot({ getPosition, getZoneId = () => null, onUnr
       z,
       radius,
       reachDistance,
+      reportBlocked,
       onArrive: arrive,
       bestDistance: Infinity,
       stallSeconds: 0,
@@ -145,8 +147,8 @@ export function createWalkAutopilot({ getPosition, getZoneId = () => null, onUnr
         // anyway (RuneScape reaches over the bed edge). Otherwise give up.
         if (stalled.onArrive && distance <= stalled.reachDistance) {
           stalled.onArrive();
-        } else if (stalled.onArrive) {
-          onUnreachable?.();
+        } else if (stalled.onArrive || stalled.reportBlocked) {
+          onUnreachable?.({ groundWalk: stalled.reportBlocked });
         }
         return { x: 0, z: 0 };
       }
