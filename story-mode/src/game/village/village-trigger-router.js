@@ -157,6 +157,23 @@ export function createVillageTriggerRouter({
     return true;
   }
 
+  /**
+   * The player left the garden some other way than "Back to village" (walked
+   * out through the yard gate, or travelled from the map): forget we were
+   * inside and drop the button without moving them. HUD declutter (Dec 2026):
+   * the button used to stay up in the Village after walking out of the yard.
+   */
+  function leftPlot() {
+    if (!insidePlot) return false;
+    insidePlot = false;
+    plotTrigger = null;
+    ui.leftPlot?.();
+    persist({ insidePlot: false });
+    ui.setMovementEnabled?.(true);
+    syncPrompt();
+    return true;
+  }
+
   /** E / Enter / Space, or a tap on the prompt. Returns true if it did something. */
   function activate() {
     if (disposed || openPanel || insidePlot) return false;
@@ -244,6 +261,7 @@ export function createVillageTriggerRouter({
     activate,
     handleEscape,
     exitPlot,
+    leftPlot,
     restore,
     registerFromPlacements,
     savePosition: () => persist(),

@@ -452,12 +452,24 @@ export function createVillageScene({
     // Landmark so the attribution is not stray content (axe "region").
     creditsEl.setAttribute('role', 'region');
     creditsEl.setAttribute('aria-label', 'Map credits');
-    creditsEl.textContent = `Street layout: ${layout.credits.join(' · ')}`;
-    Object.assign(creditsEl.style, {
-      position: 'fixed', right: '8px', bottom: 'calc(4px + env(safe-area-inset-bottom, 0px))', zIndex: '4',
-      font: '10px/1.3 "DM Mono", monospace', color: 'rgba(247,242,234,0.78)', background: 'rgba(30,17,10,0.45)',
-      padding: '2px 6px', borderRadius: '4px', pointerEvents: 'none', maxWidth: '70vw',
-    });
+    // HUD declutter (Dec 2026): a short "© OpenStreetMap" link instead of the
+    // two-line box. OSMF attribution guideline: the credit must name
+    // "OpenStreetMap", stay visible without interaction, and link to the
+    // licence (openstreetmap.org/copyright); the full credit line from the
+    // layout file is the link's title and accessible name. Styles live in
+    // village-overlays.css (.village-credits).
+    const fullCredit = `Street layout: ${layout.credits.join(' · ')}`;
+    const link = document.createElement('a');
+    link.className = 'village-credits__link';
+    link.href = 'https://www.openstreetmap.org/copyright';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = '© OpenStreetMap';
+    link.title = fullCredit;
+    link.setAttribute?.('aria-label', `© OpenStreetMap. ${fullCredit} (opens in a new tab)`);
+    // Test doubles for document may hand back bare objects.
+    if (typeof creditsEl.appendChild === 'function') creditsEl.appendChild(link);
+    else creditsEl.textContent = fullCredit;
     overlayParent.appendChild(creditsEl);
   }
 

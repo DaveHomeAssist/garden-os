@@ -174,7 +174,11 @@ export function createVillageSession({
   }
 
   const unsubscribe = store.subscribe((_next, action) => {
-    if (action?.type === Actions.ZONE_CHANGED) bindActiveZone();
+    if (action?.type !== Actions.ZONE_CHANGED) return;
+    // Out of the yard without the button (walked through the gate, or the
+    // map): "Back to village" no longer applies anywhere else.
+    bindActiveZone();
+    if (!travelling && router.isInsidePlot() && getCurrentZoneId() !== GARDEN_ZONE_ID) router.leftPlot();
   });
 
   if (startZone === GARDEN_ZONE_ID || startZone === VILLAGE_ZONE_ID) {

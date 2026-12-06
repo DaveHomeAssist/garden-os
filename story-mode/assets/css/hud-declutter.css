@@ -1,0 +1,160 @@
+/* HUD declutter (Dec 2026). Loaded last from main.js.
+
+   Dave, Dec 6: "i feel like we've totally lost control of how much clutter is
+   in the HUD". The 390x844 Village showed ~12 HUD items with overlaps: the
+   quest "Next:" line printed over the season header with the phase dots
+   through both, a four-line instruction paragraph over Maya's name tag, the
+   map credit as a two-line box. What changed:
+   - one objective line (#hud-objective: quest + distance, or the season goal)
+     under the season calendar; the tracker's own Next line steps aside;
+   - phones drop the phase dots (the calendar already names the phase);
+   - zone guides are one-time hints (.is-dismissed once read, ui-binder.js);
+   - the minimap starts collapsed on phones (minimap.js);
+   - the map credit is a small "© OpenStreetMap" link, always on screen;
+   - name tags fade under HUD boxes (hud-label-dodge.js).
+   tests/hud-layout-check.mjs keeps it that way: <= 5 persistent items on a
+   phone and no two HUD boxes overlapping, at 390x844 and 1280x720. */
+
+/* ── Objective line ─────────────────────────────────────────────── */
+body[data-design-language="field-kit"][data-story-screen="play"] #hud-objective.wayfinding-chip {
+  top: var(--hud-objective-top, calc(150px + env(safe-area-inset-top, 0px)));
+  bottom: auto;
+  left: var(--hud-safe-inline, 12px);
+  max-width: min(360px, calc(100vw - 2 * var(--hud-safe-inline, 12px)));
+  min-height: 40px;
+  padding: 6px 12px 6px 10px;
+  gap: 8px;
+  z-index: 24;
+}
+
+/* The prompt now sits well below the line; nothing to step aside for. */
+body:has(#village-prompt.is-visible) #hud-objective.wayfinding-chip {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+#hud-objective:not(.has-pointer) .wayfinding-chip__arrow {
+  display: none;
+}
+
+#hud-objective:not(.has-pointer) {
+  cursor: default;
+}
+
+#hud-objective .hud-objective__text {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The distance never truncates; the quest name gives way first. */
+#hud-objective .hud-objective__distance {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+#hud-objective .hud-objective__distance:empty {
+  display: none;
+}
+
+/* The tracker's Next line is the objective line now. */
+body:has(#hud-objective:not([hidden])) .quest-tracker__next {
+  display: none !important;
+}
+
+/* ── Zone hints: one-time ───────────────────────────────────────── */
+body[data-story-screen="play"] #phase-helper.is-dismissed {
+  display: none !important;
+}
+
+/* ── Map credit ─────────────────────────────────────────────────── */
+.village-credits {
+  position: fixed;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(30, 17, 10, 0.5);
+  font: 12px/1.4 "DM Mono", ui-monospace, monospace;
+  pointer-events: auto;
+}
+
+.village-credits__link {
+  color: #f7f2ea;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.village-credits__link:focus-visible {
+  outline: 2px solid #e8c84a;
+  outline-offset: 2px;
+}
+
+/* ── Phones ─────────────────────────────────────────────────────── */
+@media (max-width: 430px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+  body[data-design-language="field-kit"][data-story-screen="play"] #hud-objective.wayfinding-chip {
+    left: max(10px, env(safe-area-inset-left, 0px));
+    max-width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    min-height: 44px;
+    border: 0;
+    background: var(--phone-hud-well-strong, rgba(26, 18, 10, 0.62));
+    color: var(--phone-hud-ink, #fffaf0);
+    box-shadow: none;
+    font-size: 13px;
+  }
+
+  body[data-design-language="field-kit"][data-story-screen="play"] #hud-objective .wayfinding-chip__arrow {
+    border-bottom-color: #9fd18b;
+  }
+
+  /* The season calendar already says "Planning phase". */
+  body[data-design-language="field-kit"][data-story-screen="play"] #phase-dots {
+    display: none !important;
+  }
+
+  /* Folded quest tracker: its only visible part was the Next line. */
+  body[data-design-language="field-kit"][data-story-screen="play"]:not([data-phone-status="open"]):has(#hud-objective:not([hidden])) .quest-tracker {
+    display: none !important;
+  }
+
+  /* Hints go under the objective line, not over it. */
+  body[data-design-language="field-kit"][data-story-screen="play"] #phase-helper {
+    top: var(--hud-objective-bottom, calc(200px + env(safe-area-inset-top, 0px)));
+  }
+
+  /* Collapsed minimap: just the pill. */
+  body[data-design-language="field-kit"][data-story-screen="play"] .hud-minimap.is-collapsed {
+    min-width: 0;
+    padding: 4px 6px;
+  }
+}
+
+/* Landscape phones: the calendar and hint share the top row; keep the line
+   under the calendar and the hint centred as before. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body[data-design-language="field-kit"][data-story-screen="play"] #phase-helper {
+    top: calc(68px + env(safe-area-inset-top, 0px));
+  }
+  body[data-design-language="field-kit"][data-story-screen="play"] #hud-objective.wayfinding-chip {
+    max-width: min(300px, 45vw);
+  }
+}
+
+/* Desktop (not phones): the 🦗 sat on the score in the top-right rail, and
+   "Back to village" sat on the quest tracker (1280x720 layout check, Dec 6).
+   These rules do not apply at the phone HUD breakpoints, so the phone
+   layout stays as it passed. */
+@media (min-width: 431px) and (min-height: 501px) {
+  body[data-design-language="field-kit"][data-story-screen="play"] #fab-bug {
+    top: calc(72px + env(safe-area-inset-top, 0px));
+    right: 16px;
+  }
+
+  body[data-design-language="field-kit"][data-story-screen="play"] .bug-report-panel {
+    top: calc(128px + env(safe-area-inset-top, 0px));
+  }
+}

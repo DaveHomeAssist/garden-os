@@ -139,3 +139,32 @@ export function buildObjectiveText({
   if (phase === 'TRANSITION') return 'Season complete. Press Continue for the next chapter.';
   return '';
 }
+
+/**
+ * One short line for the objective line when no quest is active (between
+ * chapters, or a quest with nothing left to point at). Grow Light, Dec 6:
+ * show the season or harvest goal instead of an empty line. Never empty.
+ */
+export function buildShortGoalText({
+  phase,
+  season = 'spring',
+  sandbox = false,
+  planted = 0,
+  bedSize = 32,
+  minPlanted = 8,
+  nextPhaseLabel = null,
+} = {}) {
+  const seasonName = String(season || 'spring').replace(/^./, (c) => c.toUpperCase());
+  if (phase === 'PLANNING') {
+    if (season === 'winter') return sandbox ? 'Winter: plant cold-hardy crops or rest the bed' : 'Winter: look back on the year';
+    if (sandbox) return `${seasonName}: ${planted}/${bedSize} planted`;
+    if (planted < minPlanted) return `${seasonName}: plant ${minPlanted} crops (${planted}/${minPlanted})`;
+    return `${seasonName}: bed ready, start the season`;
+  }
+  if (phase === 'EARLY_SEASON' || phase === 'MID_SEASON' || phase === 'LATE_SEASON') {
+    return nextPhaseLabel ? `${seasonName}: tend the bed until ${nextPhaseLabel}` : `${seasonName}: tend the bed`;
+  }
+  if (phase === 'HARVEST') return `${seasonName}: harvest the bed`;
+  if (phase === 'TRANSITION') return `${seasonName} done: continue to the next season`;
+  return `${seasonName} in your garden`;
+}

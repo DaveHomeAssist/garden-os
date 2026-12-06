@@ -29,7 +29,7 @@ export function createBackToVillageButton(container, onClick) {
   button.innerHTML = '<span aria-hidden="true">←</span> <span class="village-back-button__lead">Back to </span>village';
   button.setAttribute('aria-label', 'Back to village (Esc)');
   button.style.cssText = `
-    position:fixed;top:calc(88px + env(safe-area-inset-top, 0px));right:calc(12px + env(safe-area-inset-right, 0px));z-index:40;
+    position:fixed;top:var(--hud-back-top, calc(88px + env(safe-area-inset-top, 0px)));right:calc(12px + env(safe-area-inset-right, 0px));z-index:40;
     min-height:44px;border:1px solid rgba(247,242,234,0.12);border-radius:999px;padding:8px 14px;
     font-family:'DM Mono',monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;
     background:#3a2516;color:#f7f2ea;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.4);
@@ -149,6 +149,10 @@ export function createVillageUiPorts(deps) {
       backButton?.remove();
       backButton = null;
       exitGardenScreen({ pose });
+    },
+    leftPlot: () => {
+      backButton?.remove();
+      backButton = null;
     },
     toast: (message) => showToast(message),
     describeNeighbourPlot: (plotId) => {

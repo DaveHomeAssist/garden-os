@@ -64,6 +64,9 @@ import {
 import { buildWorldMapModel, describeZoneArrival, HUB_NOTES, showWorldMapPanel } from './world-map.js';
 import { createWorldMapGraph } from './world-map-graph.js';
 import { createMinimap } from './minimap.js';
+import { auditHudLayout, hudAvoidRects } from './hud-layout-audit.js';
+import { planTagDodges, spriteScreenRect } from './hud-label-dodge.js';
+import { buildShortGoalText } from './plain-text.js';
 import { showInspectSheet } from './inspect-sheet.js';
 import { YARD_INSPECTABLES, buildInspectPayload } from '../data/yard-inspectables.js';
 import {
@@ -210,23 +213,77 @@ function bindUI({
   // Phones show a new objective in full once, then settle it to one line
   // (phone-hud.css); a tap still expands it. Objectives seen before in this
   // session come back already settled.
+  //
+  // HUD declutter (Dec 2026): zone guides ("Village: walk to the seed stand
+  // ... press E", "You're in the Meadow ...") are instructions, not a task, so
+  // they are a one-time hint per zone: shown in full, then gone after
+  // OBJECTIVE_FRESH_MS or the first input, remembered across sessions, and
+  // re-openable from the pause menu ("Show hint"). Step hints at home (plant,
+  // Start Season, Next, Continue) are the current task: they never go away
+  // while their step is open (Grow Light, Dec 6: keep tutorial steps up until
+  // each one is done); they only settle to one line on phones as before.
   const OBJECTIVE_FRESH_MS = 7000;
+  const HINT_MIN_SHOW_MS = 1200;
+  const HINTS_SEEN_KEY = 'gos-hud-hints-seen';
   const seenObjectives = new Set();
+  const seenGuideHints = new Set((() => {
+    try {
+      const raw = JSON.parse(globalThis.localStorage?.getItem(HINTS_SEEN_KEY) ?? '[]');
+      return Array.isArray(raw) ? raw.filter((entry) => typeof entry === 'string') : [];
+    } catch { return []; }
+  })());
+  function rememberGuideHint(text) {
+    seenGuideHints.add(text);
+    try { globalThis.localStorage?.setItem(HINTS_SEEN_KEY, JSON.stringify([...seenGuideHints].slice(-40))); } catch { /* private mode */ }
+  }
   let objectiveFreshTimer = 0;
-  function markObjectiveFresh(text) {
+  let objectiveFreshSince = 0;
+  let objectiveIsGuide = false;
+  let objectiveFallbackText = '';
+  function settleObjective() {
     if (!phaseHelper) return;
     clearTimeout(objectiveFreshTimer);
-    if (!text || seenObjectives.has(text)) {
+    phaseHelper.classList.remove('is-fresh');
+    if (objectiveIsGuide) phaseHelper.classList.add('is-dismissed');
+    scheduleObjectiveClampCheck();
+  }
+  function startObjectiveFresh() {
+    phaseHelper.classList.remove('is-dismissed');
+    phaseHelper.classList.add('is-fresh');
+    objectiveFreshSince = globalThis.performance?.now?.() ?? Date.now();
+    objectiveFreshTimer = setTimeout(settleObjective, OBJECTIVE_FRESH_MS);
+  }
+  function markObjectiveFresh(text, { guide = false } = {}) {
+    if (!phaseHelper) return;
+    clearTimeout(objectiveFreshTimer);
+    objectiveIsGuide = Boolean(guide && text);
+    phaseHelper.classList.remove('is-dismissed');
+    const seen = objectiveIsGuide ? seenGuideHints.has(text) : seenObjectives.has(text);
+    if (!text || seen) {
       phaseHelper.classList.remove('is-fresh');
+      if (objectiveIsGuide) phaseHelper.classList.add('is-dismissed');
       return;
     }
-    seenObjectives.add(text);
-    phaseHelper.classList.add('is-fresh');
-    objectiveFreshTimer = setTimeout(() => {
-      phaseHelper.classList.remove('is-fresh');
-      scheduleObjectiveClampCheck();
-    }, OBJECTIVE_FRESH_MS);
+    if (objectiveIsGuide) rememberGuideHint(text);
+    else seenObjectives.add(text);
+    startObjectiveFresh();
   }
+  /** Pause menu "Show hint": bring the current hint back for one more read. */
+  function showObjectiveHintAgain() {
+    if (!phaseHelper?.textContent) return;
+    clearTimeout(objectiveFreshTimer);
+    startObjectiveFresh();
+  }
+  // The first key or tap after a guide has been up a moment puts it away.
+  const onObjectiveFirstInput = (event) => {
+    if (!objectiveIsGuide || !phaseHelper?.classList.contains('is-fresh')) return;
+    if (event.target?.closest?.('#phase-helper, #pause-menu')) return;
+    const now = globalThis.performance?.now?.() ?? Date.now();
+    if (now - objectiveFreshSince < HINT_MIN_SHOW_MS) return;
+    settleObjective();
+  };
+  document.addEventListener('keydown', onObjectiveFirstInput, { signal: sessionListeners.signal, capture: true });
+  document.addEventListener('pointerdown', onObjectiveFirstInput, { signal: sessionListeners.signal, capture: true });
   sessionListeners.signal.addEventListener('abort', () => clearTimeout(objectiveFreshTimer));
   function setObjectiveExpanded(expanded) {
     if (!phaseHelper) return;
@@ -2046,6 +2103,15 @@ function bindUI({
 
       const foraging = letItGrowInteractionMode ? getForagingSummary() : { available: 0 };
       const nextPhase = { EARLY_SEASON: PHASES.MID_SEASON, MID_SEASON: PHASES.LATE_SEASON, LATE_SEASON: PHASES.HARVEST }[state.season.phase];
+      const helperZoneId = (inVillage || letItGrowInteractionMode) ? getCurrentZoneId() : 'player_plot';
+      objectiveFallbackText = buildShortGoalText({
+        phase: state.season.phase,
+        season: state.season.season,
+        sandbox: isSandboxRules(state.campaign),
+        planted,
+        bedSize: state.season.grid.length,
+        nextPhaseLabel: nextPhase ? getPhaseLabel(nextPhase) : null,
+      });
       helperText = buildObjectiveText({
         phase: state.season.phase,
         season: state.season.season,
@@ -2053,7 +2119,7 @@ function bindUI({
         planted,
         bedSize: state.season.grid.length,
         winterReviewSeen: Boolean(state.season.winterReviewSeen),
-        zoneId: (inVillage || letItGrowInteractionMode) ? getCurrentZoneId() : 'player_plot',
+        zoneId: helperZoneId,
         zoneName: getCurrentZoneName(),
         forageAvailable: foraging.available ?? 0,
         nextPhaseLabel: nextPhase ? getPhaseLabel(nextPhase) : null,
@@ -2062,7 +2128,7 @@ function bindUI({
       if (phaseHelper.textContent !== helperText) {
         phaseHelper.textContent = helperText;
         setObjectiveExpanded(false);
-        markObjectiveFresh(helperText);
+        markObjectiveFresh(helperText, { guide: Boolean(helperZoneId) && helperZoneId !== 'player_plot' });
       }
       phaseHelper.classList.toggle('is-visible', Boolean(helperText) && gameInputEnabled && !cutsceneMachine.isActive());
       scheduleObjectiveClampCheck();
@@ -3024,6 +3090,12 @@ function bindUI({
     pauseController.close();
     keysHelp.open();
   }, sessionSignal);
+  // One-time zone hints come back from here once they have faded.
+  document.getElementById('pause-hint')?.addEventListener('click', () => {
+    if (audioInitialized) audioManager.playSFX('ui_click');
+    pauseController.close();
+    showObjectiveHintAgain();
+  }, sessionSignal);
   inputManager.on('toggle_help', (payload) => {
     if (cutsceneMachine.isActive()) return;
     payload.preventDefault();
@@ -3153,6 +3225,66 @@ function bindUI({
     };
   }
 
+  // HUD stack: the objective line sits under the season calendar and the hint
+  // under the objective line, whatever height the calendar has at this size.
+  let hudAvoidCache = [];
+  let lastTagDodges = [];
+  function setRootPx(name, value) {
+    const root = document.documentElement;
+    const next = Number.isFinite(value) ? `${Math.round(value)}px` : '';
+    if (root.style.getPropertyValue(name) === next) return;
+    if (next) root.style.setProperty(name, next);
+    else root.style.removeProperty(name);
+  }
+  function syncHudStack() {
+    const calendar = document.getElementById('season-calendar');
+    let calendarBottom = null;
+    if (calendar?.getClientRects().length && getComputedStyle(calendar).display !== 'none') {
+      const rect = calendar.getBoundingClientRect();
+      if (rect.height > 0) calendarBottom = rect.bottom + 6;
+    }
+    setRootPx('--hud-objective-top', calendarBottom);
+    const line = wayfindingChip.element;
+    const lineRect = !line.hidden ? line.getBoundingClientRect() : null;
+    setRootPx('--hud-objective-bottom', lineRect?.height ? lineRect.bottom + 6 : calendarBottom);
+    // Desktop: sit "Back to village" just under the quest tracker so they
+    // don't overlap (layout check at 1280x720). Phones keep the 88px default.
+    let backTop = null;
+    const desktop = (window.innerWidth ?? 0) >= 431 && (window.innerHeight ?? 0) >= 501;
+    const tracker = document.querySelector('.quest-tracker');
+    if (desktop && tracker && !tracker.hidden) {
+      const cs = getComputedStyle(tracker);
+      if (cs.display !== 'none' && cs.visibility !== 'hidden') {
+        const tr = tracker.getBoundingClientRect();
+        if (tr.height > 0) backTop = tr.bottom + 8;
+      }
+    }
+    setRootPx('--hud-back-top', backTop);
+    hudAvoidCache = hudAvoidRects();
+  }
+  // NPC name tags fade while they sit under a HUD box (hud-label-dodge.js).
+  function dodgeNameTags(zone) {
+    const figures = Array.isArray(zone?.npcFigures) ? zone.npcFigures : null;
+    const projY = zone?.camera?.projectionMatrix?.elements?.[5];
+    if (!figures?.length || !projY) {
+      lastTagDodges = [];
+      return;
+    }
+    const viewportHeight = zoneManager?.renderer?.domElement?.clientHeight || window.innerHeight;
+    const tags = figures.map((figure) => {
+      const info = figure.getTagInfo?.();
+      const projected = info ? zoneManager?.projectWorldPosition?.(info.anchor) : null;
+      return {
+        id: figure.npcId,
+        rect: projected?.visible
+          ? spriteScreenRect(projected, { scaleX: info.scaleX, scaleY: info.scaleY, projY, viewportHeight })
+          : null,
+      };
+    });
+    lastTagDodges = planTagDodges(tags, hudAvoidCache);
+    lastTagDodges.forEach((entry, index) => figures[index].setTagDodged?.(entry.dodged));
+  }
+
   function syncTownGuides(dt, playerState) {
     const zoneId = getCurrentZoneId();
     syncCalvinInteractable(zoneId);
@@ -3197,6 +3329,9 @@ function bindUI({
     const dx = objectiveTarget && playerPos ? objectiveTarget.x - playerPos.x : 0;
     const dz = objectiveTarget && playerPos ? objectiveTarget.z - playerPos.z : 0;
     const yaw = activeZone?.getCameraAzimuth?.() ?? scene.getCameraAzimuth?.() ?? 0;
+    // The season goal fills the objective line when no quest is active,
+    // unless the step hint is already on screen saying the same thing.
+    const stepHintUp = Boolean(phaseHelper?.classList.contains('is-visible') && !phaseHelper.classList.contains('is-dismissed'));
     wayfindingChip.update({
       pointer: objectiveTarget ? { ...objectiveTarget, distance: Math.hypot(dx, dz) } : null,
       destinationName: zoneDisplayName(wayfindingDestination),
@@ -3204,7 +3339,11 @@ function bindUI({
       dx,
       dz,
       visible: pointerOn,
+      objectiveText: cachedObjective?.text ?? '',
+      fallbackText: stepHintUp ? '' : objectiveFallbackText,
     });
+    if (townSyncTimer === 0.4) syncHudStack();
+    dodgeNameTags(activeZone);
     worldGuides.setObjectiveTarget(objectiveTarget);
     worldGuides.update(dt, playerPos);
     minimap.update({
@@ -3345,6 +3484,13 @@ function bindUI({
         return activeZone?.getPlayerActionKind?.() ?? scene.getPlayerActionKind?.() ?? null;
       },
       getNextObjective: () => questController.getNextObjective?.() ?? null,
+      /** HUD layout audit (tests/hud-layout-check.mjs): counts and overlaps. */
+      getHudAudit: () => {
+        syncHudStack();
+        return auditHudLayout({ labels: lastTagDodges });
+      },
+      getNameTags: () => lastTagDodges.map((entry) => ({ ...entry })),
+      travelTo: (zoneId) => travelToZone(zoneId),
       getNpcs: () => (shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.()?.getNpcDebug?.() ?? [] : []),
       project: (x, z) => (shouldRenderActiveZone()
         ? zoneManager?.projectWorldPosition?.({ x, y: 0, z })

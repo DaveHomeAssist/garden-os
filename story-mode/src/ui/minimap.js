@@ -337,6 +337,24 @@ function drawDiamond(ctx, x, y, radius, fill, stroke) {
   }
 }
 
+// HUD declutter (Dec 2026): on phones the minimap starts collapsed to its
+// corner pill (zone name, M for the World Map, + to open). One tap on + opens
+// it; the choice is remembered. Larger screens start open as before.
+export const MINIMAP_COLLAPSED_KEY = 'gos-minimap-collapsed';
+export const MINIMAP_PHONE_QUERY = '(max-width: 430px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px)';
+
+/** Saved choice ('1' collapsed / '0' open) wins; otherwise collapsed on phones. */
+export function initialMinimapCollapsed({ storage = globalThis.localStorage, matchMedia = globalThis.matchMedia } = {}) {
+  try {
+    const saved = storage?.getItem?.(MINIMAP_COLLAPSED_KEY);
+    if (saved === '1') return true;
+    if (saved === '0') return false;
+  } catch { /* private mode */ }
+  try {
+    return Boolean(typeof matchMedia === 'function' && matchMedia(MINIMAP_PHONE_QUERY)?.matches);
+  } catch { return false; }
+}
+
 export function createMinimap({
   container = globalThis.document?.getElementById?.('app') ?? globalThis.document?.body,
   onOpenWorldMap = null,
@@ -434,7 +452,13 @@ export function createMinimap({
   const handleOpenMap = () => {
     if (typeof onOpenWorldMap === 'function') onOpenWorldMap();
   };
-  const handleToggle = () => setCollapsed(!collapsed);
+  const handleToggle = () => {
+    setCollapsed(!collapsed);
+    // Draw straight away on open rather than waiting for the player to move.
+    if (!collapsed) { lastPoseKey = ''; lastDrawAt = -Infinity; }
+    try { globalThis.localStorage?.setItem(MINIMAP_COLLAPSED_KEY, collapsed ? '1' : '0'); } catch { /* private mode */ }
+  };
+  setCollapsed(initialMinimapCollapsed());
 
   worldMapBtn.addEventListener('click', handleOpenMap);
   canvasWrap.addEventListener('click', handleOpenMap);
