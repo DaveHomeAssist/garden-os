@@ -528,8 +528,7 @@ try {
 
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#title-screen', { state: 'visible', timeout: 60000 });
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Continue Free Play', exact: true }).click();
+  await page.locator('[data-slot="freeplay"] [data-action="continue"]').click();
   await page.waitForFunction(() => document.body.dataset.storyScreen === 'play', null, { timeout: 120000 });
   await waitForCanvasPaint(page);
   await page.waitForFunction(() => {

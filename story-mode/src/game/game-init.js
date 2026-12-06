@@ -1,11 +1,12 @@
-import { FREEPLAY_SAVE_TARGET } from './save-target.js';
+import { FREEPLAY_SAVE_TARGET, isPersistentSaveTarget } from './save-target.js';
 import { createGameState, createSandboxState, createSeasonState, createPlannerState } from './state.js';
 import { Store } from './store.js';
 import {
   deleteCampaign,
-  hasSaveTarget,
+  getSandboxSaveEntry,
   listSaves,
   listSavesWithAuthoritySnapshots,
+  loadAuthoritySnapshotSave,
   loadBestAvailableSave,
   loadSeasonState,
   saveCampaign,
@@ -169,12 +170,17 @@ function syncTitleInteractivity(isTitle) {
   }
 }
 
-function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthority = true } = {}) {
+function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthority = true, sandboxCampaign = null } = {}) {
   const titleScreen = document.getElementById('title-screen');
   const slotsContainer = document.getElementById('save-slots');
   const modesContainer = document.getElementById('title-modes');
   const actionsContainer = document.getElementById('title-actions');
   if (!titleScreen || !slotsContainer) return;
+
+  const worldEntries = [
+    ...saveEntries.filter((entry) => entry.slot !== FREEPLAY_SAVE_TARGET),
+    getSandboxSaveEntry({ authorityCampaign: sandboxCampaign }),
+  ];
 
   document.body.dataset.storyScreen = 'title';
   delete document.body.dataset.season;
@@ -182,11 +188,13 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
   titleScreen.style.display = '';
   syncTitleInteractivity(true);
 
-  slotsContainer.innerHTML = saveEntries.map((entry) => {
+  slotsContainer.innerHTML = worldEntries.map((entry) => {
+    const isSandbox = entry.slot === FREEPLAY_SAVE_TARGET;
+    const slotLabel = isSandbox ? 'Sandbox' : `Slot ${entry.slot + 1}`;
     if (entry.isCorrupt) {
       return `
         <div class="save-slot-card save-slot-card--corrupt progress-low" data-slot="${entry.slot}">
-          <div class="save-slot-label">Slot ${entry.slot + 1}</div>
+          <div class="save-slot-label">${slotLabel}</div>
           <div class="save-slot-empty-copy">This save data is unreadable. Start over or delete the damaged slot.</div>
           <div class="save-slot-empty-label">Save Unreadable</div>
           <div class="save-slot-actions">
@@ -199,8 +207,8 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
     if (entry.isEmpty) {
       return `
         <div class="save-slot-card save-slot-card--empty" data-slot="${entry.slot}">
-          <div class="save-slot-label">Slot ${entry.slot + 1}</div>
-          <div class="save-slot-empty-copy">Start a fresh neighborhood garden ledger.</div>
+          <div class="save-slot-label">${slotLabel}</div>
+          <div class="save-slot-empty-copy">${isSandbox ? 'Every crop unlocked, with no story chapters.' : 'Start a fresh neighborhood garden ledger.'}</div>
           <div class="save-slot-empty-label">Empty Slot</div>
           <button type="button" class="save-slot-btn save-slot-btn--primary" data-action="new" data-slot="${entry.slot}">New Game</button>
         </div>`;
@@ -223,7 +231,7 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
     return `
       <div class="save-slot-card save-slot-card--occupied ${progressCls}" data-slot="${entry.slot}">
         <div>
-          <div class="save-slot-label">Slot ${entry.slot + 1}</div>
+          <div class="save-slot-label">${slotLabel}</div>
           <div class="save-slot-stamps">
             <span class="save-slot-stamp">${escapeHtml(gardenerName)}</span>
             <span class="save-slot-stamp">${escapeHtml(seasonLabel)}</span>
@@ -231,9 +239,11 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
           </div>
           <div class="save-slot-chapter">
             <span class="season-emoji">${escapeHtml(entry.seasonEmoji ?? '')}</span>
-            ${entry.campaign?.postCampaign || entry.chapter === 99
-              ? 'Free Play · story complete'
-              : entry.campaign?.complete ? 'Story complete' : `Chapter ${escapeHtml(Math.min(Number(entry.chapter) || 1, 12))}`}
+            ${isSandbox
+              ? (entry.campaign?.postCampaign ? 'Sandbox · story complete' : 'Sandbox')
+              : entry.campaign?.postCampaign || entry.chapter === 99
+                ? 'Free Play · story complete'
+                : entry.campaign?.complete ? 'Story complete' : `Chapter ${escapeHtml(Math.min(Number(entry.chapter) || 1, 12))}`}
           </div>
           <div class="save-slot-meta">Score ${escapeHtml(entry.score ?? 0)} &middot; Updated ${escapeHtml(dateStr)}</div>
           <div class="save-slot-ledger">
@@ -245,7 +255,7 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
         </div>
         <div class="save-slot-actions">
           <button type="button" class="save-slot-btn save-slot-btn--primary" data-action="continue" data-slot="${entry.slot}">Continue</button>
-          <button type="button" class="save-slot-btn" data-action="export" data-slot="${entry.slot}" aria-label="Export Slot ${entry.slot + 1} to a file">Export</button>
+          <button type="button" class="save-slot-btn" data-action="export" data-slot="${entry.slot}" aria-label="Export ${slotLabel} to a file">Export</button>
           <button type="button" class="save-slot-btn save-slot-btn--danger" data-action="delete" data-slot="${entry.slot}">Delete</button>
         </div>
       </div>`;
@@ -262,11 +272,7 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
     freshModes.innerHTML = `
       <button type="button" class="mode-card mode-card--active" data-mode="story" aria-pressed="true">
         <span class="mode-card__lead"><span class="mode-icon" aria-hidden="true">📖</span><span>Story Mode</span></span>
-        <span class="mode-desc">3 save slots · local with optional signed backup</span>
-      </button>
-      <button type="button" class="mode-card mode-card--selectable" data-mode="freeplay" aria-pressed="false">
-        <span class="mode-card__lead"><span class="mode-icon" aria-hidden="true">🌿</span><span>Free Play</span></span>
-        <span class="mode-desc">Saved independently · resume after refresh</span>
+        <span class="mode-desc">Story slots and one Sandbox world, saved on this device</span>
       </button>
       <button type="button" class="mode-card mode-card--selectable" data-mode="planner" aria-pressed="false">
         <span class="mode-card__lead"><span class="mode-icon" aria-hidden="true">📐</span><span>Planner</span></span>
@@ -292,8 +298,7 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
 
     let selectedMode = 'story';
     const modeCopy = {
-      story: 'Story Mode uses three persistent save slots.',
-      freeplay: 'Free Play saves its own world separately from your Story slots.',
+      story: 'Story slots and the Sandbox world are saved on this device.',
       planner: 'Story Planner is session only. Use the main Garden OS Planner to save beds.',
     };
 
@@ -355,35 +360,6 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
     });
 
     titleScreen.querySelector('.freeplay-start-btn')?.remove();
-    const freeplayBtn = document.createElement('button');
-    freeplayBtn.type = 'button';
-    freeplayBtn.className = 'save-slot-btn save-slot-btn--primary freeplay-start-btn';
-    freeplayBtn.textContent = hasSaveTarget(FREEPLAY_SAVE_TARGET) ? 'Continue Free Play' : 'Start Free Play';
-    freeplayBtn.style.display = 'none';
-    freeplayBtn.addEventListener('click', async () => {
-      freeplayBtn.disabled = true;
-      let restored = { campaign: null, season: null };
-      try {
-        await waitForSessionFlush();
-        restored = await loadBestAvailableSave(FREEPLAY_SAVE_TARGET);
-      } catch (error) {
-        // H2: blocked IndexedDB / storage must not leave the button dead.
-        console.warn('[GOS] Free Play save unavailable, starting fresh:', error?.message ?? error);
-      }
-      const initialState = restored.campaign
-        ? createInitialState(FREEPLAY_SAVE_TARGET, restored.campaign, restored.season)
-        : createSandboxState();
-      dismissTitleScreen(titleScreen, () => {
-        onStart({
-          slot: FREEPLAY_SAVE_TARGET,
-          viewport: document.getElementById('viewport'),
-          initialState,
-          sandbox: true,
-        });
-      });
-    });
-    freshSlots.parentNode.insertBefore(freeplayBtn, freshSlots.nextSibling);
-
     titleScreen.querySelector('.planner-start-btn')?.remove();
     const plannerBtn = document.createElement('button');
     plannerBtn.type = 'button';
@@ -403,10 +379,8 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
     freshSlots.parentNode.insertBefore(plannerBtn, freshSlots.nextSibling);
 
     function updateSlotsVisibility() {
-      const isFreeplay = selectedMode === 'freeplay';
       const isPlanner = selectedMode === 'planner';
-      freshSlots.style.display = (isFreeplay || isPlanner) ? 'none' : '';
-      freeplayBtn.style.display = isFreeplay ? '' : 'none';
+      freshSlots.style.display = isPlanner ? 'none' : '';
       plannerBtn.style.display = isPlanner ? '' : 'none';
     }
 
@@ -446,12 +420,13 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
   }
 
   async function exportFromTitle(slot, launcher) {
-    const file = await exportStoredSlots({ slots: Number.isInteger(slot) ? [slot] : null });
+    const oneWorld = isPersistentSaveTarget(slot) ? [slot] : null;
+    const file = await exportStoredSlots({ slots: oneWorld });
     if (!file) {
       await showSaveFileError('There are no saves to export yet. Start a game in a slot first.', { launcher });
       return;
     }
-    downloadSaveFile(file, { slot: Number.isInteger(slot) ? slot : null });
+    downloadSaveFile(file, { slot: isPersistentSaveTarget(slot) ? slot : null });
   }
 
   async function importFromTitle(launcher) {
@@ -468,14 +443,24 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
 
   if (hydrateAuthority) {
     void waitForSessionFlush()
-      .then(() => listSavesWithAuthoritySnapshots())
-      .then((hydratedEntries) => {
+      .then(() => Promise.all([
+        listSavesWithAuthoritySnapshots(),
+        loadAuthoritySnapshotSave(FREEPLAY_SAVE_TARGET),
+      ]))
+      .then(([hydratedEntries, sandboxAuthority]) => {
+        const nextSandbox = sandboxAuthority?.campaign ?? null;
+        const sandboxChanged = titleSaveSignature([getSandboxSaveEntry()])
+          !== titleSaveSignature([getSandboxSaveEntry({ authorityCampaign: nextSandbox })]);
         if (
           document.body.dataset.storyScreen === 'title'
           && !titleScreen.classList.contains('is-exiting')
-          && shouldRefreshTitleSaves(saveEntries, hydratedEntries)
+          && (shouldRefreshTitleSaves(saveEntries, hydratedEntries) || sandboxChanged)
         ) {
-          renderTitleScreen(onStart, { saveEntries: hydratedEntries, hydrateAuthority: false });
+          renderTitleScreen(onStart, {
+            saveEntries: hydratedEntries,
+            hydrateAuthority: false,
+            sandboxCampaign: nextSandbox,
+          });
         }
       })
       .catch((error) => {
@@ -526,10 +511,13 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
     if (!button) return;
 
     const action = button.dataset.action;
-    const slot = parseInt(button.dataset.slot, 10);
+    const slot = button.dataset.slot === FREEPLAY_SAVE_TARGET
+      ? FREEPLAY_SAVE_TARGET
+      : parseInt(button.dataset.slot, 10);
+    const slotLabel = slot === FREEPLAY_SAVE_TARGET ? 'the Sandbox world' : `Slot ${slot + 1}`;
 
     if (action === 'delete') {
-      if (!confirm(`Delete save in Slot ${slot + 1}? This cannot be undone.`)) return;
+      if (!confirm(`Delete save in ${slotLabel}? This cannot be undone.`)) return;
       deleteCampaign(slot);
       renderTitleScreen(onStart);
       return;
@@ -537,6 +525,18 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
 
     if (action === 'export') {
       void exportFromTitle(slot, button);
+      return;
+    }
+
+    if (action === 'new' && slot === FREEPLAY_SAVE_TARGET) {
+      dismissTitleScreen(titleScreen, () => {
+        onStart({
+          slot: FREEPLAY_SAVE_TARGET,
+          viewport: document.getElementById('viewport'),
+          initialState: createSandboxState(),
+          sandbox: true,
+        });
+      });
       return;
     }
 
@@ -548,12 +548,13 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
     if (action === 'continue') {
       button.disabled = true;
       const initialState = await createInitialStateFromSave(slot);
-      setActiveSaveSlot(slot);
+      if (slot !== FREEPLAY_SAVE_TARGET) setActiveSaveSlot(slot);
       dismissTitleScreen(titleScreen, () => {
         onStart({
           slot,
           viewport: document.getElementById('viewport'),
           initialState,
+          sandbox: slot === FREEPLAY_SAVE_TARGET,
         });
       });
     }

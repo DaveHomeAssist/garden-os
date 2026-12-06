@@ -157,8 +157,7 @@ try {
     };
     try {
       await p.goto(URL);
-      await p.locator('[data-mode="freeplay"]').click();
-      await p.getByRole('button', { name: 'Start Free Play', exact: true }).click();
+      await p.locator('[data-slot="freeplay"] [data-action="new"]').click();
       await waitFor(() => { const d = window.gardenOS?.village?.getDebugState?.(); return d && d.zone === 'player_plot' && !d.travelling; });
       await p.waitForTimeout(1800);
       await snap('00-yard-hud');

@@ -33,8 +33,7 @@ await p.evaluate(async ([season, phase]) => {
   await session.persistGameState(); session.cleanup(); await waitForSessionFlush();
 }, [SEASON, PHASE]);
 await p.reload(); await p.waitForTimeout(1500);
-await p.locator('[data-mode="freeplay"]').tap();
-const cont = p.getByRole('button', { name: /Continue Free Play/i });
+const cont = p.locator('[data-slot="freeplay"] [data-action="continue"]');
 await cont.waitFor({ timeout: 15000 }); await cont.tap();
 await p.waitForFunction(() => typeof window.render_game_to_text === 'function', null, { timeout: 30000 });
 await p.waitForFunction(() => { const d = window.gardenOS?.village?.getDebugState?.(); return d && d.zone === 'player_plot' && !d.travelling; }, null, { timeout: 60000 });

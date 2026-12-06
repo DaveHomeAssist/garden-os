@@ -133,8 +133,7 @@ for (const vp of VPS) {
     const waitFor = (fn, arg, timeout = 60000) => p.waitForFunction(fn, arg, { timeout, polling: 100 });
     try {
       await p.goto(URL);
-      await p.locator('[data-mode="freeplay"]').click();
-      await p.getByRole('button', { name: 'Start Free Play', exact: true }).click();
+      await p.locator('[data-slot="freeplay"] [data-action="new"]').click();
       await waitFor(() => { const d = window.gardenOS?.village?.getDebugState?.(); return d && d.zone === 'player_plot' && !d.travelling; });
       await p.waitForTimeout(1500);
       await capture(p, vp, '05-yard-hud');

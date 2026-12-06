@@ -27,7 +27,8 @@ const ROWS = 4;
 const CELL_COUNT = COLS * ROWS;
 // v10: campaign.village { position [x,z], facingY, insidePlot } (Free Play village).
 // v11: the village shops spend currency.balance; legacy campaign.tokens fold into it on load.
-const CAMPAIGN_SCHEMA_VERSION = 11;
+// v12: one envelope (version, mode, chapter, season, zone, pose, garden) for Story and Sandbox.
+const CAMPAIGN_SCHEMA_VERSION = 12;
 const GRID_UNLOCKS = [
   { cols: 8, rows: 4, chapter: 1, gardeningLevel: 1 },
   { cols: 8, rows: 6, chapter: 6, gardeningLevel: 5 },
@@ -139,6 +140,7 @@ function createCampaignState() {
   inventory = addItemToInventoryState(inventory, 'mulch_bag', 3).inventory;
   return {
     version: CAMPAIGN_SCHEMA_VERSION,
+    mode: 'story',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     currentChapter: 1,
@@ -258,6 +260,7 @@ function createSandboxState() {
   const SANDBOX_COLS = COLS;
   const SANDBOX_ROWS = ROWS;
   campaign.sandbox = true;
+  campaign.mode = 'sandbox';
   campaign.currentChapter = 99;
   campaign.freePlaySeasonIndex = 0;
   ensureFreePlayProgress(campaign);

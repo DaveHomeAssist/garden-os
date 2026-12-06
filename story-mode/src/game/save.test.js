@@ -186,7 +186,7 @@ describe('save', () => {
 
     expect(loaded.questLog.gus_tomatoes.state).toBe('ACCEPTED');
     expect(loaded.reputation.old_gus).toBe(20);
-    expect(loaded.worldState.currentZone).toBe('neighborhood');
+    expect(loaded.worldState.currentZone).toBe('village');
     expect(loaded.playerProfile.displayName).toBe('Ana');
     expect(loaded.playerProfile.outfit).toBe('workDenim');
     expect(loaded.version).toBe(CAMPAIGN_SCHEMA_VERSION);
