@@ -16,6 +16,8 @@ describe('village engine interface', () => {
     expect(names.filter((n) => n === 'village-road')).toHaveLength(1);
     expect(names.filter((n) => n === 'village-sidewalk')).toHaveLength(1);
     expect(names.filter((n) => n === 'village-house_graybox-walls')).toHaveLength(1);
+    expect(names.filter((n) => n === 'town-dressing:opaque')).toHaveLength(1);
+    expect(names.filter((n) => n === 'town-dressing:glass')).toHaveLength(1);
     expect(v.getDebugState().instancedKinds.length).toBeGreaterThanOrEqual(10);
     v.dispose();
   });

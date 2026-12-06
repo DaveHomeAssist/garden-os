@@ -18,13 +18,17 @@
  *
  * Draw-call shape: one InstancedMesh per graybox asset part, one road mesh,
  * one sidewalk mesh, one ground, one sky, one merged props_set1 mesh, the
- * treeline variants and the player rig. Nothing here opens UI.
+ * treeline variants, one merged town-dressing mesh (the Neighborhood houses
+ * and forage props) and the player rig. Nothing here opens UI.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getVillageLayout } from './village-layout.js';
+import WORLD_MAP from 'specs/WORLD_MAP.json';
+import { buildTownDressing, villageTownZoneDef } from '../props/town-props.js';
+import { NEIGHBORHOOD_DRESSING } from '../zones/neighborhood.js';
 import { createTriggerTracker } from './village-triggers.js';
 import { createFollowRig, dampFactor, resolveFollowFrame, segmentHitsOrientedBox, treeInViewCorridor } from './follow-camera.js';
 import { buildWalkGrid, findPath, createPathWalker, hasLineOfSight } from '../../game/village-path.js';
@@ -279,6 +283,13 @@ export function createVillageScene({
       instanced.push(mesh);
     }
   }
+
+  // Neighborhood houses and forage props, one opaque mesh and one glass mesh.
+  // South of the home plot, off the straight walk to the meadow seam.
+  buildTownDressing(NEIGHBORHOOD_DRESSING, villageTownZoneDef(WORLD_MAP.zones.neighborhood), {
+    labels: false,
+    merge: true,
+  }).forEach((prop) => scene.add(prop));
 
   // ---- treeline just outside the walk bounds (instanced per variant)
   const rng = makeRng(layout.seed ?? 1);
