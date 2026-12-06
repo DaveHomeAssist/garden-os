@@ -17,15 +17,17 @@ export function townStreetToVillage(position) {
 /** Blockers, forage spots and standing slots from the retired street. */
 export const TOWN_STREET = Object.freeze({
   blockers: [
-    { id: 'house_west', minX: -5.9, maxX: -3.5, minZ: 3.9, maxZ: 5.7 },
-    { id: 'house_east', minX: 3.6, maxX: 5.6, minZ: 1.4, maxZ: 3.0 },
-    { id: 'cottage_south', minX: -2.6, maxX: -0.2, minZ: -4.2, maxZ: -2.8 },
+    // Village yards west of Bramble Lane (Gus, Lila) and south of Hollyhock (Maya).
+    // Local metres; villageTownZoneDef adds TOWN_STREET_ORIGIN.
+    { id: 'house_west', minX: -13.2, maxX: -10.8, minZ: -3.4, maxZ: -1.6 },
+    { id: 'house_east', minX: 3.5, maxX: 5.5, minZ: -7.8, maxZ: -6.2 },
+    { id: 'cottage_south', minX: -8.7, maxX: -6.3, minZ: -2.2, maxZ: -0.8 },
   ],
   foraging: {
     spots: [
-      { id: 'neighborhood_mailbox_mint', type: 'herb_patch', position: { x: -4.8, z: 0.2 }, xpGained: 50 },
-      { id: 'neighborhood_corner_bed', type: 'wildflower_field', position: { x: 2.8, z: 4.8 }, xpGained: 50 },
-      { id: 'neighborhood_curb_stones', type: 'rock_pile', position: { x: 5.3, z: -2.4 }, xpGained: 50 },
+      { id: 'neighborhood_mailbox_mint', type: 'herb_patch', position: { x: -12.0, z: -4.5 }, xpGained: 50 },
+      { id: 'neighborhood_corner_bed', type: 'wildflower_field', position: { x: 4.5, z: -5.0 }, xpGained: 50 },
+      { id: 'neighborhood_curb_stones', type: 'rock_pile', position: { x: -5.0, z: -0.5 }, xpGained: 50 },
     ],
   },
 });
@@ -34,11 +36,11 @@ export const TOWN_STREET_DRESSING = Object.freeze({
   houses: [
     { blocker: 'house_west', style: 'gus', door: 'east' },
     { blocker: 'house_east', style: 'maya', door: 'west' },
-    { blocker: 'cottage_south', style: 'lila', door: 'front' },
+    { blocker: 'cottage_south', style: 'lila', door: 'east' },
   ],
   props: [
-    { kind: 'corner_bed', spot: 'neighborhood_corner_bed', fallback: { x: 2.8, z: 4.8 } },
-    { kind: 'mailbox_row', spot: 'neighborhood_mailbox_mint', fallback: { x: -4.8, z: 0.2 } },
-    { kind: 'curb_stones', spot: 'neighborhood_curb_stones', fallback: { x: 5.3, z: -2.4 } },
+    { kind: 'corner_bed', spot: 'neighborhood_corner_bed', fallback: { x: 4.5, z: -5.0 } },
+    { kind: 'mailbox_row', spot: 'neighborhood_mailbox_mint', fallback: { x: -12.0, z: -4.5 } },
+    { kind: 'curb_stones', spot: 'neighborhood_curb_stones', fallback: { x: -5.0, z: -0.5 } },
   ],
 });

@@ -80,8 +80,8 @@ const NPC_REGISTRY = {
     defaultEmotion: 'neutral',
     portrait: 'old_gus',
     schedule: {
-      spring: { zone: 'village', position: townStreetToVillage({ x: -3, z: 4 }) },
-      summer: { zone: 'village', position: townStreetToVillage({ x: -3, z: 4 }) },
+      spring: { zone: 'village', position: townStreetToVillage({ x: -10.0, z: -2.5 }) },
+      summer: { zone: 'village', position: townStreetToVillage({ x: -10.0, z: -2.5 }) },
       fall: { zone: 'forest_edge', position: getZoneNpcPosition('forest_edge', 'old_gus', { x: -4, z: 3 }) },
       winter: { zone: 'forest_edge', position: getZoneNpcPosition('forest_edge', 'old_gus', { x: -4, z: 3 }) },
     },
@@ -144,9 +144,9 @@ const NPC_REGISTRY = {
     defaultEmotion: 'warm',
     portrait: 'lila',
     schedule: {
-      spring: { zone: 'village', position: townStreetToVillage({ x: -1, z: -3 }) },
-      summer: { zone: 'village', position: townStreetToVillage({ x: -1, z: -3 }) },
-      fall: { zone: 'village', position: townStreetToVillage({ x: -1, z: -3 }) },
+      spring: { zone: 'village', position: townStreetToVillage({ x: -5.2, z: -1.5 }) },
+      summer: { zone: 'village', position: townStreetToVillage({ x: -5.2, z: -1.5 }) },
+      fall: { zone: 'village', position: townStreetToVillage({ x: -5.2, z: -1.5 }) },
       winter: { zone: 'greenhouse', position: getZoneNpcPosition('greenhouse', 'lila', { x: 0, z: -2 }) },
     },
     reputation: { initial: 0, decayPerSeason: 1 },
@@ -172,7 +172,7 @@ const NPC_REGISTRY = {
   // (Nov 30 town update). Their requests still post to the board too.
   neighbor_pat: neighborEntry({
     id: 'neighbor_pat', name: 'Pat', role: 'Weekend Gardener', personality: 'Chatty, generous, competitive about carrots',
-    questFocus: 'Starter plantings, block swaps', emotion: 'warm', home: { x: 2.3, z: 3.1 },
+    questFocus: 'Starter plantings, block swaps', emotion: 'warm', home: { x: 2.4, z: -8.0 },
     greeting: {
       stranger: 'Hey, neighbor! You the one with the cedar bed?',
       acquaintance: 'There you are. Got a minute? I always have a minute.',
@@ -184,7 +184,7 @@ const NPC_REGISTRY = {
   }),
   neighbor_sam: neighborEntry({
     id: 'neighbor_sam', name: 'Sam', role: 'Beekeeper', personality: 'Calm, patient, a little bee-obsessed',
-    questFocus: 'Pollinator flowers, hive health', emotion: 'neutral', home: { x: 5.4, z: -3.6 },
+    questFocus: 'Pollinator flowers, hive health', emotion: 'neutral', home: { x: 7.0, z: -6.0 },
     greeting: {
       stranger: 'Easy steps. The bees can tell when you rush.',
       acquaintance: 'Hello again. The hive is in a good mood today.',
@@ -196,7 +196,7 @@ const NPC_REGISTRY = {
   }),
   neighbor_jo: neighborEntry({
     id: 'neighbor_jo', name: 'Jo', role: 'Composter', personality: 'Blunt, funny, proud of the pile',
-    questFocus: 'Compost, scraps, soil', emotion: 'neutral', home: { x: -5.3, z: -1.9 },
+    questFocus: 'Compost, scraps, soil', emotion: 'neutral', home: { x: -10.4, z: -4.0 },
     greeting: {
       stranger: 'Watch your step. That pile has opinions.',
       acquaintance: 'Got scraps? No? Still nice to see you.',
@@ -208,7 +208,7 @@ const NPC_REGISTRY = {
   }),
   neighbor_robin: neighborEntry({
     id: 'neighbor_robin', name: 'Robin', role: 'Birdwatcher', personality: 'Quiet, observant, keeps a notebook',
-    questFocus: 'Bird counts, pollinators, foraging', emotion: 'neutral', home: { x: -4.2, z: 2.2 },
+    questFocus: 'Bird counts, pollinators, foraging', emotion: 'neutral', home: { x: -12.5, z: -0.8 },
     greeting: {
       stranger: 'Shh. Oh, sorry. You scared off a wren. It is fine.',
       acquaintance: 'Hello. I logged a goldfinch in your yard yesterday.',

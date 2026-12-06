@@ -78,10 +78,10 @@
         "wideTriangles": 886
       },
       "village": {
-        "calls": 68,
-        "triangles": 44352,
-        "wideCalls": 95,
-        "wideTriangles": 53852
+        "calls": 100,
+        "triangles": 54158,
+        "wideCalls": 96,
+        "wideTriangles": 54140
       }
     },
     "high": {
@@ -128,10 +128,10 @@
         "wideTriangles": 886
       },
       "village": {
-        "calls": 133,
-        "triangles": 101762,
-        "wideCalls": 160,
-        "wideTriangles": 111262
+        "calls": 163,
+        "triangles": 111256,
+        "wideCalls": 159,
+        "wideTriangles": 111238
       }
     }
   }
