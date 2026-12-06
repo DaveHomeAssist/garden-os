@@ -1,0 +1,10 @@
+import * as THREE from 'three';
+const which = process.argv[2];
+const mod = await import(which === 'old' ? '/workspace/garden-gardener-look/repo/story-mode/src/scene/__parity_old/player-character.old.js' : '/workspace/garden-gardener-look/repo/story-mode/src/scene/player-character.js');
+const m = mod.buildCharacterModel();
+let meshes=0, tris=0, casters=0; const mats=new Set();
+m.rig.traverse(o=>{ if(o.isMesh){meshes++; if(o.castShadow)casters++; mats.add(o.material); const g=o.geometry; tris += (g.index? g.index.count : g.attributes.position.count)/3;}});
+console.log(which, {meshes, casters, tris, materials: mats.size});
+const pc = mod.createPlayerCharacter();
+let pm=0, pt=0, pcast=0; pc.group.traverse(o=>{ if(o.isMesh && o.visible){ let vis=true; let p=o; while(p){ if(!p.visible) vis=false; p=p.parent;} if(!vis) return; pm++; if(o.castShadow) pcast++; const g=o.geometry; pt += (g.index? g.index.count : g.attributes.position.count)/3;}});
+console.log(which,'player (visible incl. blob shadow)', {pm, pt, pcast});

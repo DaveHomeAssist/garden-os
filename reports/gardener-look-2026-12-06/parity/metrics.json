@@ -1,0 +1,56 @@
+{
+ "parity-close-idle": {
+  "meanAbs": 0,
+  "max": 43,
+  "pctOver8": 0.002
+ },
+ "parity-close-walk": {
+  "meanAbs": 0,
+  "max": 31,
+  "pctOver8": 0
+ },
+ "parity-px72-idle": {
+  "meanAbs": 0.001,
+  "max": 13,
+  "pctOver8": 0.005
+ },
+ "parity-px72-walk": {
+  "meanAbs": 0,
+  "max": 0,
+  "pctOver8": 0
+ },
+ "parity-px35-idle": {
+  "meanAbs": 0,
+  "max": 1,
+  "pctOver8": 0
+ },
+ "parity-px35-walk": {
+  "meanAbs": 0,
+  "max": 0,
+  "pctOver8": 0
+ },
+ "contrast-old-neutral": {
+  "shirtPx": 746,
+  "Lshirt": 0.2279,
+  "Lgrass": 0.3344,
+  "ratio": 1.38
+ },
+ "contrast-new-neutral": {
+  "shirtPx": 714,
+  "Lshirt": 0.0531,
+  "Lgrass": 0.3344,
+  "ratio": 3.73
+ },
+ "contrast-old-aces": {
+  "shirtPx": 744,
+  "Lshirt": 0.3881,
+  "Lgrass": 0.5066,
+  "ratio": 1.27
+ },
+ "contrast-new-aces": {
+  "shirtPx": 717,
+  "Lshirt": 0.0704,
+  "Lgrass": 0.5066,
+  "ratio": 4.62
+ }
+}

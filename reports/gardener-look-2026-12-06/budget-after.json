@@ -1,0 +1,214 @@
+{
+  "low": {
+    "quality": "low",
+    "viewport": [
+      390,
+      844
+    ],
+    "scenes": {
+      "player_plot": {
+        "calls": 17,
+        "triangles": 386,
+        "wideCalls": 21,
+        "wideTriangles": 414,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 21,
+        "materials": 11
+      },
+      "meadow": {
+        "calls": 35,
+        "triangles": 1034,
+        "wideCalls": 37,
+        "wideTriangles": 1162,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 38,
+        "materials": 21
+      },
+      "riverside": {
+        "calls": 36,
+        "triangles": 1408,
+        "wideCalls": 34,
+        "wideTriangles": 1322,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 38,
+        "materials": 13
+      },
+      "forest_edge": {
+        "calls": 42,
+        "triangles": 1218,
+        "wideCalls": 43,
+        "wideTriangles": 1282,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 43,
+        "materials": 29
+      },
+      "greenhouse": {
+        "calls": 24,
+        "triangles": 406,
+        "wideCalls": 23,
+        "wideTriangles": 342,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 24,
+        "materials": 16
+      },
+      "market_square": {
+        "calls": 25,
+        "triangles": 986,
+        "wideCalls": 27,
+        "wideTriangles": 1010,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 29,
+        "materials": 29
+      },
+      "festival_grounds": {
+        "calls": 37,
+        "triangles": 886,
+        "wideCalls": 37,
+        "wideTriangles": 886,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 37,
+        "materials": 32
+      },
+      "village": {
+        "calls": 62,
+        "triangles": 54158,
+        "wideCalls": 58,
+        "wideTriangles": 54140,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 150,
+        "materials": 91
+      }
+    },
+    "errors": []
+  },
+  "high": {
+    "quality": "high",
+    "viewport": [
+      390,
+      844
+    ],
+    "scenes": {
+      "player_plot": {
+        "calls": 17,
+        "triangles": 386,
+        "wideCalls": 21,
+        "wideTriangles": 414,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 21,
+        "materials": 11
+      },
+      "meadow": {
+        "calls": 35,
+        "triangles": 1034,
+        "wideCalls": 37,
+        "wideTriangles": 1162,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 38,
+        "materials": 21
+      },
+      "riverside": {
+        "calls": 36,
+        "triangles": 1408,
+        "wideCalls": 34,
+        "wideTriangles": 1322,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 38,
+        "materials": 13
+      },
+      "forest_edge": {
+        "calls": 42,
+        "triangles": 1218,
+        "wideCalls": 43,
+        "wideTriangles": 1282,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 43,
+        "materials": 29
+      },
+      "greenhouse": {
+        "calls": 24,
+        "triangles": 406,
+        "wideCalls": 23,
+        "wideTriangles": 342,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 24,
+        "materials": 16
+      },
+      "market_square": {
+        "calls": 25,
+        "triangles": 986,
+        "wideCalls": 27,
+        "wideTriangles": 1010,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 29,
+        "materials": 29
+      },
+      "festival_grounds": {
+        "calls": 37,
+        "triangles": 886,
+        "wideCalls": 37,
+        "wideTriangles": 886,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "wideShadowCalls": 0,
+        "wideShadowTriangles": 0,
+        "meshes": 37,
+        "materials": 32
+      },
+      "village": {
+        "calls": 87,
+        "triangles": 111256,
+        "wideCalls": 83,
+        "wideTriangles": 111238,
+        "shadowCalls": 25,
+        "shadowTriangles": 47658,
+        "wideShadowCalls": 25,
+        "wideShadowTriangles": 47658,
+        "meshes": 150,
+        "materials": 91
+      }
+    },
+    "errors": []
+  }
+}

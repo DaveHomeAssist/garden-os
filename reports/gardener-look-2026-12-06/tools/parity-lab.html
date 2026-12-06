@@ -1,0 +1,133 @@
+<!doctype html><html><head><meta charset="utf-8"><title>parity</title></head><body style="margin:0;background:#222">
+<script type="module">
+import * as THREE from 'three';
+import * as NEW from './src/scene/player-character.js';
+import * as OLD from './src/scene/__parity_old/player-character.old.js';
+import { YARD_PALETTE, YARD_LIGHT } from './src/scene/yard-art/yard-palette.js';
+const pal = YARD_PALETTE.spring;
+const OLD_SHIRT = 0x7f9a62;
+const out = { shots: [], metrics: {} };
+function makeRenderer(w, h, tone) {
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  r.setSize(w, h); r.setPixelRatio(1);
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  if (tone === 'aces') { r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.18; }
+  else { r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = YARD_LIGHT.exposure; }
+  return r;
+}
+function makeScene() {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(pal.sky);
+  scene.add(new THREE.HemisphereLight(pal.hemiSky, pal.hemiGround, YARD_LIGHT.hemiIntensity));
+  scene.add(new THREE.AmbientLight(pal.hemiSky, YARD_LIGHT.ambientIntensity));
+  const add = (col, inten, dir, shadow) => {
+    const l = new THREE.DirectionalLight(col, inten);
+    l.position.copy(new THREE.Vector3(...dir).normalize().multiplyScalar(10));
+    if (shadow) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); Object.assign(l.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 30 }); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.03; }
+    scene.add(l, l.target);
+  };
+  add(pal.sun, YARD_LIGHT.sunIntensity, YARD_LIGHT.sunDirection, true);
+  add(pal.fill, YARD_LIGHT.fillIntensity, YARD_LIGHT.fillDirection, false);
+  add(pal.rim, YARD_LIGHT.rimIntensity, YARD_LIGHT.rimDirection, false);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: pal.grassMid, roughness: 1, metalness: 0 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  return scene;
+}
+// Pose like createPlayerCharacter.update (walking at full stride, t chosen mid-stride).
+function pose(model, walking) {
+  const s = walking ? Math.sin(0.165 * 9.5) * 0.55 : 0;
+  model.armPivots[0].rotation.x = s; model.armPivots[1].rotation.x = -s;
+  model.legPivots[0].rotation.x = -s * 0.9; model.legPivots[1].rotation.x = s * 0.9;
+  model.torsoPivot.rotation.z = s * 0.06; model.headPivot.rotation.z = -s * 0.04;
+  model.torsoPivot.position.y = 0.34 + (walking ? Math.abs(Math.sin(0.165 * 9.5)) * 0.025 : 0);
+  model.rig.position.y = 0.02;
+}
+function build(kind, opts = {}) {
+  const lib = kind === 'old' ? OLD : NEW;
+  const m = lib.buildCharacterModel(kind === 'old' ? {} : { hatTilt: opts.hatTilt, palette: opts.palette });
+  if (opts.palette) m.applyPalette(opts.palette);
+  return m;
+}
+// view: {w,h, charPx, yawDeg (0 = camera in front), pitchDeg, focusY}
+function render(id, kind, buildOpts, view, walking, tone = 'neutral', facing = 0) {
+  const r = makeRenderer(view.w, view.h, tone);
+  const scene = makeScene();
+  const model = build(kind, buildOpts); pose(model, walking);
+  model.rig.rotation.y = facing;
+  scene.add(model.rig);
+  const fov = 30;
+  // 0.62: the pitched view shows the 0.86 m gardener ~0.62x as tall as upright framing would
+  const visible = 0.86 * view.h / view.charPx * (view.fit ?? 0.62);
+  const dist = visible / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)));
+  const cam = new THREE.PerspectiveCamera(fov, view.w / view.h, 0.05, 100);
+  const yaw = THREE.MathUtils.degToRad(view.yawDeg), pitch = THREE.MathUtils.degToRad(view.pitchDeg);
+  const fy = view.focusY ?? 0.43;
+  cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, fy + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+  cam.lookAt(0, fy, 0);
+  r.render(scene, cam);
+  const url = r.domElement.toDataURL('image/png');
+  const gl = r.getContext();
+  const px = new Uint8Array(view.w * view.h * 4);
+  gl.readPixels(0, 0, view.w, view.h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  if (id) out.shots.push({ id, url });
+  r.dispose(); r.forceContextLoss();
+  return px;
+}
+function diff(a, b) {
+  let sum = 0, max = 0, over = 0, n = a.length / 4;
+  for (let i = 0; i < a.length; i += 4) {
+    const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+    sum += d; max = Math.max(max, d); if (d > 8) over += 1;
+  }
+  return { meanAbs: +(sum / n).toFixed(3), max, pctOver8: +(over / n * 100).toFixed(3) };
+}
+const VIEWS = {
+  close: { w: 480, h: 480, charPx: 400, yawDeg: 25, pitchDeg: 15, fit: 1 },
+  px72: { w: 160, h: 120, charPx: 72, yawDeg: 25, pitchDeg: 40 },
+  px35: { w: 96, h: 72, charPx: 35, yawDeg: 25, pitchDeg: 40 },
+};
+// 1) Parity: old model vs merged model, same hat + palette (isolates the merge).
+for (const [vk, v] of Object.entries(VIEWS)) for (const walking of [false, true]) {
+  const tag = `${vk}-${walking ? 'walk' : 'idle'}`;
+  const a = render(`parity-old-${tag}`, 'old', {}, v, walking);
+  const b = render(`parity-new-${tag}`, 'new', { hatTilt: 0, palette: { shirt: OLD_SHIRT } }, v, walking);
+  out.metrics[`parity-${tag}`] = diff(a, b);
+}
+// 2) Before/after (all four changes): old defaults vs new defaults.
+for (const [vk, v] of Object.entries(VIEWS)) for (const walking of [false, true]) {
+  const tag = `${vk}-${walking ? 'walk' : 'idle'}`;
+  render(`ba-before-${tag}`, 'old', {}, v, walking);
+  render(`ba-after-${tag}`, 'new', {}, v, walking);
+}
+// 3) Brim: gardener facing camera, camera pitch 50 and 55, head close-up.
+for (const p of [50, 55]) {
+  const v = { w: 360, h: 360, charPx: 900, yawDeg: 0, pitchDeg: p, focusY: 0.64, fit: 1 };
+  render(`brim-before-p${p}`, 'old', {}, v, false);
+  render(`brim-after-p${p}`, 'new', {}, v, false);
+}
+// 4) Rendered-pixel contrast: shirt mask = pixels that change when the shirt is magenta.
+function lum(r, g, b) { const f = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); }
+function contrast(kind, shirt, tone, v) {
+  const normal = render(null, kind, kind === 'old' ? {} : { palette: { shirt } }, v, false, tone, Math.PI);
+  const magenta = render(null, kind, { palette: { shirt: 0xff00ff } }, v, false, tone, Math.PI);
+  const shirtL = []; const grassL = [];
+  for (let y = 0; y < v.h; y += 1) for (let x = 0; x < v.w; x += 1) {
+    const i = (y * v.w + x) * 4;
+    const d = Math.abs(normal[i] - magenta[i]) + Math.abs(normal[i + 1] - magenta[i + 1]) + Math.abs(normal[i + 2] - magenta[i + 2]);
+    if (d > 60) shirtL.push(lum(normal[i], normal[i + 1], normal[i + 2]));
+    // ground strip: bottom-left & bottom-right 15% of the frame (readPixels row 0 is the bottom)
+    if (y < v.h * 0.15 && (x < v.w * 0.2 || x > v.w * 0.8)) grassL.push(lum(normal[i], normal[i + 1], normal[i + 2]));
+  }
+  const med = (a) => { const s = [...a].sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
+  const Ls = med(shirtL), Lg = med(grassL);
+  return { shirtPx: shirtL.length, Lshirt: +Ls.toFixed(4), Lgrass: +Lg.toFixed(4), ratio: +((Math.max(Ls, Lg) + 0.05) / (Math.min(Ls, Lg) + 0.05)).toFixed(2) };
+}
+// Game camera: behind the gardener (facing away), 50 deg pitch.
+const gameView = { w: 240, h: 240, charPx: 120, yawDeg: 20, pitchDeg: 50, fit: 1 };
+for (const tone of ['neutral', 'aces']) {
+  out.metrics[`contrast-old-${tone}`] = contrast('old', null, tone, gameView);
+  out.metrics[`contrast-new-${tone}`] = contrast('new', NEW.CHARACTER_TEMPLATE.palette.shirt, tone, gameView);
+}
+window.__parity = out;
+document.title = 'done';
+</script></body></html>
