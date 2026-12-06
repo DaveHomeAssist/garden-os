@@ -25,8 +25,9 @@ import { createInteractionPrompt } from './interaction-prompt.js';
 import { createWorldContextMenu } from './context-menu.js';
 import { createWalkAutopilot, nearestPointOutsideBlockers } from '../game/walk-autopilot.js';
 import { createWorldGuides, raycastGroundPlane } from '../scene/world-guides.js';
+import { createWayfindingChip } from './wayfinding-hud.js';
+import { pointerPoint, siteForRequirement, zoneDisplayName } from './wayfinding.js';
 import { planWalkRoute } from '../game/walk-route.js';
-import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
 import { ToolHUD } from './tool-hud.js';
 import { createTouchStick } from './touch-stick.js';
 import { createTouchControls } from '../input/touch-controls.js';
@@ -904,6 +905,16 @@ function bindUI({
   // Town update (Nov 30): the ground ring under a click / tap walk target and
   // the "next thing to do" pointer, drawn into whichever scene is on screen.
   const worldGuides = createWorldGuides();
+  let wayfindingDestination = null;
+  let wayfindingPoint = null;
+  const wayfindingChip = createWayfindingChip({
+    onActivate: () => {
+      if (!wayfindingPoint) return;
+      queueRoutedWalk({ x: wayfindingPoint.x, z: wayfindingPoint.z, radius: 0.8, reachDistance: 1.2 });
+    },
+  });
+  document.body.appendChild(wayfindingChip.element);
+  sessionListeners.signal.addEventListener('abort', () => wayfindingChip.dispose(), { once: true });
   const minimap = createMinimap({
     container: document.getElementById('app') ?? document.body,
     onOpenWorldMap: () => toggleWorldMap(),
@@ -1671,6 +1682,7 @@ function bindUI({
     closePalette();
     closeBackpackPanel();
     const model = buildWorldMapModel(state, getWorldSystems(), undefined, { includeVillage: Boolean(villageSession) });
+    if (wayfindingDestination) model.objectiveZoneId = wayfindingDestination;
     showWorldMapPanel(panelContainer, model, (zoneId) => {
       closeWorldMap();
       // From the yard, the Village lands you on your plot's sidewalk exit,
@@ -2969,6 +2981,7 @@ function bindUI({
     const textEl = document.querySelector('[data-pause-map-text]');
     if (!slotEl) return;
     const model = buildWorldMapModel(state, getWorldSystems(), undefined, { includeVillage: Boolean(villageSession) });
+    if (wayfindingDestination) model.objectiveZoneId = wayfindingDestination;
     slotEl.replaceChildren(createWorldMapGraph(model, { compact: true }));
     if (textEl) {
       const here = model.zones.find((zone) => zone.current);
@@ -3093,28 +3106,41 @@ function bindUI({
   let townSyncTimer = 0;
   let cachedObjective = null;
 
-  function resolveObjectiveTarget(objective, zoneId) {
-    if (!objective?.zone || state.season.phase !== PHASES.PLANNING) return null;
-    if (objective.zone === zoneId) {
-      if (!objective.npcId) return null;
+  function localObjectivePoint(objective, zoneId) {
+    if (!objective) return null;
+    if (objective.npcId) {
       const zone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
       const figure = zone?.npcFigures?.find?.((entry) => entry.npcId === objective.npcId);
       if (figure) return { ...figure.getPosition(), height: 2.25 };
       if (String(objective.npcId).startsWith('neighbor_')) {
-        // Board quest givers without a figure in this zone: point at the board.
         const board = questController.getSiteInteractables(zoneId).find((entry) => entry.id.includes('notice_board'));
         if (board) return { x: board.position.x, z: board.position.z, height: 1.9 };
       }
-      return null;
     }
-    const exits = getZoneExitPoints(zoneId);
-    const exit = exits.find((entry) => entry.destination === objective.zone)
-      ?? exits.find((entry) => entry.destination === 'village')
-      ?? exits.find((entry) => entry.destination === 'player_plot');
-    if (!exit) return null;
+    const site = siteForRequirement(objective.requirement, zoneId);
+    if (site) return { x: site.position.x, z: site.position.z, height: 1.6 };
+    return null;
+  }
+
+  function resolveObjectiveTarget(objective, zoneId) {
+    if (!objective?.zone) return null;
+    const local = objective.zone === zoneId ? localObjectivePoint(objective, zoneId) : null;
+    const point = pointerPoint({
+      fromZone: zoneId,
+      targetZone: objective.zone,
+      localPoint: local,
+    });
+    if (!point) return null;
     const bounds = getZoneMovementBounds(zoneId);
-    const point = bounds ? clampToZoneBounds(exit.position, zoneId) : exit.position;
-    return { x: point.x, z: point.z, height: 1.4 };
+    const clamped = bounds ? clampToZoneBounds(point, zoneId) : point;
+    return {
+      x: clamped.x,
+      z: clamped.z,
+      height: point.via === 'here' ? (local?.height ?? 2.1) : 1.4,
+      via: point.via,
+      viaZone: point.viaZone ?? null,
+      destination: point.destination,
+    };
   }
 
   function syncTownGuides(dt, playerState) {
@@ -3138,13 +3164,13 @@ function bindUI({
         }
       }
     }
-    worldGuides.attach(inVillage ? null : (zoneScene ?? scene.getGuideRoot?.() ?? null));
+    worldGuides.attach(zoneScene ?? scene.getGuideRoot?.() ?? null);
     if (!walkAutopilot.hasTarget()) worldGuides.setWalkTarget(null);
 
     townSyncTimer -= dt;
     if (townSyncTimer <= 0) {
       townSyncTimer = 0.4;
-      cachedObjective = isStoryActive(state.campaign) ? questController.getNextObjective?.() ?? null : null;
+      cachedObjective = questController.getNextObjective?.() ?? null;
       const zone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
       if (zone?.setNpcMarkers && zone.npcFigures) {
         zone.setNpcMarkers(Object.fromEntries(zone.npcFigures.map((figure) => [
@@ -3155,8 +3181,22 @@ function bindUI({
     }
     const pointerOn = !cutsceneMachine.isActive() && !pauseController.isOpen() && gameInputEnabled;
     const objectiveTarget = pointerOn ? resolveObjectiveTarget(cachedObjective, zoneId) : null;
+    wayfindingDestination = objectiveTarget?.destination ?? cachedObjective?.zone ?? null;
+    wayfindingPoint = objectiveTarget;
+    const playerPos = playerState?.position ?? null;
+    const dx = objectiveTarget && playerPos ? objectiveTarget.x - playerPos.x : 0;
+    const dz = objectiveTarget && playerPos ? objectiveTarget.z - playerPos.z : 0;
+    const yaw = activeZone?.getCameraAzimuth?.() ?? scene.getCameraAzimuth?.() ?? 0;
+    wayfindingChip.update({
+      pointer: objectiveTarget ? { ...objectiveTarget, distance: Math.hypot(dx, dz) } : null,
+      destinationName: zoneDisplayName(wayfindingDestination),
+      yaw,
+      dx,
+      dz,
+      visible: pointerOn,
+    });
     worldGuides.setObjectiveTarget(objectiveTarget);
-    worldGuides.update(dt, playerState?.position ?? null);
+    worldGuides.update(dt, playerPos);
     minimap.update({
       zoneId,
       zoneName: getCurrentZoneName(),

@@ -215,6 +215,7 @@ html[data-theme="dark"] .world-map-graph {
 .world-map-graph__node.is-visited .world-map-graph__dot { fill: var(--wm-visited); }
 .world-map-graph__node.is-current .world-map-graph__dot { fill: var(--wm-current); }
 .world-map-graph__node.is-locked .world-map-graph__dot { fill: var(--wm-locked); stroke-dasharray: 3 3; }
+.world-map-graph__node.is-objective .world-map-graph__dot { stroke: #e8c84a; stroke-width: 4; }
 .world-map-graph__halo { fill: rgba(232, 200, 74, 0.32); stroke: var(--wm-current); stroke-width: 2; }
 .world-map-graph__you { fill: var(--wm-ring); }
 .world-map-graph__glyph { font-size: 11px; }

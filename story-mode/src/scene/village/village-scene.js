@@ -16,7 +16,8 @@
  *                                           to learn which triggers the new pose is inside
  *   getInsideTriggers() -> [{ id, type, ... }]   triggers the player is inside now, in enter order
  *
- * Draw-call shape: one InstancedMesh per graybox asset part, one road mesh,
+ * Draw-call shape: one InstancedMesh per graybox asset part (plot and street
+ * signs are the merged village-signs mesh instead), one road mesh,
  * one sidewalk mesh, one ground, one sky, one merged props_set1 mesh, the
  * treeline variants, one merged town-dressing mesh (the Neighborhood houses
  * and forage props) and the player rig. Nothing here opens UI.
@@ -29,6 +30,7 @@ import { getVillageLayout } from './village-layout.js';
 import { buildTownDressing, villageTownZoneDef } from '../props/town-props.js';
 import { TOWN_STREET, TOWN_STREET_DRESSING } from '../town-street.js';
 import { getQuestSitesForZone } from '../../data/quest-sites.js';
+import { buildVillageSigns } from './village-signs.js';
 import { makeQuestSiteMesh } from '../zones/zone-interactables.js';
 import { createTriggerTracker } from './village-triggers.js';
 import { createFollowRig, dampFactor, resolveFollowFrame, segmentHitsOrientedBox, treeInViewCorridor } from './follow-camera.js';
@@ -255,6 +257,10 @@ export function createVillageScene({
   const cutaways = []; // { mesh, index, base matrix parts, box, cut }
   const dummy = new THREE.Object3D();
   for (const [asset, entries] of Object.entries(byAsset)) {
+    // The blank plot and street signs are rebuilt, with their labels and the
+    // gate posts, as one mesh in buildVillageSigns. Drawing the instances too
+    // would add a second color pass and a shadow pass.
+    if (asset === 'plot_sign_blank' || asset === 'street_sign') continue;
     for (const spec of ASSET_PARTS[asset]) {
       const geo = track(spec.edging ? edgingGeometry(entries[0].footprint.w, entries[0].footprint.d) : spec.geo());
       const mesh = new THREE.InstancedMesh(geo, grayMat, entries.length);
@@ -296,6 +302,16 @@ export function createVillageScene({
     scene.add(prop);
     prop.traverse((child) => { if (child.isMesh) townPick.push(child); });
   });
+  const signs = buildVillageSigns(layout, { state: store?.getState?.() ?? null });
+  signs.group.traverse((child) => {
+    if (child.isMesh) {
+      track(child.geometry);
+      track(child.material);
+      if (child.material?.map) track(child.material.map);
+    }
+  });
+  scene.add(signs.group);
+
   // Notice board and the big oak, on the same street, so the town quests have a place to stand.
   getQuestSitesForZone('village').forEach((site) => scene.add(makeQuestSiteMesh(site)));
   const townHouses = layout.entries.filter((entry) => entry.asset === 'town_kit' && entry.collides && entry.footprint);

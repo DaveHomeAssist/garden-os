@@ -389,3 +389,56 @@ body:has(#overlay-container > *) .quest-tracker {
 .quest-tracker__next span {
   color: var(--leaf, #3d7a4f);
 }
+
+/* Direction to the current objective. Left side, under the chapter row and
+   clear of the Next button (bottom right). 44px tall so a phone tap lands. */
+.wayfinding-chip {
+  position: fixed;
+  z-index: 24;
+  left: max(10px, env(safe-area-inset-left, 0px));
+  top: calc(108px + env(safe-area-inset-top, 0px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(210px, 54vw);
+  min-height: 44px;
+  padding: 6px 12px 6px 8px;
+  border: 1.5px solid rgba(92, 61, 30, 0.35);
+  border-radius: 999px;
+  background: rgba(247, 242, 234, 0.94);
+  color: #1e110a;
+  font: 700 13px/1.2 'DM Mono', ui-monospace, monospace;
+  box-shadow: 0 6px 16px rgba(30, 17, 10, 0.18);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.wayfinding-chip[hidden] { display: none; }
+.wayfinding-chip__arrow {
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 14px solid #3d7a4f;
+}
+.wayfinding-chip__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  /* Below the Next line and the phase note, above the tool row, left of the minimap.
+     The village prompt sits on this same band, so the arrow steps aside while
+     that prompt is up and its Tap chip can be pressed. */
+  .wayfinding-chip {
+    top: auto;
+    bottom: calc(340px + env(safe-area-inset-bottom, 0px));
+    left: max(8px, env(safe-area-inset-left, 0px));
+    max-width: 46vw;
+  }
+}
+
+body:has(#village-prompt.is-visible) .wayfinding-chip {
+  visibility: hidden;
+  pointer-events: none;
+}
