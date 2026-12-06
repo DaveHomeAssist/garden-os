@@ -522,13 +522,19 @@ export function createVillageScene({
   // ORBIT_SLOP px it is a drag, so it never also counts as a tap.
   const ORBIT_SLOP = 10;
   let orbitEnabled = true;
+  // One canvas gesture at a time, tracked by pointer id: while a thumb holds
+  // the move stick, the canvas finger is not the primary touch, and it must
+  // still be able to orbit. Only a primary pointer can tap-to-move.
+  const samePointer = (start, ev) => ev.pointerId == null || start.id == null || ev.pointerId === start.id;
   const onPointerDown = (ev) => {
-    if (ev.isPrimary === false) return;
-    pointerDown = { x: ev.clientX, y: ev.clientY, lastX: ev.clientX, t: performance.now(), orbiting: false, id: ev.pointerId };
+    if (pointerDown && pointerDown.id !== ev.pointerId) return;
+    pointerDown = {
+      x: ev.clientX, y: ev.clientY, lastX: ev.clientX, t: performance.now(), orbiting: false, id: ev.pointerId, primary: ev.isPrimary !== false,
+    };
   };
   const onPointerMove = (ev) => {
     const start = pointerDown;
-    if (!start || !orbitEnabled || ev.isPrimary === false || (ev.pointerId != null && start.id != null && ev.pointerId !== start.id)) return;
+    if (!start || !orbitEnabled || !samePointer(start, ev)) return;
     if (ev.pointerType === 'mouse' && !(ev.buttons & 1)) return;
     if (!start.orbiting) {
       if (Math.abs(ev.clientX - start.x) <= ORBIT_SLOP) return;
@@ -545,8 +551,9 @@ export function createVillageScene({
   };
   const onPointerUp = (ev) => {
     const start = pointerDown;
+    if (start && !samePointer(start, ev)) return;
     pointerDown = null;
-    if (start?.orbiting) return;
+    if (start?.orbiting || !start?.primary) return;
     if (!tapEnabled || !start || ev.button > 0) return;
     if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 10 || performance.now() - start.t > 450) return;
     const p = pickGround(ev.clientX, ev.clientY);
@@ -555,7 +562,7 @@ export function createVillageScene({
   inputElement?.addEventListener?.('pointerdown', onPointerDown);
   inputElement?.addEventListener?.('pointerup', onPointerUp);
   inputElement?.addEventListener?.('pointermove', onPointerMove);
-  const onPointerCancel = () => { pointerDown = null; };
+  const onPointerCancel = (ev) => { if (!pointerDown || samePointer(pointerDown, ev ?? {})) pointerDown = null; };
   inputElement?.addEventListener?.('pointercancel', onPointerCancel);
 
   // ---- per-frame

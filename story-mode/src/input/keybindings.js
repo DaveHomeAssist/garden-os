@@ -110,7 +110,11 @@ export function createKeymap() {
   const primaryOf = (id) => {
     const def = DEF_BY_ID.get(id);
     if (!def) return null;
-    return overrides[id] ?? def.primary;
+    if (Object.prototype.hasOwnProperty.call(overrides, id)) return overrides[id] ?? null;
+    // A saved remap wins over a default added later (e.g. camera Z / X):
+    // the newer action starts unbound instead of sharing the player's key.
+    if (def.primary && Object.entries(overrides).some(([other, key]) => other !== id && key === def.primary)) return null;
+    return def.primary;
   };
 
   function getKeys(id) {

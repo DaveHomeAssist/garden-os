@@ -12,7 +12,7 @@ import {
   wrapAngle,
   yawBehindHeading,
 } from './follow-camera.js';
-import { headingFollowWanted } from './village-scene.js';
+import { createVillageScene, headingFollowWanted } from './village-scene.js';
 import { screenBearing } from '../../ui/wayfinding.js';
 import { getVillageLayout } from './village-layout.js';
 import { buildVillageSigns } from './village-signs.js';
@@ -324,5 +324,46 @@ describe('village signs read from behind', () => {
     expect(front).toBeGreaterThan(0);
     expect(back).toBe(front);
     group.traverse((child) => { child.geometry?.dispose?.(); child.material?.map?.dispose?.(); child.material?.dispose?.(); });
+  });
+});
+
+describe('village view drag orbit', () => {
+  function fakeCanvas() {
+    const el = new EventTarget();
+    el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800 });
+    el.setPointerCapture = () => {};
+    return el;
+  }
+  const fire = (el, type, init) => {
+    const ev = new Event(type);
+    Object.assign(ev, { button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType: 'touch', isPrimary: true, ...init });
+    el.dispatchEvent(ev);
+  };
+  function scene(el) {
+    return createVillageScene({
+      renderer: null, quality: { tier: 'low', choice: 'low', source: 'test' }, overlayParent: null, loadProps: false, inputElement: el,
+    });
+  }
+
+  it('a sideways drag orbits and is not a tap; a second finger (stick held) can orbit too', () => {
+    const el = fakeCanvas();
+    const village = scene(el);
+    fire(el, 'pointerdown', { pointerId: 2, clientX: 300, clientY: 400, isPrimary: false });
+    for (let x = 290; x >= 100; x -= 10) fire(el, 'pointermove', { pointerId: 2, clientX: x, clientY: 400, isPrimary: false });
+    fire(el, 'pointerup', { pointerId: 2, clientX: 100, clientY: 400, isPrimary: false });
+    // Dragging left by half the width turns the view by about a quarter turn (yaw up).
+    expect(village.getCameraAzimuth()).toBeGreaterThan(1);
+    expect(village.hasWalkTarget()).toBe(false);
+    // Another finger moving meanwhile is ignored by the tracked gesture.
+    const yaw = village.getCameraAzimuth();
+    fire(el, 'pointerdown', { pointerId: 3, clientX: 200, clientY: 400 });
+    fire(el, 'pointermove', { pointerId: 4, clientX: 20, clientY: 400 });
+    expect(village.getCameraAzimuth()).toBe(yaw);
+    fire(el, 'pointercancel', { pointerId: 3 });
+    village.setCameraOrbitEnabled(false);
+    fire(el, 'pointerdown', { pointerId: 5, clientX: 300, clientY: 400 });
+    for (let x = 290; x >= 100; x -= 10) fire(el, 'pointermove', { pointerId: 5, clientX: x, clientY: 400 });
+    expect(village.getCameraAzimuth()).toBe(yaw);
+    village.dispose();
   });
 });
