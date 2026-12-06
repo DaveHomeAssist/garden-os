@@ -144,10 +144,10 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
     texture.colorSpace = THREE.SRGBColorSpace;
     const signboard = new THREE.Mesh(
       new THREE.PlaneGeometry(1.55, 0.39),
-      new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ map: texture }),
     );
-    signboard.rotation.y = Math.PI;
-    signboard.position.set(0, 1.87, 6.99);
+    // Mount the label in front of the beam on the follow camera's positive-Z side.
+    signboard.position.set(0, 1.87, 7.21);
     tracker.track(signboard);
     root.add(signboard);
   }
