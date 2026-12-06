@@ -26,7 +26,7 @@ describe('wayfinding', () => {
   it('sends the Old River Map to the big oak, not the notice board', () => {
     const site = siteForRequirement({ type: 'item_found', id: 'old_map', zone: 'village' }, 'village');
     expect(site.id).toBe('big_oak_hollow');
-    expect(site.position).toMatchObject({ x: -7, z: 2.8 });
+    expect(site.position).toMatchObject({ x: -27.5, z: -0.5 });
   });
 
   it('points the home plot at its gate to the village', () => {
@@ -40,9 +40,9 @@ describe('wayfinding', () => {
     const point = pointerPoint({
       fromZone: 'village',
       targetZone: 'village',
-      localPoint: { x: -7, z: 2.8 },
+      localPoint: { x: -27.5, z: -0.5 },
     });
-    expect(point).toMatchObject({ via: 'here', x: -7, z: 2.8 });
+    expect(point).toMatchObject({ via: 'here', x: -27.5, z: -0.5 });
   });
 
   it('aims the arrow up the screen when the target is straight ahead of the camera', () => {

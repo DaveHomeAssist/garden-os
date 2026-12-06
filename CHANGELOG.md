@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Changed
+- Gus's house, Maya's house and Lila's cottage now stand in the yards beside Bramble Lane and Hollyhock Avenue, not on the pavement. The mailbox, corner bed, curb stones, notice board, big oak, and the neighbors who stand with them moved off the streets with the houses.
 - The next step now shows an arrow and a distance, on the screen, the minimap, and the World Map. Tap the arrow to walk that way. Village signs name the gardens and the streets, and each Village gate names where it goes, including when that place is still locked.
 - The Neighborhood is no longer a place you travel to. Its houses, notice board, big oak, forage, and neighbors are on the Village street just south of home, and the World Map, quests, and old saves follow them there. You can talk to those neighbors during a story. Fast travel only offers places you have already walked to.
 - The Village now includes Gus's house, Maya's house, Lila's cottage, the corner bed, the mailbox row and the curb stones, just south of the home plot.
