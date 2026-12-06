@@ -5,7 +5,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createGameState, createSandboxState } from './state.js';
 import { resetSafeStorageForTests } from './safe-storage.js';
+import { sessionPointerKey } from '../engine/authority-cache.js';
 import {
+  getSandboxSaveEntry,
   loadCampaign,
   loadSeasonState,
   saveCampaign,
@@ -155,6 +157,43 @@ describe('save envelope migration', () => {
     expect(loaded.currentChapter).toBe(99);
     expect(loadSeasonState('freeplay').grid.cells[1].cropId).toBe('basil');
     expect(loadCampaign(0)).toBeNull();
+  });
+
+  it('shows a Sandbox world that exists only as an authority snapshot', () => {
+    localStorage.setItem(sessionPointerKey('freeplay'), 'sandbox-session');
+    expect(getSandboxSaveEntry().isCorrupt).toBe(true);
+    const campaign = createSandboxState().campaign;
+    const entry = getSandboxSaveEntry({ authorityCampaign: campaign });
+    expect(entry.isCorrupt).toBe(false);
+    expect(entry.isEmpty).toBe(false);
+    expect(entry.chapter).toBe(99);
+    expect(entry.slot).toBe('freeplay');
+  });
+
+  it('does not keep a new season when the envelope write fails', () => {
+    const state = createGameState();
+    state.season.grid[0].cropId = 'basil';
+    saveCampaign(state.campaign, 0);
+    saveSeasonState(state.season, 0);
+    expect(loadSeasonState(0).grid.cells[0].cropId).toBe('basil');
+
+    const originalSet = Storage.prototype.setItem;
+    Storage.prototype.setItem = function setItem(key, value) {
+      if (String(key).includes('campaign') && !String(key).includes('backup')) {
+        const error = new Error('quota');
+        error.name = 'QuotaExceededError';
+        error.code = 22;
+        throw error;
+      }
+      return originalSet.call(this, key, value);
+    };
+    try {
+      state.season.grid[0].cropId = 'lettuce';
+      expect(saveSeasonState(state.season, 0)).toBeNull();
+    } finally {
+      Storage.prototype.setItem = originalSet;
+    }
+    expect(loadSeasonState(0).grid.cells[0].cropId).toBe('basil');
   });
 });
 

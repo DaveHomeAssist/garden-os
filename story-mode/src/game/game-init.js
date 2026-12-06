@@ -1,4 +1,4 @@
-import { FREEPLAY_SAVE_TARGET } from './save-target.js';
+import { FREEPLAY_SAVE_TARGET, isPersistentSaveTarget } from './save-target.js';
 import { createGameState, createSandboxState, createSeasonState, createPlannerState } from './state.js';
 import { Store } from './store.js';
 import {
@@ -6,6 +6,7 @@ import {
   getSandboxSaveEntry,
   listSaves,
   listSavesWithAuthoritySnapshots,
+  loadAuthoritySnapshotSave,
   loadBestAvailableSave,
   loadSeasonState,
   saveCampaign,
@@ -169,7 +170,7 @@ function syncTitleInteractivity(isTitle) {
   }
 }
 
-function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthority = true } = {}) {
+function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthority = true, sandboxCampaign = null } = {}) {
   const titleScreen = document.getElementById('title-screen');
   const slotsContainer = document.getElementById('save-slots');
   const modesContainer = document.getElementById('title-modes');
@@ -178,7 +179,7 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
 
   const worldEntries = [
     ...saveEntries.filter((entry) => entry.slot !== FREEPLAY_SAVE_TARGET),
-    getSandboxSaveEntry(),
+    getSandboxSaveEntry({ authorityCampaign: sandboxCampaign }),
   ];
 
   document.body.dataset.storyScreen = 'title';
@@ -419,12 +420,13 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
   }
 
   async function exportFromTitle(slot, launcher) {
-    const file = await exportStoredSlots({ slots: Number.isInteger(slot) ? [slot] : null });
+    const oneWorld = isPersistentSaveTarget(slot) ? [slot] : null;
+    const file = await exportStoredSlots({ slots: oneWorld });
     if (!file) {
       await showSaveFileError('There are no saves to export yet. Start a game in a slot first.', { launcher });
       return;
     }
-    downloadSaveFile(file, { slot: Number.isInteger(slot) ? slot : null });
+    downloadSaveFile(file, { slot: isPersistentSaveTarget(slot) ? slot : null });
   }
 
   async function importFromTitle(launcher) {
@@ -441,14 +443,24 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
 
   if (hydrateAuthority) {
     void waitForSessionFlush()
-      .then(() => listSavesWithAuthoritySnapshots())
-      .then((hydratedEntries) => {
+      .then(() => Promise.all([
+        listSavesWithAuthoritySnapshots(),
+        loadAuthoritySnapshotSave(FREEPLAY_SAVE_TARGET),
+      ]))
+      .then(([hydratedEntries, sandboxAuthority]) => {
+        const nextSandbox = sandboxAuthority?.campaign ?? null;
+        const sandboxChanged = titleSaveSignature([getSandboxSaveEntry()])
+          !== titleSaveSignature([getSandboxSaveEntry({ authorityCampaign: nextSandbox })]);
         if (
           document.body.dataset.storyScreen === 'title'
           && !titleScreen.classList.contains('is-exiting')
-          && shouldRefreshTitleSaves(saveEntries, hydratedEntries)
+          && (shouldRefreshTitleSaves(saveEntries, hydratedEntries) || sandboxChanged)
         ) {
-          renderTitleScreen(onStart, { saveEntries: hydratedEntries, hydrateAuthority: false });
+          renderTitleScreen(onStart, {
+            saveEntries: hydratedEntries,
+            hydrateAuthority: false,
+            sandboxCampaign: nextSandbox,
+          });
         }
       })
       .catch((error) => {

@@ -530,12 +530,19 @@ export function saveSeasonState(season, slot) {
   if (!season || !isValidSlot(slot)) return null;
   try {
     const toSave = prepareSeasonForSave(season);
-    if (!store.setItem(seasonKey(slot), JSON.stringify(toSave))) return null;
+    const seasonJson = JSON.stringify(toSave);
+    const previousSeason = store.getItem(seasonKey(slot));
+    if (!store.setItem(seasonKey(slot), seasonJson)) return null;
     const envelope = readEnvelope(slot);
     if (envelope) {
       envelope.garden.season = toSave;
       if (toSave.season) envelope.season = toSave.season;
-      store.setItem(campaignKey(slot), JSON.stringify(envelope));
+      if (!store.setItem(campaignKey(slot), JSON.stringify(envelope))) {
+        if (previousSeason === null) store.removeItem(seasonKey(slot));
+        else store.setItem(seasonKey(slot), previousSeason);
+        console.warn('[GOS] Season save failed: the garden envelope could not be updated.');
+        return null;
+      }
     }
     corruptSeasonSlots.delete(slot);
     return toSave;
@@ -665,10 +672,10 @@ export function listSaves({ authoritySaves = {} } = {}) {
 }
 
 /** The Free Play key, shown on the title as the Sandbox world. */
-export function getSandboxSaveEntry() {
+export function getSandboxSaveEntry({ authorityCampaign = null } = {}) {
   const slot = FREEPLAY_SAVE_TARGET;
   const rawCampaign = store.getItem(campaignKey(slot));
-  const campaign = loadCampaign(slot);
+  const campaign = loadCampaign(slot) ?? authorityCampaign ?? null;
   if (!campaign) {
     const hasPointer = Boolean(getSessionPointer(slot));
     const isCorrupt = rawCampaign !== null || corruptCampaignSlots.has(slot) || hasPointer;
