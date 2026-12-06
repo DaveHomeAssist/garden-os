@@ -472,7 +472,7 @@ export function createQuestController({
   function useCloverPlot(site) {
     const state = getState();
     if (!siteQuestActive(site, state)) {
-      showToast("Sam's restoration plot. Check the neighborhood notice board.", 2400, 'info');
+      showToast("Sam's restoration plot. Check the notice board in the village.", 2400, 'info');
       return false;
     }
     const cropId = site.crops[0].cropId;
@@ -687,7 +687,7 @@ export function createQuestController({
   // --- HUD tracker and quest log ------------------------------------------------
 
   function presenceZone(quest, state) {
-    if (isNoticeBoardQuest(quest)) return 'neighborhood';
+    if (isNoticeBoardQuest(quest)) return 'village';
     return resolveNpcPresence(quest.npc, state, canEnterZone ? { canEnterZone } : {})?.zone ?? null;
   }
 
@@ -728,7 +728,7 @@ export function createQuestController({
         .map((quest) => ({ quest, zone: giverPresenceZone(quest.npc, state) }))
         .filter((entry) => entry.zone);
       offers.sort((a, b) => Number(Boolean(b.quest.errand)) - Number(Boolean(a.quest.errand))
-        || Number(b.zone === 'neighborhood') - Number(a.zone === 'neighborhood'));
+        || Number(b.zone === 'village') - Number(a.zone === 'village'));
       const offer = offers[0];
       if (offer) {
         return {

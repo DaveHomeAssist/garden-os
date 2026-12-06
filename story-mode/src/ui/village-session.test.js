@@ -75,9 +75,9 @@ const homeTrigger = () => {
 };
 
 describe('village session (yard <-> village travel)', () => {
-  it('is Free Play only', () => {
+  it('opens for a story save, so the street quests can be talked to', () => {
     const world = makeWorld(createGameState());
-    expect(start(world)).toBeNull();
+    expect(start(world)).not.toBeNull();
   });
 
   it('yard shows Back to village; it travels to the village on the home plot exit', async () => {
@@ -229,9 +229,9 @@ describe('story save in the village (one-world flag)', () => {
     setOneWorldEnabled(true);
   });
 
-  it('stays closed while the flag is off', () => {
+  it('still opens while the one-world flag is off', () => {
     setOneWorldEnabled(false);
-    expect(start(makeWorld(createGameState()))).toBeNull();
+    expect(start(makeWorld(createGameState()))).not.toBeNull();
   });
 
   it('travels to the village and back without free-play unlocks', async () => {
@@ -253,7 +253,7 @@ describe('story save in the village (one-world flag)', () => {
     const lateQuest = engine.questDeck.find((quest) => quest.id === 'town_jo_block_party');
     expect(engine.meetsPrerequisites(lateQuest, there)).toBe(false);
     expect(engine.getAvailableQuests().some((quest) => quest.id === 'town_jo_block_party')).toBe(false);
-    expect(resolveNpcPresence('old_gus', there).zone).not.toBe('village');
+    expect(resolveNpcPresence('old_gus', there).zone).toBe('village');
     const zonedQuest = engine.questDeck.find((quest) => quest.id === 'gus_mushroom_logs');
     expect(deliveryZoneForTalk(zonedQuest, 'village', there)).toBe('village');
     expect(deliveryZoneForTalk(zonedQuest, 'village', createSandboxState())).toBe('forest_edge');

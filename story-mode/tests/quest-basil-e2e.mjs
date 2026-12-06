@@ -104,9 +104,9 @@ async function chooseAccept() {
 const eventsSeen = [];
 async function homeToNeighborhood() {
   await goTo(p, 3.0, 2.2); await goTo(p, 3.0, -4.5, { order: 'z' }); await goTo(p, 0.8, -7.4);
-  const r = await pulseUntilZone(p, 'w', 'neighborhood'); await p.waitForTimeout(2000); return r;
+  const r = await pulseUntilZone(p, 'w', 'village'); await p.waitForTimeout(2000); return r;
 }
-async function neighborhoodToLila() { return goTo(p, -1, -2.3, { order: 'zx', tol: 0.2 }); }
+async function neighborhoodToLila() { return goTo(p, -15, 1.7, { order: 'zx', tol: 0.2 }); }
 async function talkToLila() {
   const hl = (await st(p)).highlightedInteraction?.label ?? null;
   await p.keyboard.press('e'); await p.waitForTimeout(1500);
@@ -126,10 +126,10 @@ try {
     return { ok: !after.visible && !s.cutsceneActive && s.player.enabled !== false, introText: before.text?.slice(0, 160), dialogAfterSkip: after.visible, phase: s.phase, zone: s.currentZone, controlsEnabled: s.player.enabled, hud: await hudText(p) };
   });
 
-  await step('1. Walk to the neighborhood', async () => {
+  await step('1. Walk to the village', async () => {
     const r = await homeToNeighborhood();
     await shot('01-neighborhood');
-    return { ok: r.at.zone === 'neighborhood', at: r.at };
+    return { ok: r.at.zone === 'village', at: r.at };
   });
 
   await step('2. Talk to Lila and accept', async () => {
@@ -237,7 +237,7 @@ try {
   }
 
   await step('3. Plant basil, run seasons until Harvest Basil reaches 3/3', async () => {
-    await goTo(p, 0, 6.2, { order: 'xz' }); // gate post at (0.7, 7.1) since #63
+    await goTo(p, -14, 10.2, { order: 'xz' }); // village north exit back to the yard
     const home = await pulseUntilZone(p, 's', 'player_plot'); await p.waitForTimeout(2000);
     await goTo(p, 0.8, -7.4, { order: 'xz' }); await goTo(p, 3.0, -4.5, { order: 'xz' }); await goTo(p, 3.0, 2.4, { order: 'z' }); await goTo(p, 0, 2.55, { order: 'x' });
     const seasons = [];

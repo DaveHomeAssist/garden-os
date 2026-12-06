@@ -4,51 +4,51 @@ import WORLD_MAP from 'specs/WORLD_MAP.json';
 import {
   FIXED_SIMULATION_DT,
   PLAYER_RADIUS,
+  circleIntersectsRect,
   createSimulationState,
   stepSimulationState,
 } from '../engine/simulation-core.js';
 import {
   WORLD_ZONE_INTERACTABLES,
   getZoneMovementBlockers,
-  getZoneMovementBounds,
   resolveZoneSpawnPoint,
 } from './zone-travel.js';
 import { listAllNPCs } from '../data/npcs.js';
 import { resolveNpcPresence } from '../scene/npc-presence.js';
 import { getQuestSitesForZone } from '../data/quest-sites.js';
 
-// The Neighborhood used to have bounds but no blockers, so the player walked
-// straight through the houses. These tests drive the real movement code in
-// fixed steps (no input latency): a grid planner finds a route around the
-// blockers and the simulation has to follow it to every exit, NPC, quest site
-// and forage spot, from every place the player can arrive.
+// The Neighborhood street now sits in the Village, just south of the home plot.
+// These tests drive the real movement code in fixed steps: a grid planner finds
+// a route around the houses and the simulation has to follow it to every street
+// exit, NPC, quest site and forage spot, from every place the player can arrive.
+// The planner stays on the street window so it does not path the whole graybox.
 
-const ZONE = 'neighborhood';
+const ZONE = 'village';
+const STREET = { minX: -23, maxX: -4, minZ: -6, maxZ: 13 };
 const SEASONS = ['spring', 'summer', 'fall', 'winter'];
-const NPC_RADIUS = 1.2; // makeNpcMarker in scene/zones/neighborhood.js
-const FORAGE_RADIUS = 0.8; // makeForageSpotMesh in scene/zones/zone-interactables.js
+const NPC_RADIUS = 1.2;
+const FORAGE_RADIUS = 0.8;
 const EXIT_RADIUS = 1.4;
 
-const config = { bounds: getZoneMovementBounds(ZONE), blockers: getZoneMovementBlockers(ZONE) };
+const blockers = getZoneMovementBlockers(ZONE).filter((b) => (
+  b.maxX >= STREET.minX && b.minX <= STREET.maxX && b.maxZ >= STREET.minZ && b.minZ <= STREET.maxZ
+));
+const config = { bounds: STREET, blockers };
 
 function collides(x, z, pad = PLAYER_RADIUS) {
-  return config.blockers.some((b) => {
-    const cx = Math.max(b.minX, Math.min(x, b.maxX));
-    const cz = Math.max(b.minZ, Math.min(z, b.maxZ));
-    return Math.hypot(x - cx, z - cz) < pad;
-  });
+  return blockers.some((b) => circleIntersectsRect(x, z, pad, b));
 }
 
 function clampToBounds({ x, z }) {
-  const { minX, maxX, minZ, maxZ } = config.bounds;
-  return { x: Math.min(Math.max(x, minX), maxX), z: Math.min(Math.max(z, minZ), maxZ) };
+  return {
+    x: Math.min(Math.max(x, STREET.minX), STREET.maxX),
+    z: Math.min(Math.max(z, STREET.minZ), STREET.maxZ),
+  };
 }
 
-// 8-connected A* on a 0.1 m grid over the walkable area (blockers inflated by
-// the player radius plus a small margin so the path never grazes a corner).
 const STEP = 0.1;
 function plan(start, goal, goalRadius) {
-  const { minX, maxX, minZ, maxZ } = config.bounds;
+  const { minX, maxX, minZ, maxZ } = STREET;
   const cols = Math.round((maxX - minX) / STEP) + 1;
   const rows = Math.round((maxZ - minZ) / STEP) + 1;
   const toCell = (p) => [Math.round((p.x - minX) / STEP), Math.round((p.z - minZ) / STEP)];
@@ -87,7 +87,6 @@ function plan(start, goal, goalRadius) {
   return null;
 }
 
-/** Follow waypoints with the real simulation; returns the final position or null if stuck. */
 function follow(start, waypoints, goal, goalRadius) {
   let state = createSimulationState({ ...config, position: start });
   state = { ...state, position: { x: start.x, y: 0, z: start.z } };
@@ -146,49 +145,43 @@ function arrivals() {
   return WORLD_MAP.zones[ZONE].connections.map((from) => ({ from, point: resolveZoneSpawnPoint(from, ZONE) }));
 }
 
-describe('neighborhood collision', () => {
-  it('has solid houses, gate posts and tree trunks', () => {
+describe('village street collision', () => {
+  it('has the three solid houses from the old street', () => {
     const solid = [
-      { x: -4.7, z: 4.8 }, // west house
-      { x: 4.6, z: 2.2 }, // east house
-      { x: -1.4, z: -3.5 }, // south cottage
-      { x: 6, z: -2 }, // big oak
-      { x: 0.7, z: 7.1 }, // gate post
+      { x: -18.7, z: 8.8 }, // Gus
+      { x: -9.4, z: 6.2 }, // Maya
+      { x: -15.4, z: 0.5 }, // Lila
     ];
     for (const p of solid) expect(collides(p.x, p.z, 0.01), `${p.x},${p.z}`).toBe(true);
   });
 
-  it('cannot walk straight through a house', () => {
-    // Old behaviour: east along z=4.8 from (-7.5, 4.8) passed through the west house.
-    let state = createSimulationState({ ...config, position: { x: -7.5, z: 4.8 } });
-    state = { ...state, position: { x: -7.5, y: 0, z: 4.8 } };
+  it('cannot walk straight through Gus\'s house', () => {
+    let state = createSimulationState({ ...config, position: { x: -21.5, z: 8.8 } });
+    state = { ...state, position: { x: -21.5, y: 0, z: 8.8 } };
     for (let t = 0; t < 4; t += FIXED_SIMULATION_DT) {
       state = stepSimulationState(state, { config, input: { x: 1, z: 0 } });
     }
-    expect(state.position.x).toBeLessThan(-5.9 - PLAYER_RADIUS + 0.01);
+    expect(state.position.x).toBeLessThan(-19.9 - PLAYER_RADIUS + 0.01);
   });
 
   it('keeps every arrival point clear of the blockers', () => {
     for (const { from, point } of arrivals()) {
       const p = clampToBounds(point);
-      expect(collides(p.x, p.z), `arrival from ${from}`).toBe(false);
+      expect(collides(p.x, p.z), `arrival from ${from} at ${p.x},${p.z}`).toBe(false);
     }
   });
 
-  it('keeps the main paths open', () => {
-    // North gate to the south edge along the vertical path. (The east-west
-    // path is crossed by the tree at (-6, 1) and the east house's front, so
-    // it is checked by the routed walks below instead of a straight line.)
-    for (const p of [{ x: 0, z: 7.5 }, { x: 0, z: 3 }, { x: 0, z: 0 }, { x: 0, z: -4 }, { x: 0, z: -8 }]) {
+  it('keeps the street open', () => {
+    for (const p of [{ x: -14, z: 11.5 }, { x: -14, z: 7 }, { x: -14, z: 4 }, { x: -14, z: 0 }, { x: -14, z: -4 }]) {
       expect(collides(p.x, p.z), `${p.x},${p.z}`).toBe(false);
     }
   });
 });
 
-describe('neighborhood reachability (scripted walk)', () => {
+describe('village street reachability (scripted walk)', () => {
   const targets = allTargets();
 
-  it('covers every exit, NPC, quest site and forage spot', () => {
+  it('covers every exit, NPC, quest site and forage spot on the street', () => {
     const ids = targets.map((t) => t.id);
     expect(ids).toEqual(expect.arrayContaining([
       'exit:player_plot', 'exit:meadow', 'exit:forest_edge', 'exit:market_square', 'exit:festival_grounds',
@@ -201,13 +194,13 @@ describe('neighborhood reachability (scripted walk)', () => {
   });
 
   for (const { from, point } of arrivals()) {
-    it(`reaches every target after arriving from ${from}`, () => {
+    it(`reaches every street target after arriving from ${from}`, () => {
       const failures = targets.map((target) => reach(point, target)).filter((r) => !r.ok);
       expect(failures).toEqual([]);
     });
   }
 
-  it('walks from the home plot gate to Lila (Fresh Basil, Please) around the cottage', () => {
+  it('walks from the home plot gate to Lila around the cottage', () => {
     const start = resolveZoneSpawnPoint('player_plot', ZONE);
     const lila = npcTargets().find((t) => t.id.startsWith('npc:lila@'));
     expect(reach(start, lila)).toEqual({ ok: true });

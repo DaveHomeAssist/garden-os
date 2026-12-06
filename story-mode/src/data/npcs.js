@@ -1,5 +1,6 @@
 import worldMap from 'specs/WORLD_MAP.json';
 import { getPackNpc, listPackNpcs } from '../content/content-registry.js';
+import { townStreetToVillage } from '../scene/town-street.js';
 
 /**
  * One record per neighbour. Legacy ids (neighbor_gardener and the rest) were
@@ -63,7 +64,7 @@ function neighborEntry({ id, name, role, personality, questFocus, emotion, home,
     defaultEmotion: emotion,
     portrait: null,
     neighbor: true,
-    schedule: Object.fromEntries(NEIGHBOR_SEASONS.map((season) => [season, { zone: 'neighborhood', position: { ...home } }])),
+    schedule: Object.fromEntries(NEIGHBOR_SEASONS.map((season) => [season, { zone: 'village', position: townStreetToVillage(home) }])),
     reputation: { initial: 0, decayPerSeason: 1 },
     dialogueDefaults: { greeting, farewell },
   };
@@ -79,8 +80,8 @@ const NPC_REGISTRY = {
     defaultEmotion: 'neutral',
     portrait: 'old_gus',
     schedule: {
-      spring: { zone: 'neighborhood', position: getZoneNpcPosition('neighborhood', 'old_gus', { x: -3, z: 4 }) },
-      summer: { zone: 'neighborhood', position: getZoneNpcPosition('neighborhood', 'old_gus', { x: -3, z: 4 }) },
+      spring: { zone: 'village', position: townStreetToVillage({ x: -3, z: 4 }) },
+      summer: { zone: 'village', position: townStreetToVillage({ x: -3, z: 4 }) },
       fall: { zone: 'forest_edge', position: getZoneNpcPosition('forest_edge', 'old_gus', { x: -4, z: 3 }) },
       winter: { zone: 'forest_edge', position: getZoneNpcPosition('forest_edge', 'old_gus', { x: -4, z: 3 }) },
     },
@@ -143,9 +144,9 @@ const NPC_REGISTRY = {
     defaultEmotion: 'warm',
     portrait: 'lila',
     schedule: {
-      spring: { zone: 'neighborhood', position: getZoneNpcPosition('neighborhood', 'lila', { x: -1, z: -3 }) },
-      summer: { zone: 'neighborhood', position: getZoneNpcPosition('neighborhood', 'lila', { x: -1, z: -3 }) },
-      fall: { zone: 'neighborhood', position: getZoneNpcPosition('neighborhood', 'lila', { x: -1, z: -3 }) },
+      spring: { zone: 'village', position: townStreetToVillage({ x: -1, z: -3 }) },
+      summer: { zone: 'village', position: townStreetToVillage({ x: -1, z: -3 }) },
+      fall: { zone: 'village', position: townStreetToVillage({ x: -1, z: -3 }) },
       winter: { zone: 'greenhouse', position: getZoneNpcPosition('greenhouse', 'lila', { x: 0, z: -2 }) },
     },
     reputation: { initial: 0, decayPerSeason: 1 },

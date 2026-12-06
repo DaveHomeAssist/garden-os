@@ -19,7 +19,6 @@ export const WORLD_MAP_VIEWBOX = Object.freeze({ width: 420, height: 270 });
 // no code change here.
 export const WORLD_MAP_LAYOUT = Object.freeze({
   player_plot: { x: 200, y: 228 },
-  neighborhood: { x: 200, y: 148 },
   market_square: { x: 138, y: 56 },
   festival_grounds: { x: 270, y: 56 },
   meadow: { x: 302, y: 148 },
@@ -116,7 +115,7 @@ export function createWorldMapGraph(model, { interactive = false, onSelect = nul
   const nodes = svg('g', { class: 'world-map-graph__nodes' });
   zones.forEach((zone) => {
     const status = zoneStatus(zone);
-    const canTravel = interactive && status !== 'current' && status !== 'locked';
+    const canTravel = interactive && status === 'visited';
     const group = svg('g', {
       class: `world-map-graph__node is-${status}${zone.hub ? ' is-hub' : ''}`,
       transform: `translate(${zone.x} ${zone.y})`,

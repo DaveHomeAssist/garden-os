@@ -171,10 +171,10 @@ const Actions = {
 };
 
 const REPUTATION_ZONE_EFFECTS = {
-  old_gus: ['neighborhood', 'forest_edge'],
+  old_gus: ['village', 'forest_edge'],
   maya: ['meadow', 'greenhouse', 'market_square'],
-  lila: ['neighborhood', 'market_square', 'festival_grounds'],
-  neighbor_pat: ['neighborhood'],
+  lila: ['village', 'market_square', 'festival_grounds'],
+  neighbor_pat: ['village'],
   neighbor_sam: ['meadow'],
   neighbor_jo: ['market_square'],
   neighbor_robin: ['riverside', 'forest_edge'],
@@ -603,6 +603,16 @@ function applyQuestRewards(nextState, rewards = []) {
         break;
     }
   }
+}
+
+// Same mapping as LEGACY_ZONE_ALIAS in save-envelope.js. A live zone change
+// must not land the player in the retired Neighborhood.
+function canonicalZoneId(zoneId) {
+  return zoneId === 'neighborhood' ? 'village' : zoneId;
+}
+
+function canonicalVisited(state) {
+  return (state.campaign.worldState?.visitedZones ?? DEFAULT_WORLD_STATE.visitedZones).map(canonicalZoneId);
 }
 
 function gameReducer(state, action = {}) {
@@ -1080,10 +1090,10 @@ function gameReducer(state, action = {}) {
     }
 
     case Actions.ZONE_CHANGED: {
-      const toZone = payload.toZone;
+      const toZone = canonicalZoneId(payload.toZone);
       if (!toZone) return state;
       const nextState = cloneGameState(state);
-      const visitedZones = new Set(nextState.campaign.worldState?.visitedZones ?? DEFAULT_WORLD_STATE.visitedZones);
+      const visitedZones = new Set(canonicalVisited(nextState));
       visitedZones.add(toZone);
       nextState.campaign.worldState = {
         ...DEFAULT_WORLD_STATE,
@@ -1113,10 +1123,10 @@ function gameReducer(state, action = {}) {
     }
 
     case Actions.ZONE_VISITED: {
-      const zoneId = payload.zoneId;
+      const zoneId = canonicalZoneId(payload.zoneId);
       if (!zoneId) return state;
       const nextState = cloneGameState(state);
-      const visitedZones = new Set(nextState.campaign.worldState?.visitedZones ?? DEFAULT_WORLD_STATE.visitedZones);
+      const visitedZones = new Set(canonicalVisited(nextState));
       visitedZones.add(zoneId);
       nextState.campaign.worldState = {
         ...DEFAULT_WORLD_STATE,

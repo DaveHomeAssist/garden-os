@@ -162,7 +162,11 @@ export function buildMinimapSceneData(zoneId, {
       plots,
       trees: [],
       stations,
-      exits: [],
+      exits: getZoneExitPoints(zoneId, worldMap).map((exit) => ({
+        id: exit.id,
+        x: exit.position.x,
+        z: exit.position.z,
+      })),
     };
   }
 

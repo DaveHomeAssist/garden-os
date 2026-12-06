@@ -4,7 +4,6 @@
 
 const AUTHORITY_ZONES = {
   player_plot: { bedSlots: 3, gate: null },
-  neighborhood: { bedSlots: 0, gate: null },
   meadow: {
     bedSlots: 0,
     gate: { type: 'skill', quest: null, activeFestival: false, skill: 'foraging', level: 2, npc: null, minValue: null },

@@ -183,9 +183,9 @@ describe('gameReducer', () => {
       payload: { zoneId: 'neighborhood' },
     });
 
-    expect(changed.campaign.worldState.currentZone).toBe('neighborhood');
-    expect(changed.campaign.worldState.visitedZones).toEqual(['player_plot', 'neighborhood']);
-    expect(visited.campaign.worldState.visitedZones).toEqual(['player_plot', 'neighborhood']);
+    expect(changed.campaign.worldState.currentZone).toBe('village');
+    expect(changed.campaign.worldState.visitedZones).toEqual(['player_plot', 'village']);
+    expect(visited.campaign.worldState.visitedZones).toEqual(['player_plot', 'village']);
   });
 
   it('switches the active bed when entering a zone with an owned bed', () => {

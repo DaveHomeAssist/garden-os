@@ -26,9 +26,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getVillageLayout } from './village-layout.js';
-import WORLD_MAP from 'specs/WORLD_MAP.json';
 import { buildTownDressing, villageTownZoneDef } from '../props/town-props.js';
-import { NEIGHBORHOOD_DRESSING } from '../zones/neighborhood.js';
+import { TOWN_STREET, TOWN_STREET_DRESSING } from '../town-street.js';
+import { getQuestSitesForZone } from '../../data/quest-sites.js';
+import { makeQuestSiteMesh } from '../zones/zone-interactables.js';
 import { createTriggerTracker } from './village-triggers.js';
 import { createFollowRig, dampFactor, resolveFollowFrame, segmentHitsOrientedBox, treeInViewCorridor } from './follow-camera.js';
 import { buildWalkGrid, findPath, createPathWalker, hasLineOfSight } from '../../game/village-path.js';
@@ -39,7 +40,7 @@ import { TREE_VARIANTS, buildTreeGeometry, instancePlacements } from '../yard-ar
 import { makeRng } from '../yard-art/yard-layout.js';
 import { propKitGeometriesFromGltf, mergePropPlacements, propKitBounds } from '../yard-art/prop-kit.js';
 import { createPlayerCharacter } from '../player-character.js';
-import { mountVillageResidents } from './village-residents-view.js';
+import { mountStoryNeighbours, mountVillageResidents } from './village-residents-view.js';
 
 // Wide-viewport vertical FOV policy lives in follow-camera.js (verticalFovForAspect).
 // Narrow aspects use resolveFollowFrame instead of opening the vertical FOV.
@@ -174,6 +175,7 @@ export function createVillageScene({
   overlayParent = typeof document !== 'undefined' ? document.body : null,
   loadProps = true,
   inputElement = renderer?.domElement ?? null,
+  store = null,
 } = {}) {
   const preset = getArtQualityPreset(quality.tier);
   let pal = YARD_PALETTE[season] ?? YARD_PALETTE.spring;
@@ -287,13 +289,15 @@ export function createVillageScene({
   // Neighborhood houses and forage props, one opaque mesh and one glass mesh.
   // South of the home plot, off the straight walk to the meadow seam.
   const townPick = [];
-  buildTownDressing(NEIGHBORHOOD_DRESSING, villageTownZoneDef(WORLD_MAP.zones.neighborhood), {
+  buildTownDressing(TOWN_STREET_DRESSING, villageTownZoneDef(TOWN_STREET), {
     labels: false,
     merge: true,
   }).forEach((prop) => {
     scene.add(prop);
     prop.traverse((child) => { if (child.isMesh) townPick.push(child); });
   });
+  // Notice board and the big oak, on the same street, so the town quests have a place to stand.
+  getQuestSitesForZone('village').forEach((site) => scene.add(makeQuestSiteMesh(site)));
   const townHouses = layout.entries.filter((entry) => entry.asset === 'town_kit' && entry.collides && entry.footprint);
   // Roof overhang sits just outside the collision footprint. A tap there is still the house.
   const townHouseAt = (x, z) => townHouses.find((entry) => {
@@ -395,7 +399,13 @@ export function createVillageScene({
   const rig = createFollowRig();
   rig.snap(playerState.position);
   rig.apply(camera);
-  const residents = mountVillageResidents({ scene, layout });
+  // Free Play keeps the plot gardeners. A story (and Keep Gardening, which
+  // stays on story schedules) stands the neighbours on the street.
+  const campaign = store?.getState?.()?.campaign ?? null;
+  const storyTown = Boolean(campaign) && !(campaign.sandbox === true && campaign.postCampaign !== true);
+  const residents = storyTown
+    ? mountStoryNeighbours({ scene, state: store.getState() })
+    : mountVillageResidents({ scene, layout });
   const triggers = createTriggerTracker([...layout.interactables, ...residents.interactables]);
   const grid = buildWalkGrid({ bounds: layout.bounds, blockers: layout.blockers });
   const walker = createPathWalker({

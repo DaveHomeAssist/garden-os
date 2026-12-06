@@ -10,14 +10,14 @@
  *
  * The ZoneManager builds a fresh village instance on every visit and disposes
  * it when you leave, so the router talks to a stable facade that is re-bound
- * on each ZONE_CHANGED. Story Mode creates a session only while the one-world
- * flag is on (`?oneworld=1`). With the flag off, this returns null.
+ * on each ZONE_CHANGED. Story and Free Play both get a session: the Village
+ * is the town, and its talk triggers are how you accept a quest. Precise
+ * pose saves still wait on the one-world flag.
  *
  * deps: { store, zoneManager, travelToZone(zoneId, { spawnPoint }) -> Promise<boolean>,
  *         getCurrentZoneId(), container, inventory, craftingSystem, toolHUD?, showToast?,
  *         keyTarget?, layout?, saveIntervalMs? }
  */
-import { campaignMayUseVillage } from '../game/one-world.js';
 import { Actions } from '../game/store.js';
 import { normalizeVillageState } from '../game/village/village-state.js';
 import { getVillageLayout, pointInsideBlocker, VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
@@ -77,7 +77,7 @@ export function createVillageSession({
   layout = getVillageLayout(),
   saveIntervalMs = 10000,
 } = {}) {
-  if (!campaignMayUseVillage(store?.getState?.()?.campaign) || typeof travelToZone !== 'function') return null;
+  if (typeof travelToZone !== 'function') return null;
 
   const facade = createVillageEngineFacade();
   let panelLock = false;

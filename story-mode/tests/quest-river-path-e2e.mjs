@@ -127,7 +127,7 @@ function seededCampaign() {
 const quest = async () => { const s = await snap(); const q = s.active.find((x) => x.id === QUEST); return { state: q?.state ?? (s.completed.includes(QUEST) ? 'COMPLETED' : 'none'), progress: q?.progress ?? null, available: s.available.includes(QUEST) }; };
 async function skipCutscene() { for (let i = 0; i < 4; i++) { const sk = p.locator('#dp-skip-btn'); if ((await dialog(p)).visible && await sk.isVisible().catch(() => false)) { await sk.click(); await p.waitForTimeout(1200); } else return; } }
 async function pressE() { const hl = (await st(p)).highlightedInteraction?.label ?? null; await p.keyboard.press('e'); await p.waitForTimeout(1500); return hl; }
-// Gus's neighborhood slot is (-3, 4), just east of house_west; stand at (-1.9, 4).
+// Gus stands at village (-17, 8), just east of his house. Stand at (-16.1, 8).
 // Walking is feedback-driven and can stop a little short under load, so after the walk, take
 // short steps toward the target until the interaction prompt for it is highlighted.
 async function ensureHighlight(re, x, z) {
@@ -139,9 +139,9 @@ async function ensureHighlight(re, x, z) {
   }
   return (await st(p)).player.position;
 }
-async function toGus() { await goTo(p, 0.0, 4.0, { order: 'zx' }); const r = await goTo(p, -2.1, 4.0, { order: 'xz', tol: 0.2 }); await ensureHighlight(/Gus/, -2.1, 4.0); return { ...r, at: await pos(p) }; }
-// The big oak is the tree at (6, -2); its hollow (quest site big_oak_hollow) is at (7.0, -1.2).
-async function toOak() { await goTo(p, 7.0, 4.0, { order: 'xz' }); const r = await goTo(p, 7.0, -1.2, { order: 'z', tol: 0.2 }); await ensureHighlight(/big oak/i, 7.0, -1.2); return { ...r, at: await pos(p) }; }
+async function toGus() { await goTo(p, -14, 8, { order: 'zx' }); const r = await goTo(p, -16.1, 8, { order: 'xz', tol: 0.2 }); await ensureHighlight(/Gus/, -16.1, 8); return { ...r, at: await pos(p) }; }
+// The big oak hollow (quest site big_oak_hollow) is at village (-7, 2.8).
+async function toOak() { await goTo(p, -7, 8, { order: 'xz' }); const r = await goTo(p, -7, 2.8, { order: 'z', tol: 0.2 }); await ensureHighlight(/big oak/i, -7, 2.8); return { ...r, at: await pos(p) }; }
 
 try {
   await step('0. Seeded save: chapter 5, Gus rep 25, river path not done; Continue', async () => {
@@ -161,11 +161,11 @@ try {
     return { ok: s.currentZone === 'player_plot' && q.state === 'none' && q.available, chapter: s.chapter ?? s.currentChapter, season: s.season, zone: s.currentZone, quest: q };
   });
 
-  await step('1. Walk to the Neighborhood', async () => {
+  await step('1. Walk to the Village', async () => {
     await goTo(p, 3.0, 2.2); await goTo(p, 3.0, -4.5, { order: 'z' }); await goTo(p, 0.8, -7.4);
-    const r = await pulseUntilZone(p, 'w', 'neighborhood'); await p.waitForTimeout(2000);
-    await shot('01-neighborhood');
-    return { ok: r.at.zone === 'neighborhood', at: r.at };
+    const r = await pulseUntilZone(p, 'w', 'village'); await p.waitForTimeout(2000);
+    await shot('01-village');
+    return { ok: r.at.zone === 'village', at: r.at };
   });
 
   await step('2. Talk to Gus and accept The River Path', async () => {
@@ -202,7 +202,7 @@ try {
   });
 
   await step('4. Return to Gus and turn in', async () => {
-    await goTo(p, 7.0, 4.0, { order: 'z' });
+    await goTo(p, -7, 8, { order: 'z' });
     const near = await toGus();
     const mark = await p.evaluate(() => window.__toasts.length);
     const prompt = await pressE();
@@ -221,7 +221,7 @@ try {
   });
 
   await step('5. Walk east into the Meadow, then on to Riverside', async () => {
-    await goTo(p, 7.0, 4.0, { order: 'xz' }); await goTo(p, 7.0, 1.4, { order: 'z' });
+    await goTo(p, -5.5, 8, { order: 'xz' }); await goTo(p, -5.2, 5.4, { order: 'z' });
     const m = await pulseUntilZone(p, 'd', 'meadow', 12); await p.waitForTimeout(2500);
     await shot('05a-meadow');
     if (m.at.zone !== 'meadow') return { ok: false, meadow: m.at };

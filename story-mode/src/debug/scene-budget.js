@@ -17,7 +17,6 @@ import { createForestEdge } from '../scene/zones/forest-edge.js';
 import { createGreenhouse } from '../scene/zones/greenhouse.js';
 import { createMarketSquare } from '../scene/zones/market-square.js';
 import { createFestivalGrounds } from '../scene/zones/festival-grounds.js';
-import { createNeighborhood } from '../scene/zones/neighborhood.js';
 import { createPlayerPlot } from '../scene/zones/player-plot.js';
 import { createVillageScene } from '../scene/village/village-scene.js';
 import { resolveArtQuality } from '../scene/yard-art/art-quality.js';
@@ -62,7 +61,6 @@ const result = { quality, viewport: [WIDTH, HEIGHT], scenes: {}, errors: [] };
 
 const outerZones = {
   player_plot: createPlayerPlot,
-  neighborhood: createNeighborhood,
   meadow: createMeadow,
   riverside: createRiverside,
   forest_edge: createForestEdge,

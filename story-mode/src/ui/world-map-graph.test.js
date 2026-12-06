@@ -25,11 +25,9 @@ describe('visual world map', () => {
     });
   });
 
-  it('puts Your Garden below the Neighborhood and the Market above it, as walked', () => {
-    expect(WORLD_MAP_LAYOUT.player_plot.y).toBeGreaterThan(WORLD_MAP_LAYOUT.neighborhood.y);
-    expect(WORLD_MAP_LAYOUT.market_square.y).toBeLessThan(WORLD_MAP_LAYOUT.neighborhood.y);
-    expect(WORLD_MAP_LAYOUT.meadow.x).toBeGreaterThan(WORLD_MAP_LAYOUT.neighborhood.x);
-    expect(WORLD_MAP_LAYOUT.forest_edge.x).toBeLessThan(WORLD_MAP_LAYOUT.neighborhood.x);
+  it('puts Your Garden below the Market, with the Meadow east of the Forest', () => {
+    expect(WORLD_MAP_LAYOUT.player_plot.y).toBeGreaterThan(WORLD_MAP_LAYOUT.market_square.y);
+    expect(WORLD_MAP_LAYOUT.meadow.x).toBeGreaterThan(WORLD_MAP_LAYOUT.forest_edge.x);
   });
 
   it('draws one node per zone and one line per path', () => {
@@ -37,42 +35,42 @@ describe('visual world map', () => {
     const graph = createWorldMapGraph(model);
     expect(graph.querySelectorAll('[data-map-node]').length).toBe(model.zones.length);
     expect(graph.querySelectorAll('[data-edge]').length).toBe(model.connections.length);
-    expect(model.connections.some((link) => link.from === 'village' || link.to === 'village')).toBe(false);
+    expect(model.connections.some((link) => link.from === 'village' || link.to === 'village')).toBe(true);
     expect(graph.querySelector('[data-map-node="player_plot"]').dataset.status).toBe('current');
     expect(graph.getAttribute('aria-label')).toMatch(/Your Garden/);
   });
 
   it('only open, non-current zones are travel buttons', () => {
     const onSelect = vi.fn();
-    const model = buildWorldMapModel(state());
+    const model = buildWorldMapModel(state('player_plot', ['player_plot', 'village']));
     const graph = createWorldMapGraph(model, { interactive: true, onSelect });
     document.body.appendChild(graph);
     const buttons = [...graph.querySelectorAll('[role="button"]')].map((node) => node.dataset.mapNode);
     model.zones.forEach((zone) => {
-      expect(buttons.includes(zone.id), zone.id).toBe(zoneStatus(zone) === 'open' || zoneStatus(zone) === 'visited');
+      expect(buttons.includes(zone.id), zone.id).toBe(zoneStatus(zone) === 'visited');
     });
-    graph.querySelector('[data-map-node="neighborhood"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(onSelect).toHaveBeenCalledWith('neighborhood');
+    graph.querySelector('[data-map-node="village"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onSelect).toHaveBeenCalledWith('village');
     graph.querySelector('[data-map-node="riverside"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
   it('a locked node in the sheet never travels', () => {
     const onTravel = vi.fn();
-    const panel = createWorldMapPanel(buildWorldMapModel(state()), onTravel);
+    const panel = createWorldMapPanel(buildWorldMapModel(state('player_plot', ['player_plot', 'village'])), onTravel);
     document.body.appendChild(panel);
     panel.querySelector('[data-map-node="riverside"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(onTravel).not.toHaveBeenCalled();
-    panel.querySelector('[data-map-node="neighborhood"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    panel.querySelector('[data-map-node="village"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(onTravel).toHaveBeenCalledTimes(1);
-    expect(onTravel).toHaveBeenCalledWith('neighborhood');
+    expect(onTravel).toHaveBeenCalledWith('village');
   });
 });
 
 describe('Neighborhood vs Village', () => {
-  it('Story saves show no Village; Free Play adds it, linked to Your Garden', () => {
+  it('Story and Free Play both show the Village, linked to Your Garden', () => {
     const story = buildWorldMapModel(state());
-    expect(story.zones.some((zone) => zone.id === 'village')).toBe(false);
+    expect(story.zones.some((zone) => zone.id === 'village')).toBe(true);
     expect(story.zones.find((zone) => zone.id === 'player_plot').connectionCount).toBe(1);
     const free = buildWorldMapModel(state(), {}, WORLD_MAP, { includeVillage: true });
     const village = free.zones.find((zone) => zone.id === 'village');
@@ -87,25 +85,25 @@ describe('Neighborhood vs Village', () => {
 
   it('says what is at each hub on the map card', () => {
     const model = buildWorldMapModel(state(), {}, WORLD_MAP, { includeVillage: true });
-    const neighborhood = model.zones.find((zone) => zone.id === 'neighborhood');
-    expect(neighborhood.role).toBe(HUB_NOTES.neighborhood.summary);
+    const village = model.zones.find((zone) => zone.id === 'village');
+    expect(village.role).toBe(HUB_NOTES.village.summary);
     const panel = createWorldMapPanel(model, () => {});
     expect(panel.querySelector('[data-zone-card="village"] .world-map__role').textContent).toMatch(/seed stand/i);
-    expect(panel.querySelector('[data-zone-card="neighborhood"] .world-map__role').textContent).toMatch(/Gus/);
+    expect(panel.querySelector('[data-zone-card="village"] .world-map__role').textContent).toMatch(/Gus/);
   });
 
   it('never tells players the two places are kept apart (one-world plan, Dec 6)', () => {
     const lines = [
       ...Object.values(HUB_NOTES).map((note) => note.summary),
-      describeZoneArrival('neighborhood', 'The Neighborhood'),
+      describeZoneArrival('village', 'The Village'),
       describeZoneArrival('village', 'The Village'),
     ];
     lines.forEach((line) => expect(line).not.toMatch(/story|free play|separate|only in/i));
   });
 
   it('arrival toasts say what is at a hub, plain zones keep the short form', () => {
-    expect(describeZoneArrival('neighborhood', 'The Neighborhood')).toMatch(/^Entered The Neighborhood\. Gus's/);
     expect(describeZoneArrival('village', 'The Village')).toMatch(/^Entered The Village\. Seed stand/);
+    expect(describeZoneArrival('village', 'The Village')).toMatch(/Gus/);
     expect(describeZoneArrival('meadow', 'Sun-drenched Meadow')).toBe('Entered Sun-drenched Meadow.');
   });
 
@@ -151,9 +149,9 @@ describe('data-driven layout (one-world plan: the Village can be the centre)', (
   });
 
   it('a layout passed in the model overrides the default table', () => {
-    const model = buildWorldMapModel(state(), {}, WORLD_MAP, { layout: { neighborhood: { x: 10, y: 20 } } });
+    const model = buildWorldMapModel(state(), {}, WORLD_MAP, { layout: { meadow: { x: 10, y: 20 } } });
     const graph = createWorldMapGraph(model);
-    expect(graph.querySelector('[data-map-node="neighborhood"]').getAttribute('transform')).toBe('translate(10 20)');
+    expect(graph.querySelector('[data-map-node="meadow"]').getAttribute('transform')).toBe('translate(10 20)');
     expect(graph.querySelector('[data-map-node="player_plot"]').getAttribute('transform')).toBe(`translate(${WORLD_MAP_LAYOUT.player_plot.x} ${WORLD_MAP_LAYOUT.player_plot.y})`);
   });
 });

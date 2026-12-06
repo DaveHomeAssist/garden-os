@@ -62,8 +62,8 @@ describe('ForagingSystem', () => {
 
   it('lets a new player earn the meadow gate level from neighborhood forage spots', () => {
     vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
-    const { foraging, skillSystem, store } = makeForaging({ zone: 'neighborhood' });
-    const spots = foraging.getForagingSpots('neighborhood');
+    const { foraging, skillSystem, store } = makeForaging({ zone: 'village' });
+    const spots = foraging.getForagingSpots('village');
 
     expect(spots.length).toBeGreaterThanOrEqual(2);
 
@@ -73,6 +73,6 @@ describe('ForagingSystem', () => {
     expect(first.success).toBe(true);
     expect(second.success).toBe(true);
     expect(skillSystem.getLevel('foraging')).toBe(2);
-    expect(store.getState().campaign.worldState.lastForage.zoneId).toBe('neighborhood');
+    expect(store.getState().campaign.worldState.lastForage.zoneId).toBe('village');
   });
 });

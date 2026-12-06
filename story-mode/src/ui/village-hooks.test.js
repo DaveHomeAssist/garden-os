@@ -38,9 +38,9 @@ function make(state = createSandboxState()) {
 const key = (k) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
 
 describe('village hooks (UI wiring with a mock engine)', () => {
-  it('is Free Play only', () => {
+  it('wires a story save as well as Free Play', () => {
     const { hooks } = make(createGameState());
-    expect(hooks).toBeNull();
+    expect(hooks).not.toBeNull();
   });
 
   it('shows the prompt and opens the shop on Seeds with all tabs via E', () => {

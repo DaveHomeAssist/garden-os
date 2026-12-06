@@ -208,7 +208,7 @@ function renderTitleScreen(onStart, { saveEntries = listSaves(), hydrateAuthorit
       return `
         <div class="save-slot-card save-slot-card--empty" data-slot="${entry.slot}">
           <div class="save-slot-label">${slotLabel}</div>
-          <div class="save-slot-empty-copy">${isSandbox ? 'Every crop unlocked, with no story chapters.' : 'Start a fresh neighborhood garden ledger.'}</div>
+          <div class="save-slot-empty-copy">${isSandbox ? 'Every crop unlocked, with no story chapters.' : 'Start a fresh garden ledger.'}</div>
           <div class="save-slot-empty-label">Empty Slot</div>
           <button type="button" class="save-slot-btn save-slot-btn--primary" data-action="new" data-slot="${entry.slot}">New Game</button>
         </div>`;

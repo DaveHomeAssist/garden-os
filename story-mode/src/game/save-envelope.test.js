@@ -14,6 +14,7 @@ import {
   saveSeasonState,
 } from './save.js';
 import { readStoredZone } from './save-envelope.js';
+import { getVillageLayout, pointInsideBlocker } from '../scene/village/village-layout.js';
 
 const STORY_KEY = 'gos-story-slot-0-campaign';
 
@@ -46,6 +47,30 @@ describe('save envelope migration', () => {
     expect(loaded.worldState.visitedZones).toEqual(['player_plot', 'village']);
     expect(loaded.worldState.forageState.history.neighborhood_mailbox_mint.zoneId).toBe('village');
     expect(loaded.mode).toBe('story');
+  });
+
+  it('restores a save standing in the Neighborhood to a walkable Village pose', () => {
+    localStorage.setItem(STORY_KEY, JSON.stringify({
+      version: 11,
+      currentChapter: 4,
+      currentSeason: 'summer',
+      sandbox: false,
+      worldState: {
+        currentZone: 'neighborhood',
+        visitedZones: ['player_plot', 'neighborhood'],
+        lastSpawnPoint: { x: -4.7, y: 0, z: 4.8 },
+      },
+    }));
+    const loaded = loadCampaign(0);
+    const pose = loaded.worldState.lastSpawnPoint;
+    const layout = getVillageLayout();
+    expect(loaded.worldState.currentZone).toBe('village');
+    expect(pose.x).not.toBe(-4.7);
+    expect(layout.blockers.some((blocker) => pointInsideBlocker(pose.x, pose.z, blocker, 0.35))).toBe(false);
+    expect(pose.x).toBeGreaterThan(layout.bounds.minX);
+    expect(pose.x).toBeLessThan(layout.bounds.maxX);
+    expect(pose.z).toBeGreaterThan(layout.bounds.minZ);
+    expect(pose.z).toBeLessThan(layout.bounds.maxZ);
   });
 
   it('migrates a minimal v9 story save and a v11 sandbox save', () => {

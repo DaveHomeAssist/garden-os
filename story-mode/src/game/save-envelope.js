@@ -11,8 +11,32 @@
  * sites move.
  */
 
+import { townStreetToVillage } from '../scene/town-street.js';
+import { getVillageLayout, pointInsideBlocker } from '../scene/village/village-layout.js';
+
 export const SAVE_FORMAT_VERSION = 12;
+
 export const LEGACY_ZONE_ALIAS = Object.freeze({ neighborhood: 'village' });
+
+function walkableVillagePoint(position) {
+  const layout = getVillageLayout();
+  const { bounds, blockers, spawn } = layout;
+  const clear = (point) => point.x > bounds.minX + 0.5 && point.x < bounds.maxX - 0.5
+    && point.z > bounds.minZ + 0.5 && point.z < bounds.maxZ - 0.5
+    && !blockers.some((blocker) => pointInsideBlocker(point.x, point.z, blocker, 0.35));
+  const start = Number.isFinite(position?.x) && Number.isFinite(position?.z)
+    ? position
+    : { x: spawn.x, z: spawn.z };
+  if (clear(start)) return { x: start.x, y: position?.y ?? 0, z: start.z };
+  for (let radius = 0.5; radius <= 4; radius += 0.5) {
+    for (let step = 0; step < 8; step += 1) {
+      const angle = (step / 8) * Math.PI * 2;
+      const candidate = { x: start.x + Math.cos(angle) * radius, z: start.z + Math.sin(angle) * radius };
+      if (clear(candidate)) return { x: candidate.x, y: position?.y ?? 0, z: candidate.z };
+    }
+  }
+  return { x: spawn.x, y: 0, z: spawn.z };
+}
 
 export function readStoredZone(zoneId) {
   if (typeof zoneId !== 'string') return zoneId;
@@ -41,11 +65,15 @@ export function aliasStoredZones(worldState) {
   const visited = Array.isArray(worldState.visitedZones)
     ? [...new Set(worldState.visitedZones.map(readStoredZone))]
     : worldState.visitedZones;
+  const stoodOnTheOldStreet = worldState.currentZone === 'neighborhood';
   return {
     ...worldState,
     currentZone: readStoredZone(worldState.currentZone ?? 'player_plot'),
     visitedZones: visited,
     forageState: aliasForageState(worldState.forageState),
+    ...(stoodOnTheOldStreet ? {
+      lastSpawnPoint: walkableVillagePoint(townStreetToVillage(worldState.lastSpawnPoint ?? { x: 0, y: 0, z: 0 })),
+    } : {}),
   };
 }
 

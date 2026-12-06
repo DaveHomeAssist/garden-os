@@ -34,7 +34,7 @@ describe('yard art: gameplay data is unchanged', () => {
       { minX: 4.68, maxX: 4.92, minZ: -0.02, maxZ: 0.22 },
       { minX: -4.82, maxX: -4.58, minZ: 3.68, maxZ: 3.92 },
     ]);
-    const exit = WORLD_ZONE_INTERACTABLES.player_plot.find((e) => e.zoneId === 'neighborhood');
+    const exit = WORLD_ZONE_INTERACTABLES.player_plot.find((e) => e.zoneId === 'village');
     expect(exit.position).toMatchObject({ x: 0, z: -8.5 });
   });
 });

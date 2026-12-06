@@ -2743,7 +2743,7 @@ describe('Phase 2 — Quests, NPCs, Reputation, Zones', () => {
   describe('NPC Schedules', () => {
     it('getNPCsInZone returns correct NPCs for a given zone and season', () => {
       // In spring, old_gus and lila are in "neighborhood"; maya is in meadow
-      const springNeighborhood = getNPCsInZone('neighborhood', 'spring');
+      const springNeighborhood = getNPCsInZone('village', 'spring');
       const springIds = springNeighborhood.map((npc) => npc.id);
       expect(springIds).toContain('old_gus');
       expect(springIds).toContain('lila');
@@ -2755,7 +2755,7 @@ describe('Phase 2 — Quests, NPCs, Reputation, Zones', () => {
       expect(springMeadow.map((n) => n.id)).toContain('maya');
 
       // In fall, old_gus moves to forest_edge — only lila remains in neighborhood
-      const fallNeighborhood = getNPCsInZone('neighborhood', 'fall');
+      const fallNeighborhood = getNPCsInZone('village', 'fall');
       const fallIds = fallNeighborhood.map((npc) => npc.id);
       expect(fallIds).not.toContain('old_gus');
       expect(fallIds).toContain('lila');
@@ -2772,7 +2772,7 @@ describe('Phase 2 — Quests, NPCs, Reputation, Zones', () => {
 
     it('changing season moves NPCs — Maya disappears from all zones in winter', () => {
       // Maya has winter: null, so she should not appear in any zone during winter
-      const allZones = ['neighborhood', 'forest_edge', 'player_plot', 'meadow', 'riverside', 'greenhouse', 'festival_grounds'];
+      const allZones = ['village', 'forest_edge', 'player_plot', 'meadow', 'riverside', 'greenhouse', 'festival_grounds'];
       for (const zone of allZones) {
         const winterNpcs = getNPCsInZone(zone, 'winter');
         const winterIds = winterNpcs.map((npc) => npc.id);
@@ -2788,9 +2788,9 @@ describe('Phase 2 — Quests, NPCs, Reputation, Zones', () => {
       expect(fallMarket.map((n) => n.id)).toContain('maya');
 
       // Lila is in neighborhood spring/summer/fall, greenhouse in winter
-      const fallNeighborhood = getNPCsInZone('neighborhood', 'fall');
+      const fallNeighborhood = getNPCsInZone('village', 'fall');
       expect(fallNeighborhood.map((npc) => npc.id)).toContain('lila');
-      expect(getNPCsInZone('neighborhood', 'winter').map((n) => n.id)).not.toContain('lila');
+      expect(getNPCsInZone('village', 'winter').map((n) => n.id)).not.toContain('lila');
       expect(getNPCsInZone('greenhouse', 'winter').map((n) => n.id)).toContain('lila');
     });
 
@@ -3524,15 +3524,15 @@ describe('Phase 3 — Audio, Day/Night, Festivals, Monthly Events', () => {
   // -------------------------------------------------------------------------
   describe('NPC Schedule Integration', () => {
     it('NPCs are in their scheduled zone during normal gameplay', () => {
-      const npcsInNeighborhood = getNPCsInZone('neighborhood', 'spring');
+      const npcsInNeighborhood = getNPCsInZone('village', 'spring');
       expect(npcsInNeighborhood.length).toBeGreaterThan(0);
       // Old Gus is in neighborhood during spring
       expect(npcsInNeighborhood.some((n) => n.id === 'old_gus')).toBe(true);
     });
 
     it('season changes move NPCs to their new zone assignments', () => {
-      const springNpcs = getNPCsInZone('neighborhood', 'spring');
-      const fallNpcs = getNPCsInZone('neighborhood', 'fall');
+      const springNpcs = getNPCsInZone('village', 'spring');
+      const fallNpcs = getNPCsInZone('village', 'fall');
       // Old Gus moves to forest_edge in fall
       expect(springNpcs.some((n) => n.id === 'old_gus')).toBe(true);
       expect(fallNpcs.some((n) => n.id === 'old_gus')).toBe(false);
@@ -4093,10 +4093,10 @@ describe('Phase 5 — Open World, Zones, Foraging, Grid Expansion', () => {
       const zoneIds = Object.keys(WORLD_MAP.zones);
       expect(zoneIds).toContain('village');
       expect(WORLD_MAP.zones.village.gate).toBeNull();
-      expect(WORLD_MAP.zones.village.exitPoints).toEqual([]);
+      expect(WORLD_MAP.zones.village.exitPoints.length).toBeGreaterThan(0);
       expect(ZONE_FACTORIES.village).toBeUndefined();
       const sceneZoneIds = zoneIds.filter((zoneId) => zoneId !== 'village');
-      expect(sceneZoneIds).toHaveLength(8);
+      expect(sceneZoneIds).toHaveLength(7);
 
       const store = { getState: () => ({ campaign: {}, season: {} }), dispatch: vi.fn() };
       const tracked = [];
@@ -4114,9 +4114,7 @@ describe('Phase 5 — Open World, Zones, Foraging, Grid Expansion', () => {
         expect(factory, `Missing factory for zone: ${zoneId}`).toBeDefined();
         // neighborhood factory accepts an optional npcRegistry arg — pass a mock
         // to avoid canvas.getContext('2d') calls in the headless test env
-        const instance = zoneId === 'neighborhood'
-          ? factory(store, tracker, mockNpcRegistry)
-          : factory(store, tracker);
+        const instance = factory(store, tracker);
         expect(instance.scene, `${zoneId} should return a scene`).toBeDefined();
         expect(instance.camera, `${zoneId} should return a camera`).toBeDefined();
         expect(typeof instance.dispose, `${zoneId} should have dispose()`).toBe('function');
@@ -4167,12 +4165,16 @@ describe('Phase 5 — Open World, Zones, Foraging, Grid Expansion', () => {
         body,
         createElement(tag) {
           if (tag === 'canvas') return { width: 0, height: 0, style: {}, remove: vi.fn(), getContext: () => mockCtx };
-          return { style: {}, remove: vi.fn() };
+          return { style: {}, remove: vi.fn(), dataset: {}, className: '', textContent: '', setAttribute: vi.fn() };
+        },
+        createElementNS() {
+          return { style: {}, setAttribute: vi.fn(), addEventListener: vi.fn(), remove: vi.fn() };
         },
       });
 
       const manager = new ZoneManager({ render: vi.fn() }, store, tracker);
       ZONE_REGISTRY.registerAllZones(manager, store, tracker);
+      ZONE_REGISTRY.registerVillageZone(manager, { oneWorld: true, store });
 
       // Transition to player_plot first
       const first = manager.transitionTo('player_plot');
@@ -4227,15 +4229,19 @@ describe('Phase 5 — Open World, Zones, Foraging, Grid Expansion', () => {
         body,
         createElement(tag) {
           if (tag === 'canvas') return { width: 0, height: 0, style: {}, remove: vi.fn(), getContext: () => mockCtx };
-          return { style: {}, remove: vi.fn() };
+          return { style: {}, remove: vi.fn(), dataset: {}, className: '', textContent: '', setAttribute: vi.fn() };
+        },
+        createElementNS() {
+          return { style: {}, setAttribute: vi.fn(), addEventListener: vi.fn(), remove: vi.fn() };
         },
       });
 
       const manager = new ZoneManager({ render: vi.fn() }, store, tracker);
       ZONE_REGISTRY.registerAllZones(manager, store, tracker);
+      ZONE_REGISTRY.registerVillageZone(manager, { oneWorld: true, store });
 
       // Test non-gated zones — transition with a specific spawn point and verify placement
-      const openZones = ['player_plot', 'neighborhood'];
+      const openZones = ['player_plot', 'village'];
       for (const zoneId of openZones) {
         const zoneDef = WORLD_MAP.zones[zoneId];
         const customSpawn = { x: 2, z: 3 };
@@ -4257,7 +4263,7 @@ describe('Phase 5 — Open World, Zones, Foraging, Grid Expansion', () => {
       vi.unstubAllGlobals();
     });
 
-    it('real zone registry supports a player_plot -> neighborhood -> player_plot roundtrip', async () => {
+    it('real zone registry supports a player_plot -> village -> player_plot roundtrip', async () => {
       const store = {
         getState: () => ({ campaign: { reputation: {}, skills: {}, questLog: {}, activeFestival: null }, season: {} }),
         dispatch: vi.fn(),
@@ -4279,13 +4285,18 @@ describe('Phase 5 — Open World, Zones, Foraging, Grid Expansion', () => {
         body,
         createElement(tag) {
           if (tag === 'canvas') return { width: 0, height: 0, style: {}, remove: vi.fn(), getContext: () => mockCtx };
-          return { style: {}, remove: vi.fn() };
+          return { style: {}, remove: vi.fn(), dataset: {}, className: '', textContent: '', setAttribute: vi.fn() };
+        },
+        createElementNS() {
+          return { style: {}, setAttribute: vi.fn(), addEventListener: vi.fn(), remove: vi.fn() };
         },
       });
 
       const renderer = { render: vi.fn() };
       const manager = new ZoneManager(renderer, store, tracker);
       ZONE_REGISTRY.registerAllZones(manager, store, tracker);
+      ZONE_REGISTRY.registerVillageZone(manager, { oneWorld: true, store });
+      ZONE_REGISTRY.registerVillageZone(manager, { oneWorld: true, store });
 
       const toPlot = manager.transitionTo('player_plot', { x: 0, z: 3 });
       await vi.runAllTimersAsync();
@@ -4298,9 +4309,9 @@ describe('Phase 5 — Open World, Zones, Foraging, Grid Expansion', () => {
       manager.activeZoneInstance.setPlayerPosition({ ...toNeighborhoodExit.position });
       manager.update(0.016);
       await vi.runAllTimersAsync();
-      expect(manager.getActiveZone()).toBe('neighborhood');
+      expect(manager.getActiveZone()).toBe('village');
 
-      const backHomeExit = getZoneExitPoints('neighborhood').find((exit) => exit.destination === 'player_plot');
+      const backHomeExit = getZoneExitPoints('village').find((exit) => exit.destination === 'player_plot');
       manager.activeZoneInstance.setPlayerPosition({ x: 0, z: 0 });
       manager.update(0.016);
       manager.activeZoneInstance.setPlayerPosition({ ...backHomeExit.position });
@@ -4319,7 +4330,7 @@ describe('Phase 5 — Open World, Zones, Foraging, Grid Expansion', () => {
         .filter((action) => action?.type === Actions.ZONE_CHANGED);
       expect(zoneChanges).toHaveLength(3);
       expect(zoneChanges.at(-1)?.payload).toEqual({
-        fromZone: 'neighborhood',
+        fromZone: 'village',
         toZone: 'player_plot',
         spawnPoint: backHomeExit.spawnPoint,
       });
@@ -4344,7 +4355,7 @@ describe('Phase 5 — Open World, Zones, Foraging, Grid Expansion', () => {
       const systems = { skillSystem, reputationSystem, questEngine, festivalEngine };
 
       const plotResult = evaluateZoneAccess('player_plot', store.getState(), systems);
-      const neighborhoodResult = evaluateZoneAccess('neighborhood', store.getState(), systems);
+      const neighborhoodResult = evaluateZoneAccess('village', store.getState(), systems);
 
       expect(plotResult.allowed).toBe(true);
       expect(plotResult.blockers).toHaveLength(0);
@@ -4478,8 +4489,8 @@ describe('Phase 5 — Open World, Zones, Foraging, Grid Expansion', () => {
       const { foraging: plotForaging } = makeForagingIntegration('player_plot');
       expect(plotForaging.getForagingSpots('player_plot')).toHaveLength(0);
 
-      const { foraging: nbForaging } = makeForagingIntegration('neighborhood');
-      expect(nbForaging.getForagingSpots('neighborhood').length).toBeGreaterThan(0);
+      const { foraging: nbForaging } = makeForagingIntegration('village');
+      expect(nbForaging.getForagingSpots('village').length).toBeGreaterThan(0);
     });
 
     it('foraging produces items matching the zone biome', () => {

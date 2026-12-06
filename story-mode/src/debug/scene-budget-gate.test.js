@@ -28,8 +28,8 @@ describe('scene budget gate', () => {
 
   it('fails a draw-call or triangle regression, in any scene', () => {
     const calls = measuredFromBaseline();
-    calls.low.scenes.neighborhood.calls += config.tolerance.calls + 1;
-    expect(evaluateBudget(calls, config).join('\n')).toMatch(/low\/neighborhood: calls .* regressed/);
+    calls.low.scenes.meadow.calls += config.tolerance.calls + 1;
+    expect(evaluateBudget(calls, config).join('\n')).toMatch(/low\/meadow: calls .* regressed/);
 
     const wide = measuredFromBaseline();
     wide.high.scenes.village.wideTriangles = Math.ceil(wide.high.scenes.village.wideTriangles * 1.1);
@@ -55,17 +55,12 @@ describe('scene budget gate', () => {
     expect(text).toMatch(/probe error: boom/);
   });
 
-  it('exempts only a scene that has a reason, and still holds it to the ratchet', () => {
-    expect(Object.keys(config.ceilingExempt)).toEqual(['neighborhood']);
-    const over = measuredFromBaseline();
-    over.low.scenes.neighborhood.calls = config.ceiling.low.calls + 1000;
-    const text = evaluateBudget(over, config).join('\n');
-    expect(text).not.toMatch(/neighborhood: \d+ draw calls > ceiling/);
-    expect(text).toMatch(/low\/neighborhood: calls .* regressed/);
+  it('has no ceiling exemption while every scene is under the phone ceiling', () => {
+    expect(config.ceilingExempt).toEqual({});
   });
 
-  it('does not count the yard or the Neighborhood as a streamed chunk', () => {
-    expect(config.chunkScenes).not.toContain('neighborhood');
+  it('does not count the yard or the Village as a streamed chunk', () => {
+    expect(config.chunkScenes).not.toContain('village');
     expect(config.chunkScenes).not.toContain('player_plot');
   });
 });

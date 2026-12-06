@@ -7,6 +7,7 @@ import { getNPC } from '../../data/npcs.js';
 import { createNpcFigure } from '../npc-figure.js';
 import { subscribeVillageMarkers } from '../../game/village/village-npc-bridge.js';
 import { listVillageResidents } from '../../game/village/village-residents.js';
+import { getNPCsPresentInZone } from '../npc-presence.js';
 
 const BED_COLORS = [0xc45c26, 0x3d7a4f, 0xe8c84a, 0x6b4b30, 0x8b4595, 0x3d6b8a, 0xd9733b, 0x7a8f4a];
 
@@ -96,6 +97,52 @@ export function mountVillageResidents({ scene, layout, context = {} } = {}) {
       });
       groups.forEach((group) => group.removeFromParent());
       disposables.forEach((item) => item.dispose?.());
+    },
+  };
+}
+
+/**
+ * Story neighbours stand on their schedule spots (the street south of home),
+ * not on the Free Play garden plots. Talk triggers use the same ids the
+ * village router already forwards to the quest UI.
+ */
+export function mountStoryNeighbours({ scene, state } = {}) {
+  const figures = [];
+  const interactables = [];
+  getNPCsPresentInZone('village', state).forEach((npc) => {
+    const position = npc.activeSchedule?.position;
+    if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.z)) return;
+    const figure = createNpcFigure(npc, position, { wander: false, label: npc.name });
+    scene.add(figure.group);
+    figures.push(figure);
+    interactables.push({
+      id: `talk_${npc.id}`,
+      type: 'talk_npc',
+      position: { x: position.x, y: 0, z: position.z },
+      radius: 1.2,
+      prompt: `Talk to ${npc.name}`,
+      npcId: npc.id,
+    });
+  });
+
+  function setMarkers(statuses = {}) {
+    figures.forEach((figure) => figure.setMarker(statuses?.[figure.npcId] ?? null));
+  }
+
+  const unsubscribe = subscribeVillageMarkers(setMarkers);
+  return {
+    figures,
+    interactables,
+    setMarkers,
+    update(dt, playerPosition) {
+      figures.forEach((figure) => figure.update(dt, playerPosition));
+    },
+    dispose() {
+      unsubscribe();
+      figures.forEach((figure) => {
+        figure.dispose();
+        figure.group.removeFromParent();
+      });
     },
   };
 }

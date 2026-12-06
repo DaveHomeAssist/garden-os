@@ -1,5 +1,4 @@
 import { createPlayerPlot } from './player-plot.js';
-import { createNeighborhood } from './neighborhood.js';
 import { createMarketSquare } from './market-square.js';
 import { createMeadow } from './meadow.js';
 import { createForestEdge } from './forest-edge.js';
@@ -10,12 +9,9 @@ import { COTTAGE_ZONE_ID, createCottageInterior } from './cottage-interior.js';
 import { WORLD_MAP, getZoneExitPoints } from './world-zone-contract.js';
 import { createVillageScene } from '../village/village-scene.js';
 import { VILLAGE_ZONE_ID } from '../village/village-layout.js';
-import { FREEPLAY_SAVE_TARGET } from '../../game/save-target.js';
-import { isOneWorldEnabled } from '../../game/one-world.js';
 
 const ZONE_FACTORIES = {
   player_plot: createPlayerPlot,
-  neighborhood: createNeighborhood,
   market_square: createMarketSquare,
   meadow: createMeadow,
   forest_edge: createForestEdge,
@@ -49,20 +45,28 @@ export function registerAllZones(zoneManager, store, tracker) {
 }
 
 /**
- * Village V0 (one connected walkable village). Always registered for the Free
- * Play save. Story slots register only while the one-world flag is on
- * (`oneWorld: true` in tests, otherwise `?oneworld=1`). No walk-off exit points
- * at it: travel in and out (enter_plot, back to village) is the game layer's hook.
+ * The Village is the town. Every save registers it: the Neighborhood street
+ * now lives here, so story travel and Free Play both need the scene.
  * Returns true when registered.
  */
-export function registerVillageZone(zoneManager, { slot, store = null, options = {}, oneWorld = isOneWorldEnabled() } = {}) {
+export function registerVillageZone(zoneManager, { store = null, options = {} } = {}) {
   if (!zoneManager) return false;
-  if (slot !== FREEPLAY_SAVE_TARGET && !oneWorld) return false;
   zoneManager.registerZone(VILLAGE_ZONE_ID, () => createVillageScene({
     renderer: zoneManager.renderer,
     profile: store?.getState?.()?.campaign?.playerProfile ?? null,
+    store,
     ...options,
   }));
+  if (typeof zoneManager.addZoneExit === 'function') {
+    getZoneExitPoints(VILLAGE_ZONE_ID).forEach((exit) => {
+      zoneManager.addZoneExit(
+        VILLAGE_ZONE_ID,
+        exit.triggerBounds,
+        exit.destination,
+        exit.spawnPoint ?? null,
+      );
+    });
+  }
   return true;
 }
 

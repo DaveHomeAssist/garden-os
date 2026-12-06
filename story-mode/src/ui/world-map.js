@@ -13,11 +13,8 @@ import { createWorldMapGraph } from './world-map-graph.js';
  * Village, and then the Village line simply grows.
  */
 export const HUB_NOTES = Object.freeze({
-  neighborhood: Object.freeze({
-    summary: "Gus's and Maya's houses, Lila's stall and the Corner Bed, with roads to the Meadow, Forest Edge, Market and Festival Grounds.",
-  }),
   village: Object.freeze({
-    summary: 'Seed stand, seed box, tool shed, compost bin and the neighbor plots. Walk onto your plot to garden.',
+    summary: "Seed stand, seed box, tool shed, compost bin, the neighbor plots, and Gus's and Maya's houses, Lila's stall and the Corner Bed. Roads lead to the Meadow, Forest Edge, Market and Festival Grounds.",
   }),
 });
 
@@ -47,8 +44,8 @@ export function describeZoneArrival(zoneId, zoneName) {
  *   `mapPosition` (world map data) beats both, so moving the Village to the
  *   centre is a data change.
  */
-function showsVillageZone(zoneId, includeVillage) {
-  return includeVillage || zoneId !== 'village';
+function showsVillageZone() {
+  return true;
 }
 
 function buildWorldMapModel(state, systems = {}, worldMap = WORLD_MAP, { includeVillage = false, layout = null } = {}) {
@@ -135,13 +132,14 @@ function createWorldMapPanel(model, onTravel) {
   const panel = el('div', { className: 'panel-sheet is-open', attrs: { id: 'world-map-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'World map' } });
   const close = el('button', { className: 'palette-dismiss', text: '×', attrs: { type: 'button', 'data-close': 'true', 'aria-label': 'Close world map' } });
   const cards = model.zones.map((zone) => {
+    const canFastTravel = !zone.current && zone.allowed && zone.visited;
     const lock = !zone.current && !zone.allowed ? describeLock(zone) : null;
     const button = el('button', {
-      text: zone.current ? 'Here' : zone.allowed ? 'Travel' : 'Locked',
+      text: zone.current ? 'Here' : canFastTravel ? 'Travel' : zone.allowed ? 'Not visited' : 'Locked',
       attrs: {
         type: 'button',
         'data-zone-id': zone.id,
-        disabled: zone.current || !zone.allowed,
+        disabled: !canFastTravel,
         'aria-describedby': lock ? `world-map-lock-${zone.id}` : null,
       },
     });

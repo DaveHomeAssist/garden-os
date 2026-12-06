@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 
-import { createGameState } from '../../game/state.js';
-import { createNeighborhood } from './neighborhood.js';
 import { createZoneFollowCamera } from './zone-camera.js';
-
-function stubTracker() {
-  return { track() {}, trackObject() {}, disposeObject() {} };
-}
 
 describe('zone follow camera', () => {
   it('smoothly follows the player and clamps within the diorama footprint', () => {
@@ -40,18 +34,4 @@ describe('zone follow camera', () => {
     expect(phoneDist).toBeGreaterThan(desktopDist * 1.5);
   });
 
-  it('moves the Neighborhood camera as the player walks around the street', () => {
-    const zone = createNeighborhood({ getState: () => createGameState() }, stubTracker());
-    zone.setSpawnPoint({ x: 0, z: 0 });
-    const before = zone.camera.position.clone();
-
-    zone.setPlayerPosition({ x: 3.5, z: -3.0 });
-    for (let i = 0; i < 30; i += 1) {
-      zone.update(0.05);
-    }
-
-    expect(zone.camera.position.x).toBeGreaterThan(before.x + 2.5);
-    expect(zone.camera.position.z).toBeLessThan(before.z - 2.0);
-    zone.dispose();
-  });
 });

@@ -70,9 +70,9 @@ describe('open world phases 5 to 8', () => {
   it('builds the world map from WORLD_MAP and covers every connection edge', () => {
     const state = createUnlockedState();
     const model = buildWorldMapModel(state);
-    const storyZones = Object.keys(WORLD_MAP.zones).filter((zoneId) => zoneId !== 'village').sort();
+    const storyZones = Object.keys(WORLD_MAP.zones).sort();
     expect(model.zones.map((zone) => zone.id).sort()).toEqual(storyZones);
-    expect(model.zones.some((zone) => zone.id === 'village')).toBe(false);
+    expect(model.zones.some((zone) => zone.id === 'village')).toBe(true);
 
     const walkConnections = WORLD_MAP.connections.filter((connection) => (
       connection.from !== 'village' && connection.to !== 'village'
@@ -132,7 +132,7 @@ describe('open world phases 5 to 8', () => {
       const zone = WORLD_MAP.zones[zoneId];
       if (zoneId === 'village') {
         expect(ZONE_FACTORIES[zoneId]).toBeUndefined();
-        expect(zone.biomeCrops).toEqual([]);
+        expect(zone.biomeCrops).toEqual(['basil']);
         expect(zone.hub).toBe(true);
         expect(zone.mapPosition).toEqual({ x: expect.any(Number), y: expect.any(Number) });
         return;
@@ -223,7 +223,7 @@ describe('open world phases 5 to 8', () => {
     saveCampaign(shared, 2);
     const loaded = loadCampaign(2);
     expect(loaded.choiceLog.lila_basil.outcomeId).toBe(shareId);
-    expect(loaded.zoneReputation.neighborhood).toBeGreaterThan(0);
+    expect(loaded.zoneReputation.village).toBeGreaterThan(0);
   });
 
   it('runs deterministic market prices, transactions, and price history', () => {

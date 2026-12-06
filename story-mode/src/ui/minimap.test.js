@@ -20,11 +20,11 @@ describe('zone minimap data & projection', () => {
     expect(data.stations.length).toBeGreaterThanOrEqual(4);
   });
 
-  it('builds roads, blockers, and exits for Neighborhood and returns null for player_plot', () => {
+  it('builds roads and buildings for the Village and returns null for player_plot', () => {
     expect(buildMinimapSceneData('player_plot')).toBeNull();
-    const data = buildMinimapSceneData('neighborhood');
+    const data = buildMinimapSceneData('village');
     expect(data).toBeTruthy();
-    expect(data.roads.length).toBe(2);
+    expect(data.roads.length).toBeGreaterThan(0);
     expect(data.buildings.length).toBeGreaterThan(0);
     expect(data.exits.length).toBeGreaterThan(0);
   });
@@ -59,8 +59,8 @@ describe('createMinimap HUD widget', () => {
     expect(minimap.element.hidden).toBe(true);
 
     minimap.update({
-      zoneId: 'neighborhood',
-      zoneName: 'Neighborhood',
+      zoneId: 'village',
+      zoneName: 'The Village',
       activeZone: {
         npcFigures: [
           { npcId: 'old_gus', getPosition: () => ({ x: -3, z: 4 }), getMarker: () => 'offer' },
@@ -72,7 +72,7 @@ describe('createMinimap HUD widget', () => {
     expect(minimap.getDebugState()).toMatchObject({
       visible: true,
       collapsed: false,
-      zoneId: 'neighborhood',
+      zoneId: 'village',
       npcCount: 1,
     });
 
@@ -91,12 +91,9 @@ describe('createMinimap HUD widget', () => {
 
 describe('minimap matches the zone (backlog: minimap inconsistencies)', () => {
   it('draws trees as trees and leaves gate posts out of the building list', () => {
-    const data = buildMinimapSceneData('neighborhood');
-    const ids = data.buildings.map((b) => b.id);
-    expect(ids).toEqual(expect.arrayContaining(['house_west', 'house_east', 'cottage_south']));
-    expect(ids.some((id) => /^tree|^gate/.test(id))).toBe(false);
-    expect(data.trees.length).toBeGreaterThan(0);
-    expect(buildMinimapSceneData('village').trees).toEqual([]);
+    const data = buildMinimapSceneData('village');
+    expect(data.buildings.some((building) => Math.hypot(building.x + 18.7, building.z - 8.8) < 0.2)).toBe(true);
+    expect(data.trees).toEqual([]);
   });
 
   it('turns live forage spots into markers and drops spots with no position', () => {
@@ -117,8 +114,8 @@ describe('minimap matches the zone (backlog: minimap inconsistencies)', () => {
     document.body.appendChild(host);
     const getForageSpots = vi.fn(() => [{ id: 'spot', position: { x: 2, z: 4 }, available: true }]);
     const minimap = createMinimap({ container: host, onOpenWorldMap: () => {}, getForageSpots });
-    minimap.update({ zoneId: 'neighborhood', zoneName: 'Neighborhood', activeZone: { npcFigures: [] }, playerState: { position: { x: 0, z: 0 }, facing: 0 } });
-    expect(getForageSpots).toHaveBeenCalledWith('neighborhood');
+    minimap.update({ zoneId: 'village', zoneName: 'The Village', activeZone: { npcFigures: [] }, playerState: { position: { x: 0, z: 0 }, facing: 0 } });
+    expect(getForageSpots).toHaveBeenCalledWith('village');
     expect(minimap.getDebugState().forageCount).toBe(1);
     expect(minimap.element.querySelector('.hud-minimap__dot--exit')).not.toBeNull();
     expect(minimap.element.textContent).not.toMatch(/\bN\b/);

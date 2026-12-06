@@ -17,6 +17,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { TOWN_STREET_ORIGIN } from '../town-street.js';
 
 /**
  * House looks by resident, independent of where the house stands. Height is
@@ -360,7 +361,7 @@ export function townHouseFromBlocker(blocker, styleId, { door = 'front' } = {}) 
  * straight walk from that spawn (-18.46, 14.18) to the meadow seam at x = 41.
  * That walk's length does not change.
  */
-export const VILLAGE_TOWN_ORIGIN = Object.freeze({ x: -14, z: 4 });
+export const VILLAGE_TOWN_ORIGIN = TOWN_STREET_ORIGIN;
 
 /** Same blockers and forage spots, moved by `origin`. Does not edit the source zone. */
 export function villageTownZoneDef(zoneDef, origin = VILLAGE_TOWN_ORIGIN) {
