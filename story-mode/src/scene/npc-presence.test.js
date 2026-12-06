@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { getNPC } from '../data/npcs.js';
 import { createGameState, createSandboxState } from '../game/state.js';
 import { DEFAULT_VILLAGE_FALLBACK, getNPCsPresentInZone, resolveNpcPresence } from './npc-presence.js';
 
@@ -39,6 +40,21 @@ describe('npc presence', () => {
     expect(presence.position.x).toBeCloseTo(-11.5);
     expect(presence.position.z).toBeCloseTo(-3.0);
     expect(presence.position.x).toBeLessThan(-10.5);
+  });
+
+  it('keeps Maya on her meadow schedule once foraging opens the meadow', () => {
+    const state = stateFor('spring', (s) => {
+      s.campaign.skills.foraging = { xp: 250, level: 2 };
+    });
+    const scheduled = getNPC('maya').schedule.spring;
+    const presence = resolveNpcPresence('maya', state);
+    expect(presence).toMatchObject({ zone: 'meadow', fallback: false, position: scheduled.position });
+    expect(presence.position).not.toMatchObject({
+      x: DEFAULT_VILLAGE_FALLBACK.x,
+      z: DEFAULT_VILLAGE_FALLBACK.z,
+    });
+    expect(getNPCsPresentInZone('meadow', state).map((npc) => npc.id)).toContain('maya');
+    expect(getNPCsPresentInZone('village', state).map((npc) => npc.id)).not.toContain('maya');
   });
 
   it('lists everyone present in a zone exactly once across all seasons', () => {
