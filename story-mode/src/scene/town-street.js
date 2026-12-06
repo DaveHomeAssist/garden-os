@@ -14,6 +14,9 @@ export function townStreetToVillage(position) {
   };
 }
 
+/** Stand west of Maya's door. Her house centre is local (4.5, -7.0), village (-9.5, -3.0). */
+export const MAYA_YARD_STAND_LOCAL = Object.freeze({ x: 2.5, z: -7.0 });
+
 /** Blockers, forage spots and standing slots from the retired street. */
 export const TOWN_STREET = Object.freeze({
   blockers: [

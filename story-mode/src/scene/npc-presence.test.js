@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createGameState, createSandboxState } from '../game/state.js';
-import { getNPCsPresentInZone, resolveNpcPresence } from './npc-presence.js';
+import { DEFAULT_VILLAGE_FALLBACK, getNPCsPresentInZone, resolveNpcPresence } from './npc-presence.js';
 
 function stateFor(season, mutate) {
   const state = createGameState();
@@ -27,10 +27,18 @@ describe('npc presence', () => {
     expect(resolveNpcPresence('lila', stateFor('winter'))).toMatchObject({ zone: 'village', fallback: true });
   });
 
-  it('gives Maya a place to stand in winter, when her schedule has none', () => {
+  it('gives Maya a place to stand in winter, when the meadow and market are closed', () => {
     const presence = resolveNpcPresence('maya', stateFor('winter'));
     expect(presence.zone).toBe('village');
-    expect(Number.isFinite(presence.position.x)).toBe(true);
+    expect(presence.position).toMatchObject({ x: DEFAULT_VILLAGE_FALLBACK.x, z: DEFAULT_VILLAGE_FALLBACK.z });
+  });
+
+  it('stands Maya in her yard, west of the door, when the meadow is locked', () => {
+    const presence = resolveNpcPresence('maya', stateFor('spring'));
+    expect(presence).toMatchObject({ zone: 'village', fallback: true });
+    expect(presence.position.x).toBeCloseTo(-11.5);
+    expect(presence.position.z).toBeCloseTo(-3.0);
+    expect(presence.position.x).toBeLessThan(-10.5);
   });
 
   it('lists everyone present in a zone exactly once across all seasons', () => {

@@ -5,19 +5,22 @@
  * yet (Maya in the gated meadow in spring/summer, Gus at the gated forest
  * edge in fall, Lila in the gated greenhouse in winter) or nowhere at all
  * (Maya in winter). That made their quests unreachable. When the scheduled
- * zone is missing or still locked for the player, the NPC waits at their
- * village street slot instead, so they can always be talked to.
+ * zone is missing or still locked for the player, the NPC waits in a
+ * Village yard instead, so they can always be talked to.
  */
 import { getNPC, listAllNPCs } from '../data/npcs.js';
 import { villageResidentPresence } from '../game/village/village-residents.js';
-import { townStreetToVillage } from './town-street.js';
+import { MAYA_YARD_STAND_LOCAL, townStreetToVillage } from './town-street.js';
 import { evaluateZoneAccess } from './zone-manager.js';
 
 const FALLBACK_ZONE = 'village';
 
-function getNeighborhoodSlot(npc) {
+/** West of Maya's door, off Hollyhock Avenue and Bramble Lane. Village metres. */
+export const DEFAULT_VILLAGE_FALLBACK = Object.freeze(townStreetToVillage(MAYA_YARD_STAND_LOCAL));
+
+export function getNeighborhoodSlot(npc) {
   const scheduled = Object.values(npc.schedule ?? {}).find((entry) => entry?.zone === FALLBACK_ZONE);
-  return scheduled?.position ? { ...scheduled.position } : townStreetToVillage({ x: 0, z: 2 });
+  return scheduled?.position ? { ...scheduled.position } : { ...DEFAULT_VILLAGE_FALLBACK };
 }
 
 function resolveNpcPresence(npcId, state, { canEnterZone } = {}) {
@@ -62,6 +65,7 @@ function getNPCsPresentInZone(zoneId, state, options = {}) {
 }
 
 export {
+  getNeighborhoodSlot,
   getNPCsPresentInZone,
   resolveNpcPresence,
 };

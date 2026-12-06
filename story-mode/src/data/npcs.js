@@ -115,6 +115,8 @@ const NPC_REGISTRY = {
       spring: { zone: 'meadow', position: getZoneNpcPosition('meadow', 'maya', { x: -4, z: 3 }) },
       summer: { zone: 'meadow', position: getZoneNpcPosition('meadow', 'maya', { x: -4, z: 3 }) },
       fall: { zone: 'market_square', position: getZoneNpcPosition('market_square', 'maya', { x: 3, z: 0 }) },
+      // No winter schedule. npc-presence stands her in her yard (west of the
+      // door) whenever the meadow or market is locked, or in winter.
       winter: null,
     },
     reputation: { initial: 0, decayPerSeason: 1 },
