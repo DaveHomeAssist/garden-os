@@ -24,7 +24,7 @@ import { getQuestSitesForZone } from '../data/quest-sites.js';
 // The planner stays on the street window so it does not path the whole graybox.
 
 const ZONE = 'village';
-const STREET = { minX: -23, maxX: -4, minZ: -6, maxZ: 13 };
+const STREET = { minX: -30, maxX: -4, minZ: -6, maxZ: 13 };
 const SEASONS = ['spring', 'summer', 'fall', 'winter'];
 const NPC_RADIUS = 1.2;
 const FORAGE_RADIUS = 0.8;
@@ -148,20 +148,20 @@ function arrivals() {
 describe('village street collision', () => {
   it('has the three solid houses from the old street', () => {
     const solid = [
-      { x: -18.7, z: 8.8 }, // Gus
-      { x: -9.4, z: 6.2 }, // Maya
-      { x: -15.4, z: 0.5 }, // Lila
+      { x: -26.0, z: 1.5 }, // Gus
+      { x: -9.5, z: -3.0 }, // Maya
+      { x: -21.5, z: 2.5 }, // Lila
     ];
     for (const p of solid) expect(collides(p.x, p.z, 0.01), `${p.x},${p.z}`).toBe(true);
   });
 
   it('cannot walk straight through Gus\'s house', () => {
-    let state = createSimulationState({ ...config, position: { x: -21.5, z: 8.8 } });
-    state = { ...state, position: { x: -21.5, y: 0, z: 8.8 } };
+    let state = createSimulationState({ ...config, position: { x: -28.0, z: 1.5 } });
+    state = { ...state, position: { x: -28.0, y: 0, z: 1.5 } };
     for (let t = 0; t < 4; t += FIXED_SIMULATION_DT) {
       state = stepSimulationState(state, { config, input: { x: 1, z: 0 } });
     }
-    expect(state.position.x).toBeLessThan(-19.9 - PLAYER_RADIUS + 0.01);
+    expect(state.position.x).toBeLessThan(-27.2 - PLAYER_RADIUS + 0.01);
   });
 
   it('keeps every arrival point clear of the blockers', () => {
