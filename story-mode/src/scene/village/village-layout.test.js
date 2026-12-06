@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import PLACEMENTS from '../../data/village-placements.json';
 import {
   MIN_PLOT_SIZE, TRIGGER_HYSTERESIS, TRIGGER_TYPES, VillageLayoutError, loadVillageLayout, pointInsideBlocker,
-  validateVillagePlacements, footprintIntersectsPath, pathRibbonHalfWidth,
+  validateVillagePlacements, footprintIntersectsPath, pathRibbonHalfWidth, blockerFromEntry,
 } from './village-layout.js';
 import { TOWN_STREET, TOWN_STREET_ORIGIN } from '../town-street.js';
 import WORLD_MAP from 'specs/WORLD_MAP.json';
@@ -138,3 +138,22 @@ describe('village buildings stay off the streets', () => {
     }
   });
 });
+
+describe('footprint intersection uses the same rotation as collision', () => {
+  it('agrees with pointInsideBlocker on a rotated building', () => {
+    const entry = {
+      id: 'rotated',
+      kind: 'building',
+      x: 0,
+      z: 0,
+      rotation: Math.PI / 4,
+      footprint: { w: 4, d: 1 },
+      collides: true,
+    };
+    const blocker = blockerFromEntry(entry);
+    expect(pointInsideBlocker(1, -1, blocker, 0)).toBe(true);
+    const path = { id: 'cut', points: [[1, -1.3], [1, -0.7]], width: 0.2 };
+    expect(footprintIntersectsPath(entry, path, path.width / 2)).toBe(true);
+  });
+});
+

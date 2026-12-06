@@ -124,9 +124,10 @@ function footprintCorners(entry) {
   const r = entry.rotation ?? 0;
   const c = Math.cos(r);
   const s = Math.sin(r);
+  // Same local-to-world rotation as footprintCentre and pointInsideBlocker.
   return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([lx, lz]) => ({
-    x: centre.x + (lx * c) - (lz * s),
-    z: centre.z + (lx * s) + (lz * c),
+    x: centre.x + (lx * c) + (lz * s),
+    z: centre.z - (lx * s) + (lz * c),
   }));
 }
 
