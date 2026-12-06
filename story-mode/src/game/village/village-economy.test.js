@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { CAMPAIGN_SCHEMA_VERSION, createSandboxState } from '../state.js';
+import { CAMPAIGN_SCHEMA_VERSION, createGameState, createSandboxState } from '../state.js';
 import { loadCampaign, migrateCampaignSave, prepareCampaignForSave, saveCampaign } from '../save.js';
 import { Actions, Store } from '../store.js';
 import { getInventoryItemCount, getItemDef, getSeedItemId } from '../inventory.js';
@@ -166,8 +166,9 @@ describe('village economy: sell pantry crops', () => {
   });
 
   it('refuses sales outside Free Play and when the pantry is short', () => {
-    const story = createSandboxState();
+    const story = createGameState();
     story.campaign.sandbox = false;
+    story.campaign.mode = 'story';
     story.campaign.pantry = { [firstCrop().id]: 8 };
     expect(quotePantrySale(story.campaign, firstCrop().id, 1).ok).toBe(false);
     expect(quotePantrySale(story.campaign, firstCrop().id, 1).code).toBe('NOT_FREEPLAY');
@@ -223,8 +224,9 @@ describe('village economy: sell pantry crops', () => {
 
   it('VILLAGE_SHOP_SELL is a no-op in Story mode', () => {
     const crop = firstCrop();
-    const state = createSandboxState();
+    const state = createGameState();
     state.campaign.sandbox = false;
+    state.campaign.mode = 'story';
     state.campaign.pantry = { [crop.id]: 8 };
     const store = new Store(state);
     store.dispatch({ type: Actions.VILLAGE_SHOP_SELL, payload: { cropId: crop.id, count: 8 } });

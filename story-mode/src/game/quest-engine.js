@@ -2,6 +2,7 @@ import questDeckData from 'specs/QUEST_DECK.json';
 import { listPackQuests } from '../content/content-registry.js';
 
 import { Actions } from './store.js';
+import { isSandboxRules } from './play-rules.js';
 import { getInventoryItemCount } from './inventory.js';
 import { normalizeQuestLedger } from './quest-ledger.js';
 
@@ -99,7 +100,7 @@ class QuestEngine {
 
   meetsPrerequisites(quest, state) {
     const prereq = quest.prerequisites ?? {};
-    if ((state.campaign.currentChapter ?? 1) < (prereq.chapter_min ?? 1)) return false;
+    if (!isSandboxRules(state.campaign) && (state.campaign.currentChapter ?? 1) < (prereq.chapter_min ?? 1)) return false;
     if (prereq.season && state.season.season !== prereq.season) return false;
     const reputationReq = prereq.reputation ?? {};
     const reputation = state.campaign.reputation ?? {};

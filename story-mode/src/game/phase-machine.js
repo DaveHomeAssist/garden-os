@@ -5,6 +5,7 @@ import { PHASES, BEAT_PHASES, SEASONS, attachGridMeta, createGrid, createSeasonS
 import { getAllCrops, getCropsForChapter } from '../data/crops.js';
 import { drawEvent } from '../data/events.js';
 import { applyFreePlayHarvest, ensureFreePlayProgress, refreshFreePlayBounties } from './freeplay-progress.js';
+import { isSandboxRules } from './play-rules.js';
 import { scoreBed } from '../scoring/bed-score.js';
 import { pushJournalEntry, saveCampaign } from './save.js';
 
@@ -70,10 +71,11 @@ function assignBeatState(season, beatIndex) {
   season.beatIndex = beatIndex;
   season.month = beatIndex + 1;
   season.interventionChosen = null;
-  const seedKey = season.campaign?.sandbox
+  const sandboxRules = isSandboxRules(season.campaign);
+  const seedKey = sandboxRules
     ? `freeplay:${Number.isInteger(season.campaign.freePlaySeasonIndex) ? season.campaign.freePlaySeasonIndex : 0}:${season.chapter}`
     : null;
-  season.eventActive = drawEvent(season.season, season.chapter, season.eventsDrawn, season.month, seedKey);
+  season.eventActive = drawEvent(season.season, season.chapter, season.eventsDrawn, season.month, seedKey, { sandboxRules });
 
   if (season.eventActive) {
     season.eventsDrawn.push(season.eventActive.id);
@@ -240,9 +242,9 @@ function rollCampaignForward(season) {
     return { complete: false, chapterChanged: false };
   }
 
-  // A finished campaign stays finished: re-advancing a completed save (e.g. after
-  // reloading it) replays the ending without re-recording history.
-  if (!campaign.sandbox && campaign.complete) {
+  // A finished campaign stays finished until Keep Gardening: re-advancing a
+  // completed save replays the ending without re-recording history.
+  if (campaign.complete && !isSandboxRules(campaign)) {
     return { complete: true, chapterChanged: false };
   }
 
@@ -263,7 +265,7 @@ function rollCampaignForward(season) {
   campaign.previousGrid = season.grid.map((cell) => ({ ...cell }));
   rollParkedBedsForward(season);
 
-  if (campaign.sandbox) {
+  if (isSandboxRules(campaign)) {
     const nextSeason = rotateSeason(season.season);
     campaign.currentSeason = nextSeason;
     campaign.freePlaySeasonIndex = (Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0) + 1;
@@ -301,6 +303,10 @@ function rollCampaignForward(season) {
   campaign.currentChapter = nextChapter;
   campaign.currentSeason = nextSeason;
   campaign.complete = false;
+  if (campaign.freePlay) {
+    campaign.freePlaySeasonIndex = (Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0) + 1;
+    refreshFreePlayBounties(campaign);
+  }
 
   campaign.cropsUnlocked = getCropsForChapter(nextChapter).map((crop) => crop.id);
 
@@ -344,7 +350,7 @@ export function canAdvance(season) {
     const planted = season.grid.filter((cell) => cell.cropId !== null).length;
     // Free Play has no 8-crop minimum, but an empty bed would just score "--".
     // Winter may rest empty.
-    if (season.campaign?.sandbox) return season.season === 'winter' || planted >= 1;
+    if (isSandboxRules(season.campaign)) return season.season === 'winter' || planted >= 1;
     return planted >= 8;
   }
   if (BEAT_PHASES.includes(phase)) {
@@ -396,14 +402,12 @@ export function advance(state) {
     season.eventActive = null;
     season.interventionChosen = null;
     result.scoreResult = finalizeHarvest(season);
-    if (season.campaign?.sandbox) {
-      applyFreePlayHarvest(season.campaign, {
-        yieldCounts: result.scoreResult.yieldCounts ?? {},
-        score: result.scoreResult.score,
-        grade: result.scoreResult.grade,
-        season: season.season,
-      });
-    }
+    applyFreePlayHarvest(season.campaign, {
+      yieldCounts: result.scoreResult.yieldCounts ?? {},
+      score: result.scoreResult.score,
+      grade: result.scoreResult.grade,
+      season: season.season,
+    });
     result.trigger = {
       type: 'harvest_complete',
       score: result.scoreResult.score,
@@ -416,7 +420,7 @@ export function advance(state) {
       recipeMatches: result.scoreResult.recipeMatches ?? [],
       season: season.season,
       chapter: season.chapter,
-      ...(season.campaign?.sandbox ? { sandbox: true } : {}),
+      ...(isSandboxRules(season.campaign) ? { sandbox: true } : {}),
     };
     return result;
   }
@@ -428,7 +432,7 @@ export function advance(state) {
       type: 'chapter_complete',
       chapter: season.chapter,
       season: season.season,
-      ...(season.campaign?.sandbox ? { sandbox: true } : {}),
+      ...(isSandboxRules(season.campaign) ? { sandbox: true } : {}),
     };
     return result;
   }
@@ -454,8 +458,9 @@ export function advance(state) {
 }
 
 /**
- * "Keep gardening" after the campaign: the same save carries on as Free Play
- * (chapter 99, every crop unlocked, seasons rotate with no chapter rollover).
+ * "Keep gardening" after the campaign. The save stays a story save: mode and
+ * chapter do not change. postCampaign turns on the shared rules (season
+ * rotation, every crop, the sandbox event pool).
  */
 export function enterPostCampaignFreePlay(state) {
   const campaign = state.campaign;
@@ -465,15 +470,18 @@ export function enterPostCampaignFreePlay(state) {
   const nextSeason = rotateSeason(state.season?.season ?? 'winter');
   campaign.complete = true;
   campaign.postCampaign = true;
-  campaign.sandbox = true;
-  campaign.currentChapter = 99;
   campaign.currentSeason = nextSeason;
   campaign.cropsUnlocked = getAllCrops().map((crop) => crop.id);
   if (!Number.isInteger(campaign.freePlaySeasonIndex)) campaign.freePlaySeasonIndex = 0;
+  // Story seasons already advanced this index for bounties. Continued
+  // festival years count only the seasons after this point.
+  if (!Number.isInteger(campaign.postCampaignSeasonBase)) {
+    campaign.postCampaignSeasonBase = campaign.freePlaySeasonIndex;
+  }
   if (Array.isArray(campaign.soilHealth)) {
     while (campaign.soilHealth.length < cols * rows) campaign.soilHealth.push(1.0);
   }
-  const nextSeasonState = createSeasonState(99, nextSeason, campaign, cols, rows);
+  const nextSeasonState = createSeasonState(campaign.currentChapter, nextSeason, campaign, cols, rows);
   Object.assign(state.season, nextSeasonState);
   ensureFreePlayProgress(campaign);
   return state;

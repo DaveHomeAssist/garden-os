@@ -44,16 +44,31 @@ describe('campaign ending', () => {
     expect(state.campaign.currentChapter).toBe(12);
   });
 
-  it('Keep gardening turns the save into Free Play with every crop unlocked', () => {
+  it('Keep gardening stays a story save and turns on the shared rules', () => {
     const state = finalChapterState();
     advance(state);
     enterPostCampaignFreePlay(state);
-    expect(state.campaign.sandbox).toBe(true);
+    expect(state.campaign.sandbox).toBe(false);
+    expect(state.campaign.mode).toBe('story');
     expect(state.campaign.postCampaign).toBe(true);
-    expect(state.campaign.currentChapter).toBe(99);
+    expect(state.campaign.currentChapter).toBe(12);
+    expect(state.season.chapter).toBe(12);
     expect(state.season.season).toBe('spring');
     expect(state.season.phase).toBe(PHASES.PLANNING);
     expect(state.campaign.cropsUnlocked.length).toBeGreaterThan(40);
+    expect(state.campaign.freePlay.bounties.length).toBeGreaterThan(0);
+
+    state.season.grid[0].cropId = 'basil';
+    for (let i = 0; i < 4; i += 1) {
+      state.season.eventActive = null;
+      advance(state);
+    }
+    expect(state.season.phase).toBe(PHASES.HARVEST);
+    for (let i = 0; i < 2; i += 1) advance(state);
+    expect(state.campaign.currentChapter).toBe(12);
+    expect(state.campaign.sandbox).toBe(false);
+    expect(state.season.season).toBe('summer');
+    expect(state.campaign.freePlay.collection).toContain('basil');
   });
 
   it('the router plays the written ending scene first, then the recap', () => {

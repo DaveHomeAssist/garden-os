@@ -13,6 +13,7 @@
 import { addItemToInventoryState, getInventoryItemCount, removeItemFromInventoryState } from './inventory.js';
 import { getQuestSite, getSiteCrop } from '../data/quest-sites.js';
 import { FESTIVALS } from '../data/festivals-data.js';
+import { isSandboxRules } from './play-rules.js';
 
 const QUEST_LEDGER_VERSION = 1;
 
@@ -98,14 +99,27 @@ function getCampaignYear(chapter = 1) {
 const STORY_CAMPAIGN_YEARS = getCampaignYear(12);
 
 /**
+ * Seasons that count as sandbox years. Story chapters also bump
+ * freePlaySeasonIndex so bounties rotate. Keep Gardening stores that index
+ * as postCampaignSeasonBase, and the continued years start from there.
+ * Older post-campaign saves have no base: their index is already the
+ * continued counter.
+ */
+function sandboxSeasonsPlayed(campaign) {
+  const index = Number.isInteger(campaign?.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0;
+  if (campaign?.postCampaign !== true) return Math.max(0, index);
+  const base = Number.isInteger(campaign.postCampaignSeasonBase) ? campaign.postCampaignSeasonBase : 0;
+  return Math.max(0, index - base);
+}
+
+/**
  * Story years follow chapters. Dedicated Free Play years follow seasons played.
  * "Keep gardening" keeps the story festival ledger, so its years are shifted
  * past the campaign and do not reuse years 1–3.
  */
 function progressYear(campaign) {
-  if (campaign?.sandbox) {
-    const index = Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0;
-    const freeYear = Math.floor(Math.max(0, index) / 4) + 1;
+  if (isSandboxRules(campaign)) {
+    const freeYear = Math.floor(sandboxSeasonsPlayed(campaign) / 4) + 1;
     return campaign.postCampaign ? STORY_CAMPAIGN_YEARS + freeYear : freeYear;
   }
   return getCampaignYear(campaign?.currentChapter ?? 1);
@@ -255,6 +269,7 @@ export {
   getActivePlanting,
   getCampaignYear,
   progressYear,
+  sandboxSeasonsPlayed,
   getSitePlantingCount,
   isPlantingReady,
   normalizeQuestLedger,

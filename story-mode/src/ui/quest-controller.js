@@ -801,7 +801,7 @@ export function createQuestController({
     const nextLine = next
       ? `<p class="quest-tracker__next" data-next-kind="${next.kind}"><span aria-hidden="true">➜</span> <strong>Next:</strong> ${escapeHtml(next.text)}</p>`
       : '';
-    const goals = state.campaign?.sandbox ? summarizeFreePlayGoals(state.campaign) : null;
+    const goals = summarizeFreePlayGoals(state.campaign);
     const goalsButton = goals
       ? `<button type="button" class="quest-tracker__goals" data-freeplay-goals>Goals ${goals.found}/${goals.total}</button>`
       : '';

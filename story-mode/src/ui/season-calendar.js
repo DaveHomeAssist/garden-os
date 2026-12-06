@@ -2,6 +2,8 @@
  * Season Calendar — compact field-kit status card for year, season, and beat.
  */
 import { getChapterTitle } from './chapter-text.js';
+import { isSandboxRules } from '../game/play-rules.js';
+import { sandboxSeasonsPlayed } from '../game/quest-ledger.js';
 
 const CAMPAIGN_YEARS = 3;
 
@@ -13,8 +15,7 @@ const SEASON_NAMES = { spring: 'Spring', summer: 'Summer', fall: 'Fall', winter:
  * make a year, starting from Year 1.
  */
 export function getFreePlayYear(campaign) {
-  const index = Number.isInteger(campaign?.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0;
-  return Math.floor(Math.max(0, index) / 4) + 1;
+  return Math.floor(sandboxSeasonsPlayed(campaign) / 4) + 1;
 }
 
 const SEASON_MONTHS = {
@@ -89,7 +90,7 @@ export function updateSeasonCalendar(state) {
   const chapter = state.campaign.currentChapter;
   const season = state.season.season;
   const phase = state.season.phase;
-  const isFreePlay = Boolean(state.campaign?.sandbox);
+  const isFreePlay = isSandboxRules(state.campaign);
   const year = isFreePlay
     ? getFreePlayYear(state.campaign)
     : Math.min(CAMPAIGN_YEARS, Math.max(1, Math.ceil(chapter / 4)));

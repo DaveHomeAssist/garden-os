@@ -14,6 +14,7 @@
 
 import { getCropById } from '../../data/crops.js';
 import { addItemToInventoryState } from '../inventory.js';
+import { isSandboxRules } from '../play-rules.js';
 
 export const LEGACY_TOKENS_LEDGER_TYPE = 'legacy_tokens';
 export const VILLAGE_SHOP_LEDGER_TYPE = 'village_shop';
@@ -119,7 +120,7 @@ export function addCompostScrapsToInventory(inventoryState, scraps) {
  * and `result`, so call it on a draft. Returns { awarded, full }.
  */
 export function awardHarvestCompostScraps(campaign, result) {
-  if (!campaign?.sandbox || !result || result.compostScrapsAwarded) return { awarded: false, full: false };
+  if (!isSandboxRules(campaign) || !result || result.compostScrapsAwarded) return { awarded: false, full: false };
   const delivered = addCompostScrapsToInventory(campaign.inventory, getHarvestCompostScraps(result));
   campaign.inventory = delivered.inventory;
   result.compostScrapsAwarded = true;
@@ -141,7 +142,7 @@ export function getCropSellPrice(cropId) {
  * Preview selling `count` of a pantry crop. Free Play only. Does not mutate.
  */
 export function quotePantrySale(campaign, cropId, count = 1) {
-  if (!campaign?.sandbox) {
+  if (!isSandboxRules(campaign)) {
     return { ok: false, code: 'NOT_FREEPLAY', message: 'Selling pantry crops is only available in Free Play.' };
   }
   const unitPrice = getCropSellPrice(cropId);

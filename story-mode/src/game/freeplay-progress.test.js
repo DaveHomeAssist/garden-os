@@ -113,6 +113,22 @@ describe('Free Play goals', () => {
   });
 });
 
+describe('story goals', () => {
+  it('records a story harvest in the shared collection and summarizes it', () => {
+    const state = linked(createGameState());
+    expect(summarizeFreePlayGoals(state.campaign).total).toBe(CANONICAL_CROP_IDS.length);
+    expect(summarizeFreePlayGoals(state.campaign).found).toBe(0);
+    applyFreePlayHarvest(state.campaign, { yieldCounts: { basil: 1 }, score: 70, grade: 'B', season: 'spring' });
+    expect(state.campaign.freePlay.collection).toContain('basil');
+    expect(summarizeFreePlayGoals(state.campaign).found).toBe(1);
+    state.campaign.currentSeason = 'summer';
+    state.campaign.freePlaySeasonIndex = 1;
+    refreshFreePlayBounties(state.campaign);
+    expect(state.campaign.freePlay.bountySeasonIndex).toBe(1);
+    expect(state.campaign.freePlay.collection).toContain('basil');
+  });
+});
+
 describe('post-campaign Free Play', () => {
   it('counts festival years after the story ledger and leaves neighbours in story zones', () => {
     expect(progressYear({ sandbox: true, freePlaySeasonIndex: 0 })).toBe(1);
@@ -124,9 +140,30 @@ describe('post-campaign Free Play', () => {
     state.campaign.currentChapter = 12;
     state.season.season = 'winter';
     enterPostCampaignFreePlay(state);
+    expect(state.campaign.sandbox).toBe(false);
+    expect(state.campaign.currentChapter).toBe(12);
     expect(state.campaign.freePlaySeasonIndex).toBe(0);
+    expect(state.campaign.postCampaignSeasonBase).toBe(0);
     expect(state.campaign.postCampaign).toBe(true);
+    expect(progressYear(state.campaign)).toBe(4);
     expect(resolveNpcPresence('old_gus', state).zone).not.toBe('village');
+  });
+
+  it('keeps one festival year together after story seasons bumped the index', () => {
+    const state = linked(createGameState());
+    state.campaign.currentChapter = 12;
+    state.campaign.freePlaySeasonIndex = 11;
+    state.season.season = 'winter';
+    enterPostCampaignFreePlay(state);
+    expect(state.campaign.freePlaySeasonIndex).toBe(11);
+    expect(state.campaign.postCampaignSeasonBase).toBe(11);
+    expect(progressYear(state.campaign)).toBe(4);
+    state.campaign.freePlaySeasonIndex = 14;
+    expect(progressYear(state.campaign)).toBe(4);
+    state.campaign.freePlaySeasonIndex = 15;
+    expect(progressYear(state.campaign)).toBe(5);
+    enterPostCampaignFreePlay(state);
+    expect(state.campaign.postCampaignSeasonBase).toBe(11);
   });
 });
 

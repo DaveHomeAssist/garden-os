@@ -30,6 +30,16 @@ describe('getMonthlyEvents', () => {
     expect(getMonthlyEvents('spring', 2, SANDBOX_CHAPTER, []).map((event) => event.id)).not.toContain('S01');
   });
 
+  it('uses the sandbox pool for a finished story that is still on its chapter', () => {
+    const story = getMonthlyEvents('spring', 1, 1, []).map((event) => event.id);
+    const shared = getMonthlyEvents('spring', 1, 1, [], { sandboxRules: true }).map((event) => event.id);
+    const sandbox = getMonthlyEvents('spring', 1, SANDBOX_CHAPTER, []).map((event) => event.id);
+    expect(shared).toEqual(sandbox);
+    expect(shared).not.toEqual(story);
+    const drawn = drawEvent('spring', 12, [], 1, 'freeplay:0:12', { sandboxRules: true });
+    expect(['weather', 'critter', 'neighbor']).toContain(drawn?.category);
+  });
+
   it('keeps story chapter pools on their own chapter lists', () => {
     const story = getMonthlyEvents('spring', 1, 1, []).map((event) => event.id);
     expect(story).toContain('S01');
