@@ -3,8 +3,49 @@ import WORLD_MAP from 'specs/WORLD_MAP.json';
 import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
 import { evaluateZoneAccess } from '../scene/zone-manager.js';
 import { getZoneBiomeCropProgress } from '../game/biome-crops.js';
+import { createWorldMapGraph } from './world-map-graph.js';
 
-function buildWorldMapModel(state, systems = {}, worldMap = WORLD_MAP) {
+/**
+ * What is at each hub, in one plain line (backlog: Neighborhood and Village,
+ * 2026-12-05). Players met two towns with no explanation. These lines only
+ * say what you find there, never that the places are kept apart: the
+ * one-world plan (Dec 6) folds the Neighborhood's houses and props into the
+ * Village, and then the Village line simply grows.
+ */
+export const HUB_NOTES = Object.freeze({
+  neighborhood: Object.freeze({
+    summary: "Gus's and Maya's houses, Lila's stall and the Corner Bed, with roads to the Meadow, Forest Edge, Market and Festival Grounds.",
+  }),
+  village: Object.freeze({
+    summary: 'Seed stand, seed box, tool shed, compost bin and the neighbor plots. Walk onto your plot to garden.',
+  }),
+});
+
+export const VILLAGE_MAP_ZONE = Object.freeze({
+  id: 'village',
+  name: 'The Village',
+  biome: 'town',
+  description: HUB_NOTES.village.summary,
+});
+
+/** "Entered ..." toast text, with what is at a hub when it is one. */
+export function describeZoneArrival(zoneId, zoneName) {
+  const note = HUB_NOTES[zoneId];
+  const name = zoneName ?? (zoneId === 'village' ? VILLAGE_MAP_ZONE.name : zoneId);
+  return note ? `Entered ${name}. ${note.summary}` : `Entered ${name}.`;
+}
+
+/**
+ * @param {object} [options]
+ * @param {boolean} [options.includeVillage] Free Play saves: add The Village,
+ *   linked to Your Garden, while it is registered at runtime rather than in
+ *   WORLD_MAP.json. Once the world map lists a village zone, that wins.
+ * @param {Record<string, {x:number,y:number}>} [options.layout] node positions
+ *   for the drawn map; defaults to WORLD_MAP_LAYOUT. A zone's own
+ *   `mapPosition` (world map data) beats both, so moving the Village to the
+ *   centre is a data change.
+ */
+function buildWorldMapModel(state, systems = {}, worldMap = WORLD_MAP, { includeVillage = false, layout = null } = {}) {
   const currentZoneId = state?.campaign?.worldState?.currentZone ?? 'player_plot';
   const visited = new Set(state?.campaign?.worldState?.visitedZones ?? [currentZoneId]);
   const zones = Object.values(worldMap.zones ?? {}).map((zone) => {
@@ -22,14 +63,39 @@ function buildWorldMapModel(state, systems = {}, worldMap = WORLD_MAP) {
       exitCount: getZoneExitPoints(zone.id, worldMap).length,
       biomeCropCount: zone.biomeCrops?.length ?? 0,
       wildCrops: getZoneBiomeCropProgress(state, zone.id),
+      hub: zone.hub ?? Boolean(HUB_NOTES[zone.id]),
+      role: zone.hubSummary ?? HUB_NOTES[zone.id]?.summary ?? null,
+      mapPosition: zone.mapPosition ?? null,
     };
   });
+  const connections = [...(worldMap.connections ?? [])];
+
+  if (includeVillage && !worldMap.zones?.village) {
+    zones.push({
+      ...VILLAGE_MAP_ZONE,
+      current: currentZoneId === 'village',
+      visited: visited.has('village') || currentZoneId === 'village',
+      allowed: true,
+      blockers: [],
+      connectionCount: 1,
+      exitCount: 1,
+      biomeCropCount: 0,
+      wildCrops: null,
+      hub: true,
+      role: HUB_NOTES.village.summary,
+      mapPosition: null,
+    });
+    connections.push({ from: 'player_plot', to: 'village', bidirectional: true });
+    const garden = zones.find((zone) => zone.id === 'player_plot');
+    if (garden) garden.connectionCount += 1;
+  }
 
   return {
     version: worldMap.version,
     currentZoneId,
     zones,
-    connections: worldMap.connections ?? [],
+    connections,
+    layout,
   };
 }
 
@@ -68,11 +134,12 @@ function createWorldMapPanel(model, onTravel) {
         'aria-describedby': lock ? `world-map-lock-${zone.id}` : null,
       },
     });
-    return el('article', { className: 'read-only-sheet__card' }, [
+    return el('article', { className: `read-only-sheet__card${zone.hub ? ' world-map__card--hub' : ''}`, attrs: { 'data-zone-card': zone.id } }, [
       el('div', { className: 'read-only-sheet__card-top' }, [
         el('div', {}, [
           el('div', { className: 'read-only-sheet__card-title', text: zone.name }),
           el('div', { className: 'read-only-sheet__card-meta', text: `${zone.biome} · ${zone.connectionCount} paths${zone.wildCrops?.total ? ` · ${zone.wildCrops.found} of ${zone.wildCrops.total} wild crops found` : ''}${zone.visited ? '' : ' · not visited'}` }),
+          zone.role ? el('div', { className: 'world-map__role', text: zone.role }) : null,
           lock ? el('div', { className: 'world-map__lock', text: lock, attrs: { id: `world-map-lock-${zone.id}` } }) : null,
         ]),
         button,
@@ -88,6 +155,14 @@ function createWorldMapPanel(model, onTravel) {
         el('div', { className: 'read-only-sheet__subtitle', text: `${model.zones.length} zones` }),
       ]),
       close,
+    ]),
+    el('div', { className: 'world-map__graph' }, [
+      createWorldMapGraph(model, { interactive: true, onSelect: (zoneId) => onTravel?.(zoneId) }),
+    ]),
+    el('div', { className: 'world-map__legend', attrs: { 'aria-hidden': 'true' } }, [
+      el('span', { className: 'world-map__key world-map__key--current', text: 'You are here' }),
+      el('span', { className: 'world-map__key world-map__key--open', text: 'Open' }),
+      el('span', { className: 'world-map__key world-map__key--locked', text: 'Locked' }),
     ]),
     el('div', { className: 'read-only-sheet__list' }, cards),
   );
@@ -114,6 +189,7 @@ function showWorldMapPanel(container, model, onTravel) {
 
 export {
   WORLD_MAP,
+  createWorldMapGraph,
   buildWorldMapModel,
   createWorldMapPanel,
   showWorldMapPanel,

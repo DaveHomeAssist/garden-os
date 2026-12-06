@@ -68,7 +68,7 @@ export function createInspectSheet(payload, { onClose = () => {}, onPet = null }
   if (payload.canPet && typeof onPet === 'function') {
     petBtn = el('button', {
       className: 'inspect-sheet__btn inspect-sheet__btn--primary',
-      text: 'Pet Calvin',
+      text: payload.petLabel ?? `Pet ${payload.name ?? 'Calvin'}`,
       attrs: { type: 'button', 'data-inspect-action': 'pet' },
     });
     petBtn.addEventListener('click', () => {

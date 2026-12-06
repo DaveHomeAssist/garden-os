@@ -21,12 +21,13 @@ describe('Story Mode sheets size their height in dvh with a vh fallback', () => 
     });
   }
 
-  // The backpack sheet sets its height from script rather than in a CSS string.
-  it('backpack-panel.js sets the 82vh fallback first and the 82dvh cap right after it', () => {
+  // The backpack sheet's size moved from inline script styles to CSS
+  // (#backpack-panel in hud-controls.css) so it can dock as the full-height
+  // right sidebar from 768px; the phone sheet keeps the vh -> dvh pair.
+  it('#backpack-panel keeps the 82vh fallback with the 82dvh cap right after it', () => {
+    const css = readFileSync(new URL('../../assets/css/hud-controls.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/#backpack-panel \{[^}]*max-height: 82vh;\s*max-height: 82dvh;/);
     const source = readFileSync(new URL('./backpack-panel.js', import.meta.url), 'utf8');
-    const vhCaps = source.match(/maxHeight = '82vh';/g) ?? [];
-    const pairs = source.match(/maxHeight = '82vh';\s*sheet\.style\.maxHeight = '82dvh';/g) ?? [];
-    expect(vhCaps.length, 'backpack-panel.js should keep a vh fallback').toBeGreaterThan(0);
-    expect(pairs.length, 'backpack-panel.js has a vh cap without a dvh line after it').toBe(vhCaps.length);
+    expect(source).not.toMatch(/maxHeight = '82vh'/);
   });
 });

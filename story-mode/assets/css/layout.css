@@ -2492,6 +2492,17 @@
       gap: 8px;
     }
 
+    .title-mark {
+      justify-self: center;
+      width: 96px;
+      height: auto;
+      margin-bottom: -6px;
+    }
+
+    @media (max-height: 760px), (max-width: 480px) {
+      .title-mark { display: none; }
+    }
+
     .title-eyebrow {
       color: rgba(84, 53, 29, 0.54);
     }

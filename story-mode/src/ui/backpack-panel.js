@@ -6,7 +6,15 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;');
 }
 
-const TAB_ORDER = ['inventory', 'crafting', 'keepsakes', 'pantry'];
+const TAB_ORDER = ['inventory', 'skills', 'crafting', 'keepsakes', 'pantry'];
+// Side-panel tabs, RuneScape style: an icon row docked with the panel.
+const TAB_LABELS = {
+  inventory: { icon: '🎒', label: 'Backpack' },
+  skills: { icon: '📈', label: 'Skills' },
+  crafting: { icon: '🔨', label: 'Crafting' },
+  keepsakes: { icon: '🏅', label: 'Keepsakes' },
+  pantry: { icon: '🫙', label: 'Pantry' },
+};
 const CATEGORY_TINTS = {
   seeds: 'rgba(90,171,107,0.16)',
   tools: 'rgba(147,108,67,0.18)',
@@ -15,25 +23,53 @@ const CATEGORY_TINTS = {
   decor: 'rgba(176,120,180,0.16)',
 };
 
-function renderTabButton(tabId, activeTab, label) {
+function renderTabButton(tabId, activeTab) {
   const active = tabId === activeTab;
+  const { icon, label } = TAB_LABELS[tabId];
   return `
     <button
       type="button"
+      role="tab"
       data-tab="${tabId}"
-      style="
-        border:none;
-        border-radius:999px;
-        padding:8px 12px;
-        font-size:12px;
-        font-family:'DM Mono',monospace;
-        letter-spacing:0.08em;
-        text-transform:uppercase;
-        cursor:pointer;
-        color:${active ? '#1a120c' : 'var(--bp-ink-soft)'};
-        background:${active ? '#e8c84a' : 'rgba(var(--bp-tone-rgb),0.06)'};
-      "
-    >${label}</button>
+      aria-selected="${active}"
+      class="backpack-tab${active ? ' is-active' : ''}"
+    ><span class="backpack-tab__icon" aria-hidden="true">${icon}</span><span class="backpack-tab__label">${label}</span></button>
+  `;
+}
+
+function renderSkills(data) {
+  const skills = data.skillList ?? [];
+  if (!skills.length) {
+    return '<div class="backpack-skills__empty">No skills to show yet.</div>';
+  }
+  const totalLevel = skills.reduce((sum, skill) => sum + (skill.level ?? 1), 0);
+  return `
+    <div class="backpack-skills">
+      <div class="backpack-skills__total">
+        <span>Total level</span>
+        <strong>${totalLevel}</strong>
+      </div>
+      <ul class="backpack-skills__list">
+        ${skills.map((skill) => `
+          <li class="backpack-skill" data-skill-id="${escapeHtml(skill.id)}">
+            <div class="backpack-skill__top">
+              <span class="backpack-skill__icon" aria-hidden="true">${escapeHtml(skill.icon)}</span>
+              <span class="backpack-skill__name">${escapeHtml(skill.name)}</span>
+              <span class="backpack-skill__level">Lv ${skill.level}</span>
+            </div>
+            <div class="backpack-skill__bar" role="progressbar" aria-label="${escapeHtml(skill.name)} progress to next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${skill.percentage}">
+              <span style="width:${skill.percentage}%"></span>
+            </div>
+            <div class="backpack-skill__meta">
+              <span>${skill.maxed ? `${skill.currentXP} XP · max level` : `${skill.currentXP} / ${skill.nextLevelXP} XP`}</span>
+              ${skill.nextUnlock ? `<span>Lv ${skill.nextUnlock.level}: ${escapeHtml(skill.nextUnlock.name)}</span>` : ''}
+            </div>
+            ${skill.unlocked?.length ? `<div class="backpack-skill__perks">Unlocked: ${skill.unlocked.map(escapeHtml).join(' · ')}</div>` : ''}
+            ${skill.xpSources?.length ? `<div class="backpack-skill__sources">Earn XP: ${skill.xpSources.map(escapeHtml).join(' · ')}</div>` : ''}
+          </li>
+        `).join('')}
+      </ul>
+    </div>
   `;
 }
 
@@ -277,13 +313,9 @@ export function showBackpackPanel(container, initialData, onClose) {
   const sheet = document.createElement('div');
   sheet.className = 'panel-sheet is-open';
   sheet.id = 'backpack-panel';
-  sheet.style.maxWidth = 'min(92vw, 372px)';
-  // vh first for browsers that predate dvh (they drop the second line); dvh
-  // follows the visible screen, so the sheet stays clear of a phone browser's
-  // collapsing URL bar.
-  sheet.style.maxHeight = '82vh';
-  sheet.style.maxHeight = '82dvh';
-  sheet.style.overflow = 'auto';
+  // Size lives in layout.css (#backpack-panel): a bottom sheet on phones, the
+  // full-height right sidebar from 768px up, so it docks beside the game the
+  // way an RPG side panel does and walking keeps working while it is open.
   sheet.tabIndex = 0;
 
   const close = () => {
@@ -311,6 +343,7 @@ export function showBackpackPanel(container, initialData, onClose) {
 
   function rerender() {
     data = getLatest();
+    sheet.dataset.activeTab = activeTab;
     const selectedSlot = data.inventory?.slots?.[selectedSlotIndex] ?? null;
     const used = (data.inventory?.slots ?? []).filter(Boolean).length;
     const total = data.inventory?.capacity ?? 20;
@@ -320,19 +353,16 @@ export function showBackpackPanel(container, initialData, onClose) {
       <div class="panel-handle"></div>
       <div class="palette-header">
         <div>
-          <div class="palette-title">Backpack</div>
+          <div class="palette-title">${TAB_LABELS[activeTab].label}</div>
           <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.08em;color:var(--bp-ink-muted);margin-top:4px;">
-            Inventory, keepsakes, pantry, and season log
+            Backpack, skills, crafting, keepsakes, and pantry
           </div>
         </div>
         <button type="button" class="palette-dismiss" id="backpack-dismiss" aria-label="Close backpack">&times;</button>
       </div>
 
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-        ${renderTabButton('inventory', activeTab, 'Inventory')}
-        ${renderTabButton('crafting', activeTab, 'Crafting')}
-        ${renderTabButton('keepsakes', activeTab, 'Keepsakes')}
-        ${renderTabButton('pantry', activeTab, 'Pantry')}
+      <div class="backpack-tabs" role="tablist" aria-label="Side panel">
+        ${TAB_ORDER.map((tabId) => renderTabButton(tabId, activeTab)).join('')}
       </div>
 
       <div id="backpack-tab-body">
@@ -366,6 +396,7 @@ export function showBackpackPanel(container, initialData, onClose) {
           </div>
         ` : ''}
 
+        ${activeTab === 'skills' ? renderSkills(data) : ''}
         ${activeTab === 'crafting' ? renderCrafting(data) : ''}
         ${activeTab === 'keepsakes' ? renderKeepsakes(data) : ''}
         ${activeTab === 'pantry' ? renderPantry(data) : ''}
@@ -574,4 +605,13 @@ export function showBackpackPanel(container, initialData, onClose) {
   container.innerHTML = '';
   container.appendChild(sheet);
   rerender();
+  return {
+    element: sheet,
+    getActiveTab: () => activeTab,
+    setActiveTab(tabId) {
+      if (!TAB_ORDER.includes(tabId) || tabId === activeTab) return;
+      activeTab = tabId;
+      rerender();
+    },
+  };
 }

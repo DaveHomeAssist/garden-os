@@ -31,6 +31,13 @@ body[data-design-language="field-kit"] .interaction-prompt.is-coarse {
   transform: translate(-50%, -105%);
 }
 
+/* placePromptClear() gives the box's top-left in px, already clear of the
+   character, so the centring transform is off. */
+body[data-design-language="field-kit"] .interaction-prompt.is-placed,
+body[data-design-language="field-kit"] .interaction-prompt.is-placed.is-coarse {
+  transform: none;
+}
+
 body[data-design-language="field-kit"] .interaction-prompt__hint {
   display: inline-grid;
   min-width: 30px;

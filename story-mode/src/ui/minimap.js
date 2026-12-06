@@ -160,6 +160,7 @@ export function buildMinimapSceneData(zoneId, {
       roads,
       buildings,
       plots,
+      trees: [],
       stations,
       exits: [],
     };
@@ -201,6 +202,7 @@ export function buildMinimapSceneData(zoneId, {
       },
       roads: [],
       buildings,
+      trees: [],
       plots: [],
       stations,
       exits,
@@ -216,12 +218,24 @@ export function buildMinimapSceneData(zoneId, {
     maxZ: finiteNumber(rawBounds.maxZ, DEFAULT_OUTER_BOUNDS.maxZ) + 1,
   };
 
-  const buildings = (zoneDef?.blockers ?? []).map((blocker) => ({
+  // Blockers are not all buildings: tree trunks drew as brown house squares
+  // and the gate posts as two more (backlog: minimap inconsistencies).
+  // Trees become green dots; gate posts are part of the exit marker.
+  const blockerList = zoneDef?.blockers ?? [];
+  const isTree = (blocker) => /^tree[_-]/.test(blocker.id ?? '');
+  const isGatePost = (blocker) => /^gate[_-]?post/.test(blocker.id ?? '');
+  const buildings = blockerList.filter((blocker) => !isTree(blocker) && !isGatePost(blocker)).map((blocker) => ({
+    id: blocker.id ?? null,
     x: (blocker.minX + blocker.maxX) / 2,
     z: (blocker.minZ + blocker.maxZ) / 2,
     w: Math.max(0.4, blocker.maxX - blocker.minX),
     d: Math.max(0.4, blocker.maxZ - blocker.minZ),
     rotation: 0,
+  }));
+  const trees = blockerList.filter(isTree).map((blocker) => ({
+    id: blocker.id,
+    x: (blocker.minX + blocker.maxX) / 2,
+    z: (blocker.minZ + blocker.maxZ) / 2,
   }));
 
   const exits = getZoneExitPoints(zoneId, worldMap).map((exit) => ({
@@ -247,10 +261,23 @@ export function buildMinimapSceneData(zoneId, {
     bounds,
     roads: zoneId === 'neighborhood' ? NEIGHBORHOOD_ROADS : [],
     buildings,
+    trees,
     plots: [],
     stations,
     exits,
   };
+}
+
+/** Forage spots for the live zone, as minimap markers (the legend's "Spot"). */
+export function forageSpotMarkers(spots = []) {
+  return (Array.isArray(spots) ? spots : [])
+    .filter((spot) => spot?.position && Number.isFinite(spot.position.x) && Number.isFinite(spot.position.z))
+    .map((spot) => ({
+      id: spot.id,
+      x: spot.position.x,
+      z: spot.position.z,
+      available: spot.available !== false,
+    }));
 }
 
 function collectLiveNpcs(activeZone) {
@@ -311,6 +338,7 @@ export function createMinimap({
   onOpenWorldMap = null,
   worldMap = WORLD_MAP,
   villageLayout = null,
+  getForageSpots = null,
 } = {}) {
   if (!container || typeof document === 'undefined') {
     return {
@@ -376,6 +404,7 @@ export function createMinimap({
     '<span class="hud-minimap__key"><i class="hud-minimap__dot hud-minimap__dot--player"></i>You</span>',
     '<span class="hud-minimap__key"><i class="hud-minimap__dot hud-minimap__dot--npc"></i>NPC</span>',
     '<span class="hud-minimap__key"><i class="hud-minimap__dot hud-minimap__dot--poi"></i>Spot</span>',
+    '<span class="hud-minimap__key"><i class="hud-minimap__dot hud-minimap__dot--exit"></i>Exit</span>',
   ].join('');
 
   root.append(header, canvasWrap, legend);
@@ -387,6 +416,7 @@ export function createMinimap({
   let lastDrawAt = -Infinity;
   let lastPoseKey = '';
   let lastNpcCount = 0;
+  let lastForageCount = 0;
 
   function setCollapsed(next) {
     collapsed = Boolean(next);
@@ -406,7 +436,7 @@ export function createMinimap({
   canvasWrap.addEventListener('click', handleOpenMap);
   toggleBtn.addEventListener('click', handleToggle);
 
-  function renderCanvas(sceneData, playerState, npcs, objectiveTarget) {
+  function renderCanvas(sceneData, playerState, npcs, objectiveTarget, forage = []) {
     let ctx = null;
     try { ctx = canvas.getContext('2d'); } catch { ctx = null; }
     if (!ctx || typeof ctx.fillRect !== 'function') return;
@@ -503,6 +533,18 @@ export function createMinimap({
       );
     });
 
+    // 4b. Trees (green dots, not buildings)
+    (sceneData.trees ?? []).forEach((tree) => {
+      const p = project(tree.x, tree.z);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = '#5b8f4a';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(39, 66, 31, 0.6)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
     // 5. Exits (teal chevrons/circles)
     sceneData.exits.forEach((exit) => {
       const p = project(exit.x, exit.z);
@@ -519,6 +561,12 @@ export function createMinimap({
     sceneData.stations.forEach((station) => {
       const p = project(station.x, station.z);
       drawDiamond(ctx, p.x, p.y, 4.4, '#e8c44a', '#4a3418');
+    });
+    // Live forage spots: the objective counts them, so the map shows them.
+    // Spots on cooldown are drawn faded.
+    forage.forEach((spot) => {
+      const p = project(spot.x, spot.z);
+      drawDiamond(ctx, p.x, p.y, 4.4, spot.available ? '#e8c44a' : 'rgba(232, 196, 74, 0.35)', '#4a3418');
     });
 
     // 7. Objective target ring (when in this zone)
@@ -577,14 +625,10 @@ export function createMinimap({
       ctx.stroke();
     }
 
-    // 10. Compass north badge
-    ctx.fillStyle = 'rgba(34, 42, 30, 0.72)';
-    ctx.fillRect(size / 2 - 8, 3, 16, 12);
-    ctx.fillStyle = '#f8f2e1';
-    ctx.font = '700 9px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('N', size / 2, 9.5);
+    // No compass: the map is drawn as the camera sees the zone (+z toward
+    // the bottom), and WORLD_MAP.json calls +z "north", so a fixed N at the
+    // top pointed the wrong way (backlog: minimap inconsistencies). Exits
+    // are labelled by the world map instead.
 
     ctx.restore();
   }
@@ -636,7 +680,10 @@ export function createMinimap({
     lastDrawAt = now;
     const npcs = collectLiveNpcs(activeZone);
     lastNpcCount = npcs.length;
-    renderCanvas(cachedSceneData, playerState, npcs, objectiveTarget);
+    let forage = [];
+    try { forage = forageSpotMarkers(typeof getForageSpots === 'function' ? getForageSpots(zoneId) : []); } catch { forage = []; }
+    lastForageCount = forage.length;
+    renderCanvas(cachedSceneData, playerState, npcs, objectiveTarget, forage);
   }
 
   return {
@@ -649,6 +696,7 @@ export function createMinimap({
       collapsed,
       zoneId: cachedZoneId,
       npcCount: lastNpcCount,
+      forageCount: lastForageCount,
     }),
     dispose() {
       worldMapBtn.removeEventListener('click', handleOpenMap);

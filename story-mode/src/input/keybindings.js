@@ -23,6 +23,7 @@ export const KEYBINDING_DEFS = [
   { id: 'advance', label: 'Start season / next phase (garden)', group: 'Act', primary: null, fixed: ['Enter'], remappable: false },
   { id: 'toggle_palette', label: 'Crop picker (garden)', group: 'Panels', primary: 'p', fixed: [], remappable: true },
   { id: 'toggle_backpack', label: 'Backpack', group: 'Panels', primary: 'b', fixed: [], remappable: true },
+  { id: 'toggle_skills', label: 'Skills', group: 'Panels', primary: 'k', fixed: [], remappable: true },
   { id: 'toggle_world_map', label: 'World map', group: 'Panels', primary: 'm', fixed: [], remappable: true },
   { id: 'toggle_quest_log', label: 'Quest log', group: 'Panels', primary: 'q', fixed: [], remappable: true },
   { id: 'toggle_help', label: 'Controls (this list)', group: 'Panels', primary: null, fixed: ['?', 'Shift+?', 'F1'], remappable: false },

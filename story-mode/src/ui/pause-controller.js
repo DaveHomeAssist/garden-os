@@ -35,6 +35,7 @@ export function createPauseController({
   getMusicStatus = () => null,
   cycleMusicMode = () => null,
   cloudClient = null,
+  onOpen = () => {},
 }) {
   const pauseOverlay = document.getElementById('pause-menu');
   const pauseStatus = document.getElementById('pause-status');
@@ -91,6 +92,7 @@ export function createPauseController({
       syncPauseGraphicsButton();
       syncPauseMusicButton();
       syncPauseCloudButton();
+      try { onOpen(); } catch (err) { console.warn('[pause] onOpen failed', err); }
       // The shell scrolls on short screens and kept its old position, so a
       // reopened menu could start with Resume under the sticky title.
       // Always open at the top (phone playthrough, Nov 23).

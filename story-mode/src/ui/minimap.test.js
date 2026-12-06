@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   buildMinimapSceneData,
   createMinimap,
+  forageSpotMarkers,
   resolveMinimapViewport,
   worldToMinimap,
 } from './minimap.js';
@@ -84,6 +85,44 @@ describe('createMinimap HUD widget', () => {
 
     minimap.dispose();
     expect(host.querySelector('#hud-minimap')).toBeNull();
+    host.remove();
+  });
+});
+
+describe('minimap matches the zone (backlog: minimap inconsistencies)', () => {
+  it('draws trees as trees and leaves gate posts out of the building list', () => {
+    const data = buildMinimapSceneData('neighborhood');
+    const ids = data.buildings.map((b) => b.id);
+    expect(ids).toEqual(expect.arrayContaining(['house_west', 'house_east', 'cottage_south']));
+    expect(ids.some((id) => /^tree|^gate/.test(id))).toBe(false);
+    expect(data.trees.length).toBeGreaterThan(0);
+    expect(buildMinimapSceneData('village').trees).toEqual([]);
+  });
+
+  it('turns live forage spots into markers and drops spots with no position', () => {
+    const markers = forageSpotMarkers([
+      { id: 'a', position: { x: 1, z: 2 }, available: true },
+      { id: 'b', position: { x: 3, z: 4 }, available: false },
+      { id: 'c' },
+    ]);
+    expect(markers).toEqual([
+      { id: 'a', x: 1, z: 2, available: true },
+      { id: 'b', x: 3, z: 4, available: false },
+    ]);
+    expect(forageSpotMarkers(null)).toEqual([]);
+  });
+
+  it('shows the zone forage spots, an Exit key and no fixed compass badge', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const getForageSpots = vi.fn(() => [{ id: 'spot', position: { x: 2, z: 4 }, available: true }]);
+    const minimap = createMinimap({ container: host, onOpenWorldMap: () => {}, getForageSpots });
+    minimap.update({ zoneId: 'neighborhood', zoneName: 'Neighborhood', activeZone: { npcFigures: [] }, playerState: { position: { x: 0, z: 0 }, facing: 0 } });
+    expect(getForageSpots).toHaveBeenCalledWith('neighborhood');
+    expect(minimap.getDebugState().forageCount).toBe(1);
+    expect(minimap.element.querySelector('.hud-minimap__dot--exit')).not.toBeNull();
+    expect(minimap.element.textContent).not.toMatch(/\bN\b/);
+    minimap.dispose();
     host.remove();
   });
 });

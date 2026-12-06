@@ -230,6 +230,11 @@ body[data-zone="cottage_interior"] #hud-action {
   transform: rotate(45deg);
 }
 
+.hud-minimap__dot--exit {
+  background: #3b8298;
+  border-radius: 2px;
+}
+
 html[data-theme="dark"] .hud-minimap {
   background: rgba(26, 30, 24, 0.92);
   border-color: rgba(232, 200, 74, 0.28);

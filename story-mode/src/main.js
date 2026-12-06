@@ -17,6 +17,7 @@ import { STORAGE_FALLBACK_EVENT, isStorageFallbackActive } from './game/safe-sto
 import { showStorageFallbackNotice } from './ui/storage-notice.js';
 import { renderSessionError } from './ui/session-error.js';
 import { installParentMuteListener } from './audio/parent-mute.js';
+import { showLoadingScreen } from './ui/loading-screen.js';
 
 document.body.dataset.designLanguage = 'field-kit';
 installModalFocus();
@@ -79,37 +80,17 @@ function scheduleRuntimePreload() {
   window.setTimeout(preload, 0);
 }
 
-function showViewportLoading(viewport) {
-  if (!viewport) return () => {};
-
-  const loading = document.createElement('div');
-  loading.setAttribute('data-loading-garden', 'true');
-  loading.style.position = 'absolute';
-  loading.style.inset = '0';
-  loading.style.display = 'grid';
-  loading.style.placeItems = 'center';
-  loading.style.fontFamily = "'DM Mono', monospace";
-  loading.style.fontSize = '11px';
-  loading.style.letterSpacing = '0.12em';
-  loading.style.textTransform = 'uppercase';
-  loading.style.color = 'rgba(232,200,74,0.82)';
-  loading.style.background = 'radial-gradient(circle at center, rgba(42,25,16,0.2), rgba(30,17,10,0.78))';
-  loading.style.pointerEvents = 'none';
-  loading.textContent = 'Loading Garden';
-  viewport.appendChild(loading);
-
-  return () => loading.remove();
-}
-
 async function startSession({ initialState, slot, viewport, planner }) {
-  const clearLoading = showViewportLoading(viewport);
+  // Stays up through code load, scene build and shader warmup, and fades
+  // only after the first garden frame paints (see ui/loading-screen.js).
+  const loading = showLoadingScreen();
 
   try {
     const {
       InputManager, createGardenScene, bindUI, resolveSavedSpawnPoint,
       ZoneManager, registerAllZones, registerVillageZone, ResourceTracker,
     } = await loadRuntimeModules();
-    clearLoading();
+    loading.setStage('scene');
 
     if (viewport) {
       viewport.innerHTML = '';
@@ -124,6 +105,7 @@ async function startSession({ initialState, slot, viewport, planner }) {
     globalThis.GARDEN_OS_LOADED_CONTENT = packResult;
 
     const scene = createGardenScene(viewport);
+    loading.setStage('warmup');
     // Pre-compile shaders + upload textures off the blocking path before the
     // render loop starts. Otherwise the first frame stalls the main thread for
     // ~1.8s (the intro's frozen black screen) doing all of it synchronously.
@@ -141,9 +123,11 @@ async function startSession({ initialState, slot, viewport, planner }) {
       window.gardenOS = {
         getVisualDebug: () => scene.getVisualDebug?.() ?? null,
       };
+      loading.finish();
       return;
     }
 
+    loading.setStage('world');
     // Create zone manager and register all zone factories + exit triggers
     const zoneResourceTracker = new ResourceTracker();
     const zoneManager = new ZoneManager(scene.getRenderer?.(), store, zoneResourceTracker);
@@ -168,8 +152,9 @@ async function startSession({ initialState, slot, viewport, planner }) {
       remount: mount,
       zoneManager,
     });
+    loading.finish();
   } catch (err) {
-    clearLoading();
+    loading.dismiss();
     console.error('[GOS] Session failed:', err);
     renderSessionError(viewport ?? document.getElementById('app'), err);
   }

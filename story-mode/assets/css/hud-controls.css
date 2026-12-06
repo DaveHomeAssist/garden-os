@@ -282,6 +282,119 @@ body[data-design-language="field-kit"][data-story-screen="play"] #fab-bug {
   color: var(--bp-ink);
 }
 
+/* Size: a bottom sheet on phones; from 768px the full-height right sidebar
+   (#panel-container is already docked right there), so the backpack and
+   skills sit beside the game like an RPG side panel. */
+#backpack-panel {
+  max-width: min(92vw, 372px);
+  max-height: 82vh;
+  max-height: 82dvh;
+  overflow: auto;
+}
+@media (min-width: 768px) {
+  #backpack-panel {
+    max-width: none;
+    max-height: 100%;
+    height: 100%;
+  }
+}
+
+.backpack-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(var(--bp-tone-rgb), 0.06);
+}
+.backpack-tab {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 6px 2px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bp-ink-soft);
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.backpack-tab__icon { font-size: 18px; line-height: 1; }
+.backpack-tab.is-active {
+  background: #e8c84a;
+  color: #1a120c;
+  box-shadow: inset 0 0 0 1px rgba(var(--bp-tone-rgb), 0.18);
+}
+.backpack-tab:focus-visible { outline: 2px solid var(--bp-ink); outline-offset: 1px; }
+
+.backpack-skills__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bp-ink-muted);
+}
+.backpack-skills__total strong {
+  font-family: 'Fraunces', serif;
+  font-size: 20px;
+  letter-spacing: 0;
+  color: var(--bp-ink);
+}
+.backpack-skills__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.backpack-skill {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(var(--bp-tone-rgb), 0.04);
+  border: 1px solid rgba(var(--bp-tone-rgb), 0.1);
+}
+.backpack-skill__top { display: flex; align-items: center; gap: 8px; }
+.backpack-skill__icon { font-size: 18px; }
+.backpack-skill__name { flex: 1; font-family: 'Fraunces', serif; font-size: 15px; color: var(--bp-ink); }
+.backpack-skill__level {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--bp-label);
+}
+.backpack-skill__bar {
+  height: 6px;
+  margin: 8px 0 6px;
+  border-radius: 999px;
+  background: rgba(var(--bp-tone-rgb), 0.1);
+  overflow: hidden;
+}
+.backpack-skill__bar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #3d7a4f, #e8c84a);
+}
+.backpack-skill__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--bp-ink-muted);
+}
+.backpack-skill__perks,
+.backpack-skill__sources {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--bp-ink-soft);
+}
+.backpack-skill__perks { color: var(--bp-ok); }
+.backpack-skills__empty { font-size: 13px; color: var(--bp-ink-muted); }
+
 /* The shared palette title / close glyph are tuned for the darker crop
    sheets and land at ~4.4:1 / 3.9:1 here. */
 #backpack-panel .palette-title,

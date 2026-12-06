@@ -178,3 +178,118 @@
 html[data-theme="dark"] .world-map__lock {
   --map-lock-ink: var(--hud-gold, #e0b950);
 }
+
+/* ── Visual world map (src/ui/world-map-graph.js) ─────────────────────────
+   Shared by the World Map sheet and the pause-screen preview. Colours are
+   CSS variables so the dark theme only swaps tokens. */
+.world-map-graph {
+  --wm-ground: #e9e1cf;
+  --wm-edge: #8a6a45;
+  --wm-edge-locked: rgba(92, 61, 30, 0.28);
+  --wm-open: #f7f2ea;
+  --wm-visited: #5aab6b;
+  --wm-current: #e8c84a;
+  --wm-locked: #b7ab98;
+  --wm-ring: #3a2414;
+  --wm-ink: #2a190d;
+  --wm-ink-soft: #5f4734;
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: var(--wm-ground);
+}
+html[data-theme="dark"] .world-map-graph {
+  --wm-ground: #2b1d12;
+  --wm-edge: #c9a46b;
+  --wm-edge-locked: rgba(247, 242, 234, 0.2);
+  --wm-open: #4a3524;
+  --wm-locked: #5d5146;
+  --wm-ring: #f7f2ea;
+  --wm-ink: #f7f2ea;
+  --wm-ink-soft: rgba(247, 242, 234, 0.7);
+}
+.world-map-graph__edge { stroke: var(--wm-edge); stroke-width: 3; stroke-linecap: round; }
+.world-map-graph__edge.is-locked { stroke: var(--wm-edge-locked); stroke-dasharray: 5 6; }
+.world-map-graph__dot { fill: var(--wm-open); stroke: var(--wm-ring); stroke-width: 2; }
+.world-map-graph__node.is-visited .world-map-graph__dot { fill: var(--wm-visited); }
+.world-map-graph__node.is-current .world-map-graph__dot { fill: var(--wm-current); }
+.world-map-graph__node.is-locked .world-map-graph__dot { fill: var(--wm-locked); stroke-dasharray: 3 3; }
+.world-map-graph__halo { fill: rgba(232, 200, 74, 0.32); stroke: var(--wm-current); stroke-width: 2; }
+.world-map-graph__you { fill: var(--wm-ring); }
+.world-map-graph__glyph { font-size: 11px; }
+.world-map-graph__label {
+  fill: var(--wm-ink);
+  font: 600 12px 'DM Sans', system-ui, sans-serif;
+  paint-order: stroke;
+  stroke: var(--wm-ground);
+  stroke-width: 3px;
+}
+.world-map-graph__node.is-locked .world-map-graph__label { fill: var(--wm-ink-soft); }
+.world-map-graph__node[role="button"] { cursor: pointer; }
+.world-map-graph__node[role="button"]:hover .world-map-graph__dot,
+.world-map-graph__node[role="button"]:focus-visible .world-map-graph__dot {
+  stroke: var(--wm-current);
+  stroke-width: 3.5;
+}
+.world-map-graph__node[role="button"]:focus { outline: none; }
+.world-map-graph--compact .world-map-graph__label { font-size: 14px; }
+
+.world-map__graph { margin: 0 0 8px; }
+.world-map__legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font: 500 11px 'DM Mono', monospace;
+  color: inherit;
+  opacity: 0.85;
+}
+.world-map__key::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  vertical-align: -1px;
+}
+.world-map__key--current::before { background: #e8c84a; }
+.world-map__key--open::before { background: #5aab6b; }
+.world-map__key--locked::before { background: #b7ab98; border-style: dashed; }
+.world-map__role {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.world-map__card--hub { border-width: 2px; }
+
+/* Pause screen: the map preview at the top. */
+.pause-world-map {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(104, 68, 40, 0.14);
+  background: rgba(255, 255, 255, 0.44);
+  color: rgba(38, 22, 10, 0.94);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+html[data-theme="dark"] .pause-world-map {
+  border-color: rgba(247, 242, 234, 0.12);
+  background: rgba(247, 242, 234, 0.05);
+  color: #f7f2ea;
+}
+.pause-world-map:hover,
+.pause-world-map:focus-visible { border-color: rgba(232, 200, 74, 0.6); }
+.pause-world-map__graph { display: block; max-height: 180px; overflow: hidden; }
+.pause-world-map__graph .world-map-graph { max-height: 180px; }
+.pause-world-map__text { font-size: 13px; line-height: 1.35; }
+@media (max-height: 640px) {
+  .pause-world-map__graph,
+  .pause-world-map__graph .world-map-graph { max-height: 120px; }
+}

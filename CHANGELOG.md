@@ -11,12 +11,18 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Changed
+- Rebuilt the Neighborhood's plain blocks as Gus's and Maya's houses (roofs, doors, name plaques, lit windows), Lila's cottage with a striped food-stall awning, a wildflower Corner Bed, a mailbox row with mint, and curb stones, so every forage spot has something to look at.
+- Made arriving in the Neighborhood or the Village say what is there, matching the World Map cards.
 - Refined the 3D gardener character model with a shirt collar, rolled sleeve and ankle cuffs, apron shoulder straps, stitched front pocket, back waist sash with tied bow, ears, upturned hat brim with tucked garden sprout, and handcrafted miniature held tools (watering can, trowel, harvest basket, glass cloche, mulch scoop); added seven expressive non-blocking animations (`water`, `harvest`, `mulch`, `protect`, `pet`, `wave` on `V`, and `celebrate` on `C` + keepsake awards) across the yard, Village, Neighborhood, and Cottage.
 - Added a smooth player-follow camera (`zone-camera.js`) across Story Mode's Neighborhood and outer exploration zones (Meadow, Forest Edge, Market Square, Riverside, Greenhouse, Festival Grounds) so the camera tracks the gardener while walking instead of staying fixed, while keeping portrait phone framing intact.
 - Upgraded Old Gus's 3D character model in Story Mode and the Free Play Village to match the stylized gardener rig proportions, adding weathered overalls with brass hardware, a neckerchief, silver hair/beard/eyebrows, a wide-brim sun hat with leather band and wheat sprig, a gnarled walking cane, animated stride legs, and aligned Village resident sizing.
 - Story Mode's high-quality yard is cheaper to draw without changing the layout or controls: pixel ratio caps at 1.5, antialiasing lives only on the colour-grade pass (2x, not a second full-screen MSAA buffer), the 2048² sun shadow updates when the sun or a moving character changes rather than every frame, grass no longer samples that shadow map, and the lawn mesh is 32×32 instead of 128×128. A Mid graphics preset now sits between High and Low in the pause menu.
 
 ### Added
+- Added ARIA, a calico cat who lives in Mom's Garden: she walks a fixed loop of favourite yard spots to nap in the sun, watch the birdhouse, groom by the rain barrel and loaf on the porch, and you can walk up to pet her and open her inspect sheet.
+- Added a Garden OS logo (an isometric raised bed with a leaf cursor) to the title screen, and a full-screen loading screen with the logo, a stage label, a progress bar and a Reload button if loading stalls.
+- Added a Skills tab to the Backpack (press `K`): each skill's level, progress, next unlock and how to earn XP, in a Backpack that now docks full height in the right sidebar on tablets and desktops.
+- Added a Where you are map to the top of the pause menu and a drawn map of places and paths to the World Map sheet; the Free Play map now lists The Village next to Your Garden.
 - Marked the Neighborhood exit to Your Garden and showed feedback when a tap-to-walk route is blocked.
 - Added a playable V1 Cottage Interior (`Your Cottage`, entered via `E` or click at the backyard porch steps in Story Mode and Free Play) with a sunlit Kitchen & Mudroom diorama, smooth follow camera, indoor minimap floorplan, and six interactive stations: Kitchen Counter (Crafting/Recipes), Brick Hearth & Keepsake Mantel Shelf (displays earned trophies), Calvin's Hearth Bed (inspect & pet Calvin indoors), Garden Journal Desk, Mudroom Wardrobe Mirror (live Gardener Profile customizer), and the Back Porch Doormat exit.
 - Made Calvin and seven backyard objects (Cedar Wheelbarrow, Cedar Rain Barrel, Oak-Shade Garden Bench, Fence-Post Birdhouse, Copper Watering Can, Garden Tool Corner, and Cottage Doorstep Pots) inspectable in Story Mode and Free Play via walk-up `E` prompts, direct click/tap, or right-click menu — complete with Calvin's portrait, season-aware field notes, and a live `Pet Calvin` reaction with happy tail wag and hop animations.
@@ -34,6 +40,8 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 - Added maskable app icons to the Garden OS and Story Mode manifests, so Android's adaptive launcher shows the whole tulip on a cream tile instead of cropping or letterboxing it.
 
 ### Fixed
+- Fixed the zone minimap: it no longer shows a wrong fixed North badge, draws trees as trees instead of houses, shows the foraging spots the objective counts, and has an Exit key.
+- Fixed walk-up prompts covering the gardener on tablets: the prompt now steps above the head (or below the feet near the top of the screen).
 - Kept long Story Mode garden-bed labels inside their markers without moving the labels.
 - Returned players from the Neighborhood to a clear spot beside the raised bed and recovered saves that placed players inside the bed.
 - Fixed Free Play village NPC prompts (`Talk to Old Gus`, etc.) failing to open dialogue by preserving `npcId` and `plotId` in the village trigger adapter and ignoring duplicate `E` presses while a dialogue panel is open.

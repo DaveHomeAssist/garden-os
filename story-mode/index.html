@@ -67,6 +67,7 @@
           <span class="title-screen__issue">Neighborhood Garden Campaign</span>
         </div>
         <div class="title-logo">
+          <img class="title-mark" src="./assets/brand/garden-os-mark.svg" alt="" width="96" height="81" decoding="async" />
           <div class="title-eyebrow">Mom's Backyard</div>
           <h1 class="title-name" id="title-name" tabindex="-1">Garden OS</h1>
           <div class="title-tagline">A 12-chapter story about soil, seasons, and sauce.</div>
@@ -151,6 +152,14 @@
           </div>
           <button type="button" id="pause-close" class="pause-close-btn" aria-label="Close pause menu">×</button>
         </div>
+
+        <section class="pause-section pause-section--map" aria-labelledby="pause-where-label">
+          <div class="pause-section-label" id="pause-where-label">Where you are</div>
+          <button id="pause-world-map" class="pause-world-map" type="button" aria-describedby="pause-where-text">
+            <span class="pause-world-map__graph" data-pause-map-graph></span>
+            <span class="pause-world-map__text" id="pause-where-text" data-pause-map-text>Your Garden</span>
+          </button>
+        </section>
 
         <section class="pause-section">
           <div class="pause-section-label">Session</div>
@@ -324,7 +333,7 @@
       <div class="bug-meta" id="bug-meta"></div>
     </div>
     <button id="fab-plant" aria-label="Plant: open planting menu" aria-hidden="true" disabled inert><span aria-hidden="true">🌱</span><span>Plant</span></button>
-    <button id="fab-backpack" aria-label="Open crop backpack" aria-hidden="true" disabled inert>🎒</button>
+    <button id="fab-backpack" aria-label="Open backpack and skills" aria-hidden="true" disabled inert>🎒</button>
     <button id="fab-advance" aria-label="Advance to next phase" aria-hidden="true" disabled inert>Next</button>
     <div id="toast-container" role="status" aria-live="polite" aria-relevant="additions"></div>
   </div>

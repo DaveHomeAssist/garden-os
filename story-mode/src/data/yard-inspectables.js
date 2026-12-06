@@ -225,12 +225,58 @@ export function buildCalvinInspectPayload(state, { petCount = 0 } = {}) {
       { label: 'Pets Given', value: String(petCount) },
     ],
     canPet: true,
+    petLabel: 'Pet Calvin',
+  };
+}
+
+/** Shown in turn, one per pet. Fixed order: no random chatter. */
+export const ARIA_PET_LINES = Object.freeze([
+  'ARIA headbutts your glove, purrs like a tiny tractor, and decides you may stay.',
+  'She rolls onto her back to show the orange patch on her belly. It is a trap. You know it is a trap.',
+  'A slow blink. In cat, that is a love letter.',
+  'ARIA kneads the soil next to your boot, then looks at you as if you should be taking notes.',
+]);
+
+/**
+ * ARIA, the calico of Mom's Garden. `activity` is what she is doing right
+ * now (from the scene), so the sheet matches what you see.
+ */
+export function buildAriaInspectPayload(state, { petCount = 0, activity = null } = {}) {
+  const season = currentSeason(state);
+  const planted = countPlantedCells(state);
+  const seasonMood = {
+    spring: 'Stalking the first bees of the year and pretending not to care when they leave.',
+    summer: 'Following the sunny patch around the yard one nap at a time.',
+    fall: 'Pouncing on leaves that blow across the path, then grooming as if it never happened.',
+    winter: 'Tucked up small with her tail over her nose, supervising from the warmest spot.',
+  }[season] ?? 'Keeping a calm eye on the garden.';
+  const cropLine = planted > 0
+    ? `She has inspected all ${planted} of your ${planted === 1 ? 'plant' : 'plants'} and found them adequate.`
+    : 'The empty bed is, in her opinion, an excellent place for a nap.';
+  return {
+    id: 'aria',
+    name: 'ARIA',
+    category: 'Calico Cat · Head of Garden Security',
+    icon: '🐈',
+    portraitUrl: null,
+    description: `${seasonMood} ${cropLine}`,
+    quote: petCount > 0 ? ARIA_PET_LINES[(petCount - 1) % ARIA_PET_LINES.length] : '"Mrrp."',
+    facts: [
+      { label: 'Right now', value: petCount > 0 ? 'Purring' : (activity ?? 'Keeping watch') },
+      { label: 'Coat', value: 'Calico: white, orange and black' },
+      { label: 'Pets Given', value: String(petCount) },
+    ],
+    canPet: true,
+    petLabel: 'Pet ARIA',
   };
 }
 
 export function buildInspectPayload(itemId, state, context = {}) {
   if (itemId === 'calvin') {
     return buildCalvinInspectPayload(state, context);
+  }
+  if (itemId === 'aria') {
+    return buildAriaInspectPayload(state, context);
   }
   const entry = YARD_INSPECTABLES.find((item) => item.id === itemId);
   if (!entry) return null;

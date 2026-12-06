@@ -18,6 +18,36 @@ const TOOL_MAP = {
   soil_scanner: 'hand',
 };
 
+/**
+ * Every skill in SKILL_TREE.json with its level, XP bar, unlocked perks and
+ * the next perk, for the backpack's Skills tab. Pure: reads the skill system.
+ */
+export function buildSkillsSummary(skillSystem) {
+  const spec = skillSystem?.skillSpec ?? {};
+  return Object.entries(spec.skills ?? {}).map(([id, def]) => {
+    const progress = skillSystem.getProgress(id);
+    const levels = def.levels ?? [];
+    const unlocked = levels
+      .filter((entry) => entry.buff && entry.level <= progress.level)
+      .map((entry) => entry.buff.name);
+    const next = levels.find((entry) => entry.buff && entry.level > progress.level) ?? null;
+    return {
+      id,
+      name: def.name ?? id,
+      icon: def.icon ?? '',
+      description: def.description ?? '',
+      level: progress.level,
+      currentXP: progress.currentXP,
+      nextLevelXP: progress.nextLevelXP,
+      percentage: progress.percentage,
+      maxed: progress.level >= 10,
+      unlocked,
+      nextUnlock: next ? { level: next.level, name: next.buff.name, description: next.buff.description ?? '' } : null,
+      xpSources: (def.xpSources ?? []).map((source) => source.description).filter(Boolean),
+    };
+  });
+}
+
 export function buildBackpackData({
   state,
   inventory,
@@ -86,6 +116,7 @@ export function buildBackpackData({
     skills: {
       crafting: skillSystem.getProgress('crafting'),
     },
+    skillList: buildSkillsSummary(skillSystem),
     getLatest: () => buildBackpackData({
       state, inventory, craftingSystem, skillSystem, toolHUD,
       getItemDef, getCropById, getRecipeById, getRecipes,

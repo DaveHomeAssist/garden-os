@@ -58,7 +58,8 @@ import {
   resolveSavedSpawnPoint,
   resolveZoneSpawnPoint,
 } from './zone-travel.js';
-import { buildWorldMapModel, showWorldMapPanel } from './world-map.js';
+import { buildWorldMapModel, describeZoneArrival, HUB_NOTES, showWorldMapPanel } from './world-map.js';
+import { createWorldMapGraph } from './world-map-graph.js';
 import { createMinimap } from './minimap.js';
 import { showInspectSheet } from './inspect-sheet.js';
 import { YARD_INSPECTABLES, buildInspectPayload } from '../data/yard-inspectables.js';
@@ -153,6 +154,7 @@ function bindUI({
   const REMAPPABLE_ACTIONS = [
     'toggle_palette',
     'toggle_backpack',
+    'toggle_skills',
     'toggle_world_map',
     'interact',
     'emote_wave',
@@ -253,11 +255,14 @@ function bindUI({
   const cutsceneLayer = document.getElementById('cutscene-layer');
 
   let backpackOpen = false;
+  let backpackPanel = null;
   let cropPaletteOpen = false;
   let worldMapOpen = false;
   let inspectOpen = false;
   let calvinPetCount = 0;
   let calvinRegisteredKey = null;
+  let ariaPetCount = 0;
+  let ariaRegisteredKey = null;
   let gameInputEnabled = true;
   let holdTimer = null;
   const interventionCtx = {};
@@ -659,7 +664,8 @@ function bindUI({
         payload: { fromZone: currentZone, toZone: zoneId, spawnPoint },
       });
     }
-    showToast(`Entered ${ZONE_NAMES[zoneId] ?? zoneId}.`, 1800, 'success');
+    // Hubs say what is there on arrival; a longer toast gives time to read it.
+    showToast(describeZoneArrival(zoneId, ZONE_NAMES[zoneId]), HUB_NOTES[zoneId] ? 3600 : 1800, 'success');
     syncWorldInteractables();
     updateHUD();
     // Travel alone (e.g. the first walk into the village) earns no keepsake.
@@ -796,6 +802,35 @@ function bindUI({
     });
   }
 
+  // ARIA the calico walks a loop around the yard, so her walk-up prompt
+  // follows her the same way Calvin's does.
+  function clearAriaInteractable() {
+    if (!ariaRegisteredKey) return;
+    interactionSystem.unregisterInteractable('inspect:aria');
+    ariaRegisteredKey = null;
+  }
+
+  function syncAriaInteractable(currentZone) {
+    if (currentZone !== 'player_plot' || cutsceneMachine.isActive()) {
+      clearAriaInteractable();
+      return;
+    }
+    const aria = scene.getAriaState?.();
+    if (!aria?.visible || !aria.position) {
+      clearAriaInteractable();
+      return;
+    }
+    const nextKey = `${Math.round(aria.position.x * 20)}:${Math.round(aria.position.z * 20)}`;
+    if (nextKey === ariaRegisteredKey) return;
+    ariaRegisteredKey = nextKey;
+    interactionSystem.registerInteractable('inspect:aria', {
+      position: { x: aria.position.x, y: 0, z: aria.position.z },
+      radius: 1.1,
+      label: () => 'Pet ARIA',
+      onInteract: () => openInspectObject('aria'),
+    });
+  }
+
   function setGameInputEnabled(enabled) {
     gameInputEnabled = enabled;
     if (fab) {
@@ -868,6 +903,7 @@ function bindUI({
   const minimap = createMinimap({
     container: document.getElementById('app') ?? document.body,
     onOpenWorldMap: () => toggleWorldMap(),
+    getForageSpots: (zoneId) => foragingSystem.getForagingSpots(zoneId),
   });
 
   function clearWalkTarget() {
@@ -1007,9 +1043,11 @@ function bindUI({
       scene.clearInteractionHighlight?.();
     }
 
-    const projected = shouldRenderActiveZone()
-      ? zoneManager.projectWorldPosition?.(highlighted.anchor ?? highlighted.position)
-      : scene.projectWorldPosition?.(highlighted.anchor ?? highlighted.position);
+    const inZone = shouldRenderActiveZone();
+    const project = (point) => (inZone
+      ? zoneManager.projectWorldPosition?.(point)
+      : scene.projectWorldPosition?.(point));
+    const projected = project(highlighted.anchor ?? highlighted.position);
     if (!projected?.visible) {
       interactionPrompt.hide();
       return;
@@ -1020,7 +1058,22 @@ function bindUI({
       y: projected.y,
       label: highlighted.label,
       visible: true,
+      avoid: playerScreenBox(project, inZone),
     });
+  }
+
+  // The gardener's on-screen box (feet to hat), so the prompt can step
+  // around it instead of covering the animation. Zone rigs are drawn at
+  // 1.35x the yard rig (head at 0.66 m in the yard, plus the hat).
+  function playerScreenBox(project, inZone) {
+    const position = playerController.getState?.()?.position;
+    if (!position) return null;
+    const headHeight = inZone ? 1.25 : 0.95;
+    const feet = project({ x: position.x, y: 0, z: position.z });
+    const head = project({ x: position.x, y: headHeight, z: position.z });
+    if (!feet?.visible || !head) return null;
+    const tall = Math.max(24, feet.y - head.y);
+    return { x: feet.x, top: head.y, bottom: feet.y + 6, halfWidth: Math.max(20, tall * 0.38) };
   }
 
   function activateHighlightedInteraction(source) {
@@ -1376,6 +1429,7 @@ function bindUI({
       setTimeout(() => sheet.remove(), 260);
     }
     backpackOpen = false;
+    backpackPanel = null;
     fabBackpack?.classList.remove('is-open');
     syncToolHUDVisibility();
   }
@@ -1400,8 +1454,39 @@ function bindUI({
     syncToolHUDVisibility();
   }
 
+  function ariaContext() {
+    return { petCount: ariaPetCount, activity: scene.getAriaState?.()?.activity ?? null };
+  }
+
+  function petAriaNow() {
+    const playerPos = playerController.getState()?.position ?? null;
+    scene.petAria?.(playerPos);
+    playGardenerAction('pet', { target: scene.getAriaState?.()?.position ?? null });
+  }
+
+  function openAriaSheet() {
+    const payload = buildInspectPayload('aria', state, ariaContext());
+    if (!payload) return false;
+    closePanelSheets();
+    if (audioInitialized) audioManager.playSFX('ui_click');
+    petAriaNow();
+    showInspectSheet(panelContainer, payload, {
+      onClose: () => closeInspectSheet(),
+      onPet: () => {
+        ariaPetCount += 1;
+        petAriaNow();
+        if (audioInitialized) audioManager.playSFX('harvest_chime');
+        return buildInspectPayload('aria', state, ariaContext());
+      },
+    });
+    inspectOpen = true;
+    syncToolHUDVisibility();
+    return true;
+  }
+
   function openInspectObject(itemId) {
     if (!panelContainer) return false;
+    if (itemId === 'aria') return openAriaSheet();
     const payload = buildInspectPayload(itemId, state, { petCount: calvinPetCount });
     if (!payload) return false;
     closePanelSheets();
@@ -1566,7 +1651,8 @@ function bindUI({
     closePalette();
     closeWorldMap();
     closeInspectSheet();
-    showBackpackPanel(panelContainer, { ...buildBackpackData(), initialTab: options.initialTab }, () => {
+    backpackPanel = showBackpackPanel(panelContainer, { ...buildBackpackData(), initialTab: options.initialTab }, () => {
+      backpackPanel = null;
       backpackOpen = false;
       fabBackpack?.classList.remove('is-open');
       syncToolHUDVisibility();
@@ -1580,9 +1666,15 @@ function bindUI({
     scene.clearTargeting?.();
     closePalette();
     closeBackpackPanel();
-    const model = buildWorldMapModel(state, getWorldSystems());
+    const model = buildWorldMapModel(state, getWorldSystems(), undefined, { includeVillage: Boolean(villageSession) });
     showWorldMapPanel(panelContainer, model, (zoneId) => {
       closeWorldMap();
+      // From the yard, the Village lands you on your plot's sidewalk exit,
+      // the same as the "Back to village" button.
+      if (zoneId === VILLAGE_ZONE_ID && villageSession && getCurrentZoneId() === 'player_plot') {
+        void villageSession.enterVillage();
+        return;
+      }
       void travelToZone(zoneId);
     });
     worldMapOpen = true;
@@ -1653,6 +1745,18 @@ function bindUI({
       showBackpack();
       fabBackpack?.classList.add('is-open');
     }
+  }
+
+  // K: the same side panel, on its Skills tab. Pressing K on the Skills tab
+  // closes it; on any other tab it switches to Skills.
+  function toggleSkills() {
+    if (interventionTargeting.isActive()) return;
+    if (backpackOpen && backpackPanel) {
+      if (backpackPanel.getActiveTab() === 'skills') closeBackpackPanel();
+      else backpackPanel.setActiveTab('skills');
+      return;
+    }
+    showBackpack({ initialTab: 'skills' });
   }
 
   function openEventCard() {
@@ -2224,6 +2328,7 @@ function bindUI({
   function queueRoutedWalk({ x, z, radius = 0.12, reachDistance = 0, onArrive = null, stillValid = null, reportBlocked = false }) {
     const zoneId = getCurrentZoneId();
     syncCalvinInteractable(zoneId);
+    syncAriaInteractable(zoneId);
     const start = playerController.getState()?.position ?? null;
     const route = start
       ? planWalkRoute(start, { x, z }, getZoneMovementBlockers(zoneId), {
@@ -2742,6 +2847,12 @@ function bindUI({
     toggleBackpack();
   });
 
+  inputManager.on('toggle_skills', (payload) => {
+    if (pauseController.isOpen() || cutsceneMachine.isActive() || !gameInputEnabled) return;
+    payload.preventDefault();
+    toggleSkills();
+  });
+
   inputManager.on('toggle_world_map', (payload) => {
     if (pauseController.isOpen() || cutsceneMachine.isActive() || !gameInputEnabled) return;
     payload.preventDefault();
@@ -2844,7 +2955,23 @@ function bindUI({
     setArtQuality: (choice) => scene.setArtQuality?.(choice) ?? null,
     getMusicStatus,
     cycleMusicMode,
+    onOpen: renderPauseWorldMap,
   });
+
+  // The pause screen opens on a small world map: where you are, what is
+  // open, what is locked. Tap it for the full map (same as M).
+  function renderPauseWorldMap() {
+    const slotEl = document.querySelector('[data-pause-map-graph]');
+    const textEl = document.querySelector('[data-pause-map-text]');
+    if (!slotEl) return;
+    const model = buildWorldMapModel(state, getWorldSystems(), undefined, { includeVillage: Boolean(villageSession) });
+    slotEl.replaceChildren(createWorldMapGraph(model, { compact: true }));
+    if (textEl) {
+      const here = model.zones.find((zone) => zone.current);
+      const open = model.zones.filter((zone) => zone.allowed).length;
+      textEl.textContent = `${here?.name ?? 'Your Garden'} · ${open} of ${model.zones.length} places open · tap for the full map`;
+    }
+  }
 
   // Touch players have no M key: the pause menu's World Map entry opens the
   // same map. Pause closes first so the map sheet is the only thing up.
@@ -2853,6 +2980,10 @@ function bindUI({
     pauseController.close();
     if (cutsceneMachine.isActive() || interventionTargeting.isActive()) return;
     if (!worldMapOpen) showWorldMap();
+  }, sessionSignal);
+  // The map preview at the top of the pause screen does the same.
+  document.getElementById('pause-world-map')?.addEventListener('click', () => {
+    document.getElementById('pause-map')?.click();
   }, sessionSignal);
   // Controls overlay: ? / F1 in play, or the pause menu's Controls entry.
   const keysHelp = createKeysHelp({
@@ -2985,6 +3116,7 @@ function bindUI({
   function syncTownGuides(dt, playerState) {
     const zoneId = getCurrentZoneId();
     syncCalvinInteractable(zoneId);
+    syncAriaInteractable(zoneId);
     const inVillage = zoneId === VILLAGE_ZONE_ID;
     const activeZone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
     const zoneScene = activeZone?.scene ?? null;

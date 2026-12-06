@@ -22,6 +22,7 @@ import { normalizePlayerProfile } from '../data/player-profile.js';
 import { describeSlotsForImportWithSnapshots, exportStoredSlots } from './save-file.js';
 import { downloadSaveFile, runImportFlow, showSaveFileError } from '../ui/save-transfer.js';
 import { createPlayerProfileEditor } from '../ui/player-profile-editor.js';
+import { showLoadingScreen } from '../ui/loading-screen.js';
 
 // Daily Challenge and Speedrun have no implementation and no unlock condition
 // anywhere in the code (no chapter, score or flag gates them), so the copy says
@@ -141,6 +142,9 @@ function dismissTitleScreen(titleScreen, callback) {
   document.querySelectorAll('.title-guide-overlay').forEach((el) => el.remove());
   syncTitleInteractivity(false);
   titleScreen.classList.add('is-exiting');
+  // The loading screen covers the fade-out too, so the start never shows a
+  // dimmed, empty screen; startSession (main.js) carries it to the first frame.
+  showLoadingScreen();
   setTimeout(() => {
     titleScreen.style.display = 'none';
     callback();

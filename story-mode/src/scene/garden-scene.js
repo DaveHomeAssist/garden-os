@@ -17,6 +17,7 @@ import { disposeSprites, getGrowthTexture, getPendingSpriteCount, onSpriteLoaded
 import { COLS, ROWS } from '../game/state.js';
 import { computeBedFocusView, lerpBedFocusView } from './bed-focus.js';
 import { getCropById } from '../data/crops.js';
+import { createYardCat } from './yard-cat.js';
 
 // Calvin's coat tiles, sampled from the owner's 3D scan of the real dog.
 const CALVIN_COAT_URLS = {
@@ -1004,6 +1005,11 @@ export function createGardenScene(container) {
   sheepdogGroup.scale.setScalar(1.12);
   sheepdogGroup.position.set(-4.15, 0, 2.1);
   root.add(sheepdogGroup);
+
+  // ARIA, the calico (yard-cat.js): always in the yard, on a fixed loop of
+  // favourite spots. Deterministic, like Calvin's loiter.
+  const aria = createYardCat(resourceTracker, { startMs: 4000 });
+  root.add(aria.group);
 
   const sheepdogRunState = {
     active: false,
@@ -2001,6 +2007,7 @@ export function createGardenScene(container) {
     trellisBird.eventPinned = birdEventPinned;
     const companions = {
       alleyCat: getGroupDebugState(catGroup),
+      aria: aria.getState(),
       neighborGift: getGroupDebugState(neighborGroup),
       trellisBird,
       summerButterflies: getGroupDebugState(butterflies),
@@ -3630,6 +3637,7 @@ function getGrowthScale(phase, season) {
         calvinIdleState.cooldownMs = 5000;
       }
       // ── End Calvin idle loiter ──────────────────────────────────────────
+      aria.update(dt, { cutsceneActive });
 
       if (sheepdogHoldState.active) {
         sheepdogGroup.visible = true;
@@ -3884,6 +3892,12 @@ function getGrowthScale(phase, season) {
           z: sheepdogGroup.position.z,
         },
       };
+    },
+    getAriaState() {
+      return aria.getState();
+    },
+    petAria(playerPosition = null) {
+      return aria.pet(playerPosition);
     },
     petCalvin(playerPosition = null) {
       if (!sheepdogGroup.visible || !calvinIdleState.active || calvinIdleState.fadeOutMs > 0) return false;

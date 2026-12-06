@@ -9,6 +9,22 @@ import { createNpcFigure } from '../npc-figure.js';
 import { createPlayerCharacter } from '../player-character.js';
 import { nearestPointOutsideBlockers } from '../../game/walk-autopilot.js';
 import { createZoneFollowCamera } from './zone-camera.js';
+import { buildTownDressing } from '../props/town-props.js';
+
+// Where this zone puts the shared town props: houses on their WORLD_MAP
+// blockers, props on their forage spots. Any zone can carry a table like this.
+export const NEIGHBORHOOD_DRESSING = Object.freeze({
+  houses: [
+    { blocker: 'house_west', style: 'gus', door: 'east' },
+    { blocker: 'house_east', style: 'maya', door: 'west' },
+    { blocker: 'cottage_south', style: 'lila', door: 'front' },
+  ],
+  props: [
+    { kind: 'corner_bed', spot: 'neighborhood_corner_bed', fallback: { x: 2.8, z: 4.8 } },
+    { kind: 'mailbox_row', spot: 'neighborhood_mailbox_mint', fallback: { x: -4.8, z: 0.2 } },
+    { kind: 'curb_stones', spot: 'neighborhood_curb_stones', fallback: { x: 5.3, z: -2.4 } },
+  ],
+});
 
 const NPC_CLEARANCE = 0.32;
 const PLAYER_SCALE = 1.35;
@@ -117,10 +133,13 @@ export function createNeighborhood(store, tracker, npcRegistry = null) {
   horizontalPath.position.set(0, 0.01, 1.4);
   root.add(horizontalPath);
 
-  root.add(makeBox(tracker, { x: 2.4, y: 1.4, z: 1.8 }, 0x7d5a39, { x: -4.7, y: 0.7, z: 4.8 }));
-  root.add(makeBox(tracker, { x: 2, y: 1.8, z: 1.6 }, 0x6c7f93, { x: 4.6, y: 0.9, z: 2.2 }));
-  root.add(makeBox(tracker, { x: 2.4, y: 1.1, z: 1.4 }, 0x8b6a4d, { x: -1.4, y: 0.55, z: -3.5 }));
-  root.add(makeBox(tracker, { x: 2.8, y: 0.5, z: 2.4 }, 0x6a4a28, { x: 2.8, y: 0.25, z: 4.8 }));
+  // Houses, the corner bed and the forage props from the shared town kit:
+  // each sits on its WORLD_MAP.json blocker or forage spot, so what you see
+  // is what you bump into and what the minimap draws.
+  buildTownDressing(NEIGHBORHOOD_DRESSING, WORLD_MAP?.zones?.neighborhood).forEach((prop) => {
+    tracker.track(prop);
+    root.add(prop);
+  });
 
   const archLeft = makeBox(tracker, { x: 0.18, y: 1.8, z: 0.18 }, 0x5d3b22, { x: 0.7, y: 0.9, z: 7.1 });
   const archRight = makeBox(tracker, { x: 0.18, y: 1.8, z: 0.18 }, 0x5d3b22, { x: -0.7, y: 0.9, z: 7.1 });

@@ -1,0 +1,97 @@
+/* Loading screen (src/ui/loading-screen.js). Covers the title fade-out and
+   the scene build so a start never shows a blank, dimmed screen. */
+.gos-loading {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(232, 200, 74, 0.22), transparent 58%),
+    #f7f2ea;
+  color: #1e110a;
+  transition: opacity 0.3s ease;
+  animation: gos-loading-in 0.2s ease both;
+}
+:root[data-theme="dark"] .gos-loading {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(232, 200, 74, 0.16), transparent 58%),
+    #1e110a;
+  color: #f7f2ea;
+}
+.gos-loading.is-done { opacity: 0; pointer-events: none; animation: none; }
+.gos-loading__card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(340px, 100%);
+  text-align: center;
+}
+.gos-loading__mark {
+  width: 168px;
+  height: auto;
+  animation: gos-loading-bob 2.4s ease-in-out infinite;
+}
+.gos-loading__title {
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.gos-loading__label {
+  min-height: 1.4em;
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5a3e2b;
+}
+:root[data-theme="dark"] .gos-loading__label { color: rgba(247, 242, 234, 0.78); }
+.gos-loading__bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(92, 61, 30, 0.14);
+  overflow: hidden;
+}
+:root[data-theme="dark"] .gos-loading__bar { background: rgba(247, 242, 234, 0.12); }
+.gos-loading__fill {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #3d7a4f, #5aab6b 60%, #e8c84a);
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gos-loading__slow {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.gos-loading__slow[hidden] { display: none; }
+.gos-loading__reload {
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(92, 61, 30, 0.3);
+  background: #e8c84a;
+  color: #1e110a;
+  font: 600 14px 'DM Sans', system-ui, sans-serif;
+  cursor: pointer;
+}
+@keyframes gos-loading-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes gos-loading-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gos-loading, .gos-loading__mark { animation: none; }
+  .gos-loading, .gos-loading__fill { transition: none; }
+}
