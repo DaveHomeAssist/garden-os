@@ -146,8 +146,22 @@ function resolveSavedSpawnPoint(zoneId, position) {
   return clonePosition(DEFAULT_ZONE_SPAWN_POINTS[zoneId]);
 }
 
+/**
+ * A walk across a seamless seam: the player is already standing where they
+ * should be, in the one world, so nothing may be reset or re-spawned. The flag
+ * rides in the ZONE_CHANGED payload (and on its authority ack).
+ */
+function isSeamlessCrossing(action) {
+  return action?.type === Actions.ZONE_CHANGED && action.payload?.seamless === true;
+}
+
 function applyZoneTravelState(action, nextState, controllers = {}) {
   if (action?.type !== Actions.ZONE_CHANGED) {
+    return null;
+  }
+  // Seamless crossings keep the walk sim where it is. Returning null (no reset)
+  // is the contract; callers still refresh interactables, HUD and the save.
+  if (isSeamlessCrossing(action)) {
     return null;
   }
 
@@ -174,6 +188,7 @@ export {
   getZoneExitInteractables,
   getZoneMovementBounds,
   getZoneMovementBlockers,
+  isSeamlessCrossing,
   resolveSavedSpawnPoint,
   resolveZoneSpawnPoint,
 };

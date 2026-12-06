@@ -453,5 +453,24 @@
     { "from": "neighborhood", "to": "festival_grounds", "bidirectional": true },
     { "from": "meadow", "to": "riverside", "bidirectional": true },
     { "from": "forest_edge", "to": "greenhouse", "bidirectional": true }
-  ]
+  ],
+  "world": {
+    "_comment": "Seamless-walking layout (flag-gated, inert until the world streamer reads it). Separate from zones.*.connections and exitPoints, which drive fade travel and the pause map. The Village is the frame origin: world position = a zone's local position + its chunk offset (metres, no rotation, +z toward the viewer). A seam is the shared edge line axis=at between two chunks; center is where the walkable corridor sits along the other axis. gateZone names the zone whose zones[id].gate rules lock the seam (Grow Light owns the rules and sign copy; the scene owns gate geometry).",
+    "version": 1,
+    "chunks": {
+      "meadow": { "offset": { "x": 51, "z": -1 } }
+    },
+    "seams": [
+      {
+        "id": "village_meadow",
+        "from": "village",
+        "to": "meadow",
+        "axis": "x",
+        "at": 41,
+        "center": -1,
+        "width": 8,
+        "gateZone": "meadow"
+      }
+    ]
+  }
 }

@@ -111,3 +111,13 @@ jobs:
         # job never tests another job's server. The script starts the server,
         # waits for it, runs the e2e, and stops the server on any exit.
         run: flock /tmp/mixmash-browser-ci.lock bash scripts/village-e2e-ci.sh
+
+      - name: Scene budget gate (draw calls and triangles per scene)
+        working-directory: story-mode
+        env:
+          GOS_URL: http://localhost:4318/garden-os/story-mode/
+          GOS_OUT: ${{ runner.temp }}/gos-scene-budget
+        # Same browser lock and self-hosted runner as the step above. Renders each
+        # zone scene at phone size and fails on a regression past
+        # story-mode/tests/scene-budget.json or on the ~2020 phone 30 fps ceiling.
+        run: flock /tmp/mixmash-browser-ci.lock bash scripts/scene-budget-ci.sh

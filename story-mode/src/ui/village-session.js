@@ -26,15 +26,25 @@ import { attachVillageHooks, createVillageEngineFacade } from './village-hooks.j
 export const GARDEN_ZONE_ID = 'player_plot';
 const PLAYER_RADIUS = 0.18;
 
-/** Where to put the player in the village for a saved state; invalid spots fall back to spawn. */
-export function resolveVillageRestorePose(village, layout = getVillageLayout()) {
+/**
+ * Where to put the player in the village for a saved state; invalid spots fall
+ * back to spawn. `isWalkable(x, z)` replaces the default Village bounds +
+ * blockers check, so a world that streams more than the Village (seamless
+ * walking) can accept a saved pose in a neighbouring chunk.
+ */
+export function resolveVillageRestorePose(village, layout = getVillageLayout(), { isWalkable = null } = {}) {
   const spawn = { x: layout.spawn.x, z: layout.spawn.z, facingY: layout.spawn.facing ?? 0 };
   const state = normalizeVillageState(village, spawn);
   const [x, z] = state.position;
-  const { bounds } = layout;
-  const inBounds = x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
-  const blocked = layout.blockers.some((b) => pointInsideBlocker(x, z, b, PLAYER_RADIUS));
-  if (!inBounds || blocked) return { ...spawn, insidePlot: state.insidePlot };
+  let walkable;
+  if (typeof isWalkable === 'function') {
+    walkable = Boolean(isWalkable(x, z));
+  } else {
+    const { bounds } = layout;
+    const inBounds = x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
+    walkable = inBounds && !layout.blockers.some((b) => pointInsideBlocker(x, z, b, PLAYER_RADIUS));
+  }
+  if (!walkable) return { ...spawn, insidePlot: state.insidePlot };
   return { x, z, facingY: state.facingY, insidePlot: state.insidePlot };
 }
 
@@ -139,10 +149,21 @@ export function createVillageSession({
   if (!hooks) return null;
   const { router } = hooks;
 
-  function bindActiveZone() {
+  // The village instance is the one to bind, whatever zone id the player is
+  // standing in: when the village hosts a seamless world, `currentZone` can
+  // read "meadow" while the active instance is still the village. An instance
+  // without an id (older zone factories, test doubles) falls back to the zone id.
+  function activeVillageInstance() {
+    const instance = zoneManager?.getActiveZoneInstance?.() ?? null;
+    if (!instance) return null;
+    if (instance.id !== undefined) return instance.id === VILLAGE_ZONE_ID ? instance : null;
     const zoneId = zoneManager?.getActiveZone?.() ?? getCurrentZoneId();
-    const instance = zoneId === VILLAGE_ZONE_ID ? zoneManager?.getActiveZoneInstance?.() : null;
-    facade.bind(instance ?? null);
+    return zoneId === VILLAGE_ZONE_ID ? instance : null;
+  }
+
+  function bindActiveZone() {
+    const instance = activeVillageInstance();
+    facade.bind(instance);
     if (instance && pendingPose) {
       // After ui-binder's ZONE_CHANGED handler (pose handler installed, walk sim
       // reset to the spawn point) so the facing lands too.
@@ -159,7 +180,7 @@ export function createVillageSession({
   if (startZone === GARDEN_ZONE_ID || startZone === VILLAGE_ZONE_ID) {
     if (initialVillage.insidePlot) router.restore();
   }
-  if (zoneManager?.getActiveZone?.() === VILLAGE_ZONE_ID) bindActiveZone();
+  if (activeVillageInstance()) bindActiveZone();
 
   function savePosition({ force = false } = {}) {
     if (disposed || travelling || !facade.isBound() || router.isInsidePlot()) return false;
