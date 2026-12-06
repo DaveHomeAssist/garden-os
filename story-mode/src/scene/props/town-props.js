@@ -16,6 +16,7 @@
  * no Math.random anywhere.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * House looks by resident, independent of where the house stands. Height is
@@ -28,6 +29,88 @@ export const TOWN_HOUSE_STYLES = Object.freeze({
 });
 
 const ROOF_OVERHANG = 0.14;
+
+/**
+ * Shared look for one batch of props. Colour lives in a vertex attribute, so
+ * every static part of every prop can share these two materials instead of
+ * owning one each. Create one per zone/chunk (buildTownDressing does) and
+ * track it with that zone's ResourceTracker; never keep one at module level,
+ * because disposeAll() on a zone change would free it under a neighbour.
+ */
+export function createTownKit() {
+  return {
+    opaque: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }),
+    glass: new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.4, metalness: 0, emissive: 0xf2c25c, emissiveIntensity: 0.35,
+    }),
+  };
+}
+
+const _relative = new THREE.Matrix4();
+const _rootInverse = new THREE.Matrix4();
+
+function colouredGeometry(mesh, relative) {
+  const source = mesh.geometry;
+  const geometry = (source.index ? source.toNonIndexed() : source.clone());
+  geometry.deleteAttribute('uv');
+  geometry.clearGroups();
+  geometry.applyMatrix4(relative);
+  const count = geometry.attributes.position.count;
+  const colours = new Float32Array(count * 3);
+  const { r, g, b } = mesh.material.color;
+  for (let i = 0; i < count; i += 1) {
+    colours[i * 3] = r;
+    colours[i * 3 + 1] = g;
+    colours[i * 3 + 2] = b;
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  return geometry;
+}
+
+/**
+ * Collapse a built prop into two meshes (opaque + lit glass) on the kit's
+ * shared materials. Textured parts (name plaques) stay separate meshes.
+ * Position, userData and name of `root` are untouched, so callers still place
+ * and find it exactly as before. Visual difference: small metal highlights
+ * (door knob) render as plain colour.
+ */
+export function bakeTownProp(root, kit) {
+  root.updateMatrixWorld(true);
+  _rootInverse.copy(root.matrixWorld).invert();
+  const opaque = [];
+  const glass = [];
+  const keep = [];
+  const meshes = [];
+  root.traverse((child) => { if (child.isMesh) meshes.push(child); });
+  meshes.forEach((mesh) => {
+    const material = mesh.material;
+    if (!material?.isMeshStandardMaterial) {
+      keep.push(mesh);
+      return;
+    }
+    _relative.multiplyMatrices(_rootInverse, mesh.matrixWorld);
+    const geometry = colouredGeometry(mesh, _relative);
+    (material.emissive.getHex() !== 0 ? glass : opaque).push(geometry);
+  });
+  keep.forEach((mesh) => root.attach(mesh));
+  meshes.forEach((mesh) => {
+    if (keep.includes(mesh)) return;
+    mesh.parent?.remove(mesh);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+  [...root.children].forEach((child) => { if (!child.isMesh) root.remove(child); });
+  [[opaque, kit.opaque, 'opaque'], [glass, kit.glass, 'glass']].forEach(([list, material, label]) => {
+    if (!list.length) return;
+    const merged = mergeGeometries(list, false);
+    list.forEach((geometry) => geometry.dispose());
+    if (!merged) return;
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.name = `${root.name}:${label}`;
+    root.add(mesh);
+  });
+  return root;
+}
 
 function mat(color, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0, ...extra });
@@ -276,20 +359,25 @@ export function townHouseFromBlocker(blocker, styleId, { door = 'front' } = {}) 
  * @param {{ houses?: Array<{ blocker: string, style: string, door?: string }>,
  *           props?: Array<{ kind: string, spot: string, fallback?: {x:number,z:number} }> }} layout
  * @param {{ blockers?: object[], foraging?: { spots?: object[] } }} zoneDef  the zone's WORLD_MAP entry
+ * @param {{ kit?: ReturnType<typeof createTownKit>, bake?: boolean }} [options]
+ *   bake (default true) merges each prop into one opaque and one glass mesh on
+ *   a shared kit; pass the zone's own kit to share materials across calls.
  * @returns {THREE.Object3D[]}
  */
-export function buildTownDressing(layout = {}, zoneDef = {}) {
+export function buildTownDressing(layout = {}, zoneDef = {}, { kit = null, bake = true } = {}) {
+  const sharedKit = bake ? (kit ?? createTownKit()) : null;
+  const finish = (prop) => (bake ? bakeTownProp(prop, sharedKit) : prop);
   const blockers = zoneDef?.blockers ?? [];
   const spots = zoneDef?.foraging?.spots ?? [];
   const out = [];
   (layout.houses ?? []).forEach(({ blocker, style, door }) => {
     const def = townHouseFromBlocker(blockers.find((entry) => entry.id === blocker), style, { door });
-    if (def) out.push(makeTownHouse(def));
+    if (def) out.push(finish(makeTownHouse(def)));
   });
   (layout.props ?? []).forEach(({ kind, spot, fallback }) => {
     const build = TOWN_PROP_BUILDERS[kind];
     const position = spots.find((entry) => entry.id === spot)?.position ?? fallback;
-    if (build && position) out.push(build(position));
+    if (build && position) out.push(finish(build(position)));
   });
   return out;
 }

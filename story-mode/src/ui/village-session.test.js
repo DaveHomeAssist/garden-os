@@ -173,6 +173,48 @@ describe('village session (yard <-> village travel)', () => {
     expect(resolveVillageRestorePose(undefined, layout)).toMatchObject({ insidePlot: false });
   });
 
+  it('an isWalkable override replaces the Village bounds check (a saved pose in the next chunk)', () => {
+    const spawn = { x: layout.spawn.x, z: layout.spawn.z, facingY: layout.spawn.facing };
+    const meadowPose = { position: [50, -1], facingY: 1.2, insidePlot: false };
+    // Default: x = 50 is past the Village east edge (41), so it falls back to spawn.
+    expect(resolveVillageRestorePose(meadowPose, layout)).toMatchObject(spawn);
+    const calls = [];
+    const isWalkable = (x, z) => { calls.push([x, z]); return x <= 61; };
+    expect(resolveVillageRestorePose(meadowPose, layout, { isWalkable })).toEqual({ x: 50, z: -1, facingY: 1.2, insidePlot: false });
+    expect(calls).toEqual([[50, -1]]);
+    // The override decides, even for a spot the Village bounds would accept.
+    expect(resolveVillageRestorePose({ position: [0, 0], facingY: 0 }, layout, { isWalkable: () => false })).toMatchObject(spawn);
+  });
+
+  it('stays bound and keeps saving while the village hosts a zone whose id reads meadow', async () => {
+    const world = makeWorld(createSandboxState());
+    const session = start(world);
+    document.getElementById('village-back').click();
+    await flush();
+    const host = world.current();
+    host.id = 'village';
+    expect(session.getDebugState().bound).toBe(true);
+
+    // A seamless crossing: the active zone id changes, the active instance does not.
+    world.zoneManager.getActiveZone = () => 'meadow';
+    host.setPlayerPose({ x: 45, z: -1, facingY: 0.5 });
+    world.store.dispatch({ type: Actions.ZONE_CHANGED, payload: { toZone: 'meadow', spawnPoint: null, seamless: true } });
+    expect(session.getDebugState()).toMatchObject({ zone: 'meadow', bound: true });
+    expect(session.savePosition({ force: true })).toBe(true);
+    expect(world.store.getState().campaign.village.position).toEqual([45, -1]);
+  });
+
+  it('does not bind an instance that is not the village', async () => {
+    const world = makeWorld(createSandboxState());
+    const session = start(world);
+    document.getElementById('village-back').click();
+    await flush();
+    const host = world.current();
+    host.id = 'meadow';
+    world.store.dispatch({ type: Actions.ZONE_CHANGED, payload: { toZone: 'meadow', spawnPoint: null } });
+    expect(session.getDebugState().bound).toBe(false);
+  });
+
   it('Story Mode state is untouched by SET_VILLAGE_STATE', () => {
     const store = new Store(createGameState());
     const before = store.getState().campaign.village;

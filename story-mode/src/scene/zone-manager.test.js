@@ -79,6 +79,53 @@ describe('ZoneManager', () => {
     expect(manager.getActiveZone()).toBe('neighborhood');
   });
 
+  it('gives each zone its own resource tracker and frees only the one it leaves', async () => {
+    const trackers = [];
+    const manager = new ZoneManager({ render: vi.fn() }, { dispatch: vi.fn() }, { disposeAll: vi.fn() });
+    manager.setTrackerFactory(() => {
+      const tracker = { disposeAll: vi.fn() };
+      trackers.push(tracker);
+      return tracker;
+    });
+    const received = [];
+    manager.registerZone('player_plot', (context) => { received.push(context); return { scene: {}, camera: {} }; });
+    manager.registerZone('neighborhood', (context) => { received.push(context); return { scene: {}, camera: {} }; });
+
+    const first = manager.transitionTo('player_plot');
+    await vi.runAllTimersAsync();
+    await first;
+    expect(received[0]).toMatchObject({ zoneId: 'player_plot', tracker: trackers[0] });
+    expect(manager.getActiveZoneTracker()).toBe(trackers[0]);
+    expect(trackers[0].disposeAll).not.toHaveBeenCalled();
+
+    const second = manager.transitionTo('neighborhood');
+    await vi.runAllTimersAsync();
+    await second;
+    expect(received[1]).toMatchObject({ zoneId: 'neighborhood', tracker: trackers[1] });
+    expect(trackers).toHaveLength(2);
+    expect(trackers[1]).not.toBe(trackers[0]);
+    expect(trackers[0].disposeAll).toHaveBeenCalledTimes(1);
+    expect(trackers[1].disposeAll).not.toHaveBeenCalled();
+
+    manager.dispose();
+    expect(trackers[1].disposeAll).toHaveBeenCalledTimes(1);
+    expect(trackers[0].disposeAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('really keeps one zone\'s geometry alive while another zone\'s tracker is freed', async () => {
+    const { ResourceTracker } = await import('./resource-tracker.js');
+    const a = new ResourceTracker();
+    const b = new ResourceTracker();
+    const geometryA = { dispose: vi.fn() };
+    const geometryB = { dispose: vi.fn() };
+    a.track(geometryA);
+    b.track(geometryB);
+    a.disposeAll();
+    expect(geometryA.dispose).toHaveBeenCalledTimes(1);
+    expect(geometryB.dispose).not.toHaveBeenCalled();
+    expect(b.count).toBe(1);
+  });
+
   it('waits for an active transition before starting the next requested zone', async () => {
     const renderer = { render: vi.fn() };
     const store = {

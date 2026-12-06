@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Actions } from '../game/store.js';
 import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
-import { applyZoneTravelState, resolveSavedSpawnPoint, resolveZoneSpawnPoint } from './zone-travel.js';
+import { applyZoneTravelState, isSeamlessCrossing, resolveSavedSpawnPoint, resolveZoneSpawnPoint } from './zone-travel.js';
 
 describe('zone-travel', () => {
   it('resolves destination spawn points from the reverse route when available', () => {
@@ -83,5 +83,32 @@ describe('zone-travel', () => {
     ).toBeNull();
 
     expect(playerController.reset).not.toHaveBeenCalled();
+  });
+
+  it('keeps the player where they stand on a seamless crossing (no reset, no re-spawn)', () => {
+    const playerController = { reset: vi.fn() };
+    const scene = { setPlayerState: vi.fn(), clearPointerHover: vi.fn() };
+    const interactionSystem = { update: vi.fn() };
+    const nextState = { campaign: { worldState: { lastSpawnPoint: { x: 45, y: 0, z: -1 } } } };
+    const crossing = { type: Actions.ZONE_CHANGED, payload: { toZone: 'meadow', spawnPoint: { x: 45, y: 0, z: -1 }, seamless: true } };
+
+    expect(isSeamlessCrossing(crossing)).toBe(true);
+    expect(applyZoneTravelState(crossing, nextState, { playerController, scene, interactionSystem })).toBeNull();
+    expect(playerController.reset).not.toHaveBeenCalled();
+    expect(scene.setPlayerState).not.toHaveBeenCalled();
+    expect(scene.clearPointerHover).not.toHaveBeenCalled();
+  });
+
+  it('still resets on ordinary travel, including acks that are not seamless', () => {
+    const state = { x: 0, y: 0, z: 0 };
+    const playerController = { reset: vi.fn(() => state) };
+    const nextState = { campaign: { worldState: { lastSpawnPoint: { x: 1, y: 0, z: 1 } } } };
+    for (const payload of [{ toZone: 'meadow' }, { toZone: 'meadow', seamless: false }, { toZone: 'meadow', seamless: 'yes' }]) {
+      const action = { type: Actions.ZONE_CHANGED, payload, meta: { authorityAck: true } };
+      expect(isSeamlessCrossing(action)).toBe(false);
+      expect(applyZoneTravelState(action, nextState, { playerController })).toBe(state);
+    }
+    expect(playerController.reset).toHaveBeenCalledTimes(3);
+    expect(isSeamlessCrossing({ type: 'ADVANCE_PHASE', payload: { seamless: true } })).toBe(false);
   });
 });

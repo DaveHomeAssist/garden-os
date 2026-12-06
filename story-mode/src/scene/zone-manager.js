@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 
 import { Actions } from '../game/store.js';
 import { ReputationTiers } from '../game/reputation.js';
+import { ResourceTracker } from './resource-tracker.js';
 import WORLD_MAP from 'specs/WORLD_MAP.json';
 
 const FADE_DURATION_MS = 300;
@@ -139,6 +140,13 @@ export class ZoneManager {
     this.zoneGates = new Map();
     this.activeZoneId = null;
     this.activeZoneInstance = null;
+    // Each activation gets its own tracker, handed to the zone factory as
+    // { tracker }. Leaving the zone frees that tracker only, so a zone that stays
+    // loaded beside it (seamless chunks) never loses geometry or textures to a
+    // neighbour's disposeAll(). `resourceTracker` above is the legacy shared one,
+    // still freed on every change for anything that was tracked in it.
+    this.trackerFactory = () => new ResourceTracker();
+    this.activeZoneTracker = null;
     this.viewportSize = null;
     this.activeZoneInteractableIds = [];
     this.interactableRegistry = null;
@@ -176,6 +184,14 @@ export class ZoneManager {
 
   registerZoneGate(zoneId, requirements) {
     this.zoneGates.set(zoneId, structuredClone(requirements ?? {}));
+  }
+
+  setTrackerFactory(factory) {
+    this.trackerFactory = typeof factory === 'function' ? factory : () => new ResourceTracker();
+  }
+
+  getActiveZoneTracker() {
+    return this.activeZoneTracker;
   }
 
   setRenderer(renderer) {
@@ -271,9 +287,13 @@ export class ZoneManager {
 
     this.clearActiveZoneInteractables();
     this.activeZoneInstance?.dispose?.();
+    this.activeZoneTracker?.disposeAll?.();
+    this.activeZoneTracker = null;
     this.resourceTracker?.disposeAll?.();
 
-    const instance = this.factories.get(zoneId)?.();
+    const zoneTracker = this.trackerFactory();
+    const instance = this.factories.get(zoneId)?.({ zoneId, tracker: zoneTracker });
+    this.activeZoneTracker = zoneTracker;
     this.activeZoneId = zoneId;
     this.activeZoneInstance = instance ?? null;
     // A newly created camera must inherit the viewport even when the phone
@@ -397,6 +417,8 @@ export class ZoneManager {
   dispose() {
     this.clearActiveZoneInteractables();
     this.activeZoneInstance?.dispose?.();
+    this.activeZoneTracker?.disposeAll?.();
+    this.activeZoneTracker = null;
     this.resourceTracker?.disposeAll?.();
     this.activeZoneInstance = null;
     this.activeZoneId = null;

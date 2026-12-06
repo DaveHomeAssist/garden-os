@@ -855,6 +855,20 @@ describe('authority IndexedDB cache', () => {
       },
     }, alreadyInMeadow)).toBeNull();
 
+    // A seamless crossing's ack carries the flag, so it can't reset the player either.
+    const seamlessAck = authorityAckToStoreAction({
+      accepted: true,
+      actionType: Actions.ZONE_CHANGED,
+      authoritativePatch: {
+        data: { currentZone: 'meadow', lastSpawnPoint: { x: 45, z: -1 }, visitedZones: ['player_plot', 'meadow'] },
+      },
+    }, createGameState(), { envelope: { payload: { toZone: 'meadow', seamless: true } } });
+    expect(seamlessAck).toEqual({
+      meta: { authorityAck: true },
+      payload: { spawnPoint: { x: 45, z: -1 }, toZone: 'meadow', seamless: true },
+      type: Actions.ZONE_CHANGED,
+    });
+
     // The player travelled meadow -> forest_edge before the meadow ack came
     // back. The late ack must not pull them back to the meadow.
     const movedOn = createGameState();

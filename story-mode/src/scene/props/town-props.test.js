@@ -1,8 +1,11 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import WORLD_MAP from 'specs/WORLD_MAP.json';
 
 import {
+  bakeTownProp,
   buildTownDressing,
+  createTownKit,
   makeTownHouse,
   TOWN_HOUSE_STYLES,
   TOWN_PROP_BUILDERS,
@@ -63,5 +66,63 @@ describe('Neighborhood placement table', () => {
       expect(neighborhood.foraging.spots.some((entry) => entry.id === spot), spot).toBe(true);
     });
     expect(meshes.filter((obj) => obj.userData.townProp === 'house').map((obj) => obj.userData.owner)).toEqual(['Gus', 'Maya', 'Lila']);
+  });
+});
+
+function stats(objects) {
+  let meshes = 0;
+  const materials = new Set();
+  objects.forEach((object) => object.traverse((child) => {
+    if (!child.isMesh) return;
+    meshes += 1;
+    materials.add(child.material);
+  }));
+  return { meshes, materials: materials.size };
+}
+
+describe('baked town dressing (draw-call budget for the props kit)', () => {
+  it('collapses the Neighborhood kit from over a hundred meshes to a handful', () => {
+    const raw = stats(buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood, { bake: false }));
+    const baked = stats(buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood));
+    expect(raw.meshes).toBeGreaterThan(100);
+    // 3 houses + bed + mailboxes + stones: one opaque mesh each, plus one lit-glass mesh for
+    // each of the 3 houses (name plaques are separate textured meshes, absent in node).
+    expect(baked.meshes).toBeLessThanOrEqual(9);
+    expect(baked.materials).toBeLessThanOrEqual(2);
+  });
+
+  it('keeps every prop where it was, with the same footprint', () => {
+    const boxOf = (object) => new THREE.Box3().setFromObject(object, true);
+    const raw = buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood, { bake: false });
+    const baked = buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood);
+    expect(baked.map((o) => o.name)).toEqual(raw.map((o) => o.name));
+    baked.forEach((object, index) => {
+      expect(object.position.toArray()).toEqual(raw[index].position.toArray());
+      expect(object.userData).toEqual(raw[index].userData);
+      const a = boxOf(object);
+      const b = boxOf(raw[index]);
+      ['min', 'max'].forEach((corner) => {
+        expect(a[corner].distanceTo(b[corner]), `${object.name} ${corner}`).toBeLessThan(1e-4);
+      });
+    });
+  });
+
+  it('shares one material per kind and paints with vertex colours', () => {
+    const kit = createTownKit();
+    const props = buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood, { kit });
+    props.forEach((prop) => prop.traverse((child) => {
+      if (!child.isMesh) return;
+      expect([kit.opaque, kit.glass]).toContain(child.material);
+      expect(child.geometry.attributes.color?.itemSize).toBe(3);
+    }));
+    expect(kit.opaque.vertexColors).toBe(true);
+  });
+
+  it('bakes a prop that has already been placed without moving it', () => {
+    const [house] = buildTownDressing({ houses: [{ blocker: 'house_west', style: 'gus' }] }, neighborhood, { bake: false });
+    house.rotation.y = 0.7;
+    const before = new THREE.Box3().setFromObject(house, true);
+    bakeTownProp(house, createTownKit());
+    expect(new THREE.Box3().setFromObject(house, true).min.distanceTo(before.min)).toBeLessThan(1e-4);
   });
 });

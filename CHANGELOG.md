@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Changed
+- Made the town props kit (houses, the Corner Bed, mailbox row, curb stones) far cheaper to draw with no visible change: each prop is merged into one opaque and one lit-window mesh on two shared vertex-colour materials, taking the Neighborhood's phone frame from 290 to 164 draw calls and its 16:9 frame from 286 to 161. Each zone now gets its own resource tracker, so freeing one zone can't free a neighbour's geometry. `village-session.js` binds the Village instance whatever the active zone id reads, and its restore takes an optional `isWalkable` check; a seamless crossing no longer resets the player. These are the groundwork for walking between areas without a fade.
 - Story slots and the Free Play world now share one save. Opening an older save keeps a backup and continues it, and the title lists Story and Sandbox together. The title logo stays visible on a phone.
 - Rebuilt the Neighborhood's plain blocks as Gus's and Maya's houses (roofs, doors, name plaques, lit windows), Lila's cottage with a striped food-stall awning, a wildflower Corner Bed, a mailbox row with mint, and curb stones, so every forage spot has something to look at.
 - Made arriving in the Neighborhood or the Village say what is there, matching the World Map cards.
@@ -20,6 +21,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 - Story Mode's high-quality yard is cheaper to draw without changing the layout or controls: pixel ratio caps at 1.5, antialiasing lives only on the colour-grade pass (2x, not a second full-screen MSAA buffer), the 2048² sun shadow updates when the sun or a moving character changes rather than every frame, grass no longer samples that shadow map, and the lawn mesh is 32×32 instead of 128×128. A Mid graphics preset now sits between High and Low in the pause menu.
 
 ### Added
+- Added a CI scene budget gate (`story-mode/tests/scene-budget.mjs`, `scene-budget.json`) that renders every scene at phone size and fails when draw calls or triangles regress, or pass the 30 fps budget for a ~2020 phone. Added the `world` block to `specs/WORLD_MAP.json` (chunk offsets and seams for seamless walking, not read by the game yet) with a checker, `src/scene/world/world-layout.js`.
 - Added ARIA, a calico cat who lives in Mom's Garden: she walks a fixed loop of favourite yard spots to nap in the sun, watch the birdhouse, groom by the rain barrel and loaf on the porch, and you can walk up to pet her and open her inspect sheet.
 - Added a Garden OS logo (an isometric raised bed with a leaf cursor) to the title screen, and a full-screen loading screen with the logo, a stage label, a progress bar and a Reload button if loading stalls.
 - Added a Skills tab to the Backpack (press `K`): each skill's level, progress, next unlock and how to earn XP, in a Backpack that now docks full height in the right sidebar on tablets and desktops.

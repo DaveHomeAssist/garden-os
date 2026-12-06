@@ -24,6 +24,8 @@ const ZONE_FACTORIES = {
   festival_grounds: createFestivalGrounds,
 };
 
+// `tracker` is the fallback for callers that build a zone without the manager
+// (tests, the dev labs). Through the ZoneManager every zone gets its own tracker.
 export function registerAllZones(zoneManager, store, tracker) {
   const zones = WORLD_MAP.zones;
 
@@ -31,7 +33,7 @@ export function registerAllZones(zoneManager, store, tracker) {
     const factory = ZONE_FACTORIES[zoneId];
     if (!factory) return;
 
-    zoneManager.registerZone(zoneId, () => factory(store, tracker));
+    zoneManager.registerZone(zoneId, (context) => factory(store, context?.tracker ?? tracker));
 
     getZoneExitPoints(zoneId, WORLD_MAP).forEach((exit) => {
       zoneManager.addZoneExit(
@@ -43,7 +45,7 @@ export function registerAllZones(zoneManager, store, tracker) {
     });
   });
 
-  zoneManager.registerZone(COTTAGE_ZONE_ID, () => createCottageInterior(store, tracker));
+  zoneManager.registerZone(COTTAGE_ZONE_ID, (context) => createCottageInterior(store, context?.tracker ?? tracker));
 }
 
 /**
