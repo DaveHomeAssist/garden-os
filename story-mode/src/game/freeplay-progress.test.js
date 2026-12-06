@@ -143,9 +143,27 @@ describe('post-campaign Free Play', () => {
     expect(state.campaign.sandbox).toBe(false);
     expect(state.campaign.currentChapter).toBe(12);
     expect(state.campaign.freePlaySeasonIndex).toBe(0);
+    expect(state.campaign.postCampaignSeasonBase).toBe(0);
     expect(state.campaign.postCampaign).toBe(true);
     expect(progressYear(state.campaign)).toBe(4);
     expect(resolveNpcPresence('old_gus', state).zone).not.toBe('village');
+  });
+
+  it('keeps one festival year together after story seasons bumped the index', () => {
+    const state = linked(createGameState());
+    state.campaign.currentChapter = 12;
+    state.campaign.freePlaySeasonIndex = 11;
+    state.season.season = 'winter';
+    enterPostCampaignFreePlay(state);
+    expect(state.campaign.freePlaySeasonIndex).toBe(11);
+    expect(state.campaign.postCampaignSeasonBase).toBe(11);
+    expect(progressYear(state.campaign)).toBe(4);
+    state.campaign.freePlaySeasonIndex = 14;
+    expect(progressYear(state.campaign)).toBe(4);
+    state.campaign.freePlaySeasonIndex = 15;
+    expect(progressYear(state.campaign)).toBe(5);
+    enterPostCampaignFreePlay(state);
+    expect(state.campaign.postCampaignSeasonBase).toBe(11);
   });
 });
 

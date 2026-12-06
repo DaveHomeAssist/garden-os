@@ -3,6 +3,7 @@
  */
 import { getChapterTitle } from './chapter-text.js';
 import { isSandboxRules } from '../game/play-rules.js';
+import { sandboxSeasonsPlayed } from '../game/quest-ledger.js';
 
 const CAMPAIGN_YEARS = 3;
 
@@ -14,8 +15,7 @@ const SEASON_NAMES = { spring: 'Spring', summer: 'Summer', fall: 'Fall', winter:
  * make a year, starting from Year 1.
  */
 export function getFreePlayYear(campaign) {
-  const index = Number.isInteger(campaign?.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0;
-  return Math.floor(Math.max(0, index) / 4) + 1;
+  return Math.floor(sandboxSeasonsPlayed(campaign) / 4) + 1;
 }
 
 const SEASON_MONTHS = {

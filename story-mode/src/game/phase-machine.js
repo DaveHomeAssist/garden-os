@@ -473,6 +473,11 @@ export function enterPostCampaignFreePlay(state) {
   campaign.currentSeason = nextSeason;
   campaign.cropsUnlocked = getAllCrops().map((crop) => crop.id);
   if (!Number.isInteger(campaign.freePlaySeasonIndex)) campaign.freePlaySeasonIndex = 0;
+  // Story seasons already advanced this index for bounties. Continued
+  // festival years count only the seasons after this point.
+  if (!Number.isInteger(campaign.postCampaignSeasonBase)) {
+    campaign.postCampaignSeasonBase = campaign.freePlaySeasonIndex;
+  }
   if (Array.isArray(campaign.soilHealth)) {
     while (campaign.soilHealth.length < cols * rows) campaign.soilHealth.push(1.0);
   }
