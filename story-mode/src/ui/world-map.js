@@ -37,38 +37,49 @@ export function describeZoneArrival(zoneId, zoneName) {
 
 /**
  * @param {object} [options]
- * @param {boolean} [options.includeVillage] Free Play saves: add The Village,
- *   linked to Your Garden, while it is registered at runtime rather than in
- *   WORLD_MAP.json. Once the world map lists a village zone, that wins.
+ * @param {boolean} [options.includeVillage] Show The Village. Free Play passes
+ *   true. Story passes true only while the one-world flag is on (the caller
+ *   already has a village session). The zone lives in WORLD_MAP.json, so this
+ *   hides it rather than inventing it. A map that still lacks the zone gets
+ *   the older synthetic card, linked to Your Garden.
  * @param {Record<string, {x:number,y:number}>} [options.layout] node positions
  *   for the drawn map; defaults to WORLD_MAP_LAYOUT. A zone's own
  *   `mapPosition` (world map data) beats both, so moving the Village to the
  *   centre is a data change.
  */
+function showsVillageZone(zoneId, includeVillage) {
+  return includeVillage || zoneId !== 'village';
+}
+
 function buildWorldMapModel(state, systems = {}, worldMap = WORLD_MAP, { includeVillage = false, layout = null } = {}) {
   const currentZoneId = state?.campaign?.worldState?.currentZone ?? 'player_plot';
   const visited = new Set(state?.campaign?.worldState?.visitedZones ?? [currentZoneId]);
-  const zones = Object.values(worldMap.zones ?? {}).map((zone) => {
-    const access = evaluateZoneAccess(zone.id, state, systems);
-    return {
-      id: zone.id,
-      name: zone.name,
-      biome: zone.biome,
-      description: zone.description,
-      current: zone.id === currentZoneId,
-      visited: visited.has(zone.id),
-      allowed: access.allowed,
-      blockers: access.blockers,
-      connectionCount: zone.connections?.length ?? 0,
-      exitCount: getZoneExitPoints(zone.id, worldMap).length,
-      biomeCropCount: zone.biomeCrops?.length ?? 0,
-      wildCrops: getZoneBiomeCropProgress(state, zone.id),
-      hub: zone.hub ?? Boolean(HUB_NOTES[zone.id]),
-      role: zone.hubSummary ?? HUB_NOTES[zone.id]?.summary ?? null,
-      mapPosition: zone.mapPosition ?? null,
-    };
-  });
-  const connections = [...(worldMap.connections ?? [])];
+  const zones = Object.values(worldMap.zones ?? {})
+    .filter((zone) => showsVillageZone(zone.id, includeVillage))
+    .map((zone) => {
+      const access = evaluateZoneAccess(zone.id, state, systems);
+      const links = (zone.connections ?? []).filter((id) => showsVillageZone(id, includeVillage));
+      return {
+        id: zone.id,
+        name: zone.name,
+        biome: zone.biome,
+        description: zone.description,
+        current: zone.id === currentZoneId,
+        visited: visited.has(zone.id),
+        allowed: access.allowed,
+        blockers: access.blockers,
+        connectionCount: links.length,
+        exitCount: getZoneExitPoints(zone.id, worldMap).length,
+        biomeCropCount: zone.biomeCrops?.length ?? 0,
+        wildCrops: getZoneBiomeCropProgress(state, zone.id),
+        hub: zone.hub ?? Boolean(HUB_NOTES[zone.id]),
+        role: zone.hubSummary ?? HUB_NOTES[zone.id]?.summary ?? null,
+        mapPosition: zone.mapPosition ?? null,
+      };
+    });
+  const connections = (worldMap.connections ?? []).filter(
+    (link) => showsVillageZone(link.from, includeVillage) && showsVillageZone(link.to, includeVillage),
+  );
 
   if (includeVillage && !worldMap.zones?.village) {
     zones.push({

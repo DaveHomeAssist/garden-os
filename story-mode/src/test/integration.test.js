@@ -2622,8 +2622,7 @@ describe('Phase 2 — Quests, NPCs, Reputation, Zones', () => {
 
     it('zone visual theme varies by current season', () => {
       // Zone factories produce distinct visual themes per zone.
-      // Verify that each zone factory in ZONE_FACTORIES exists and that
-      // zone-factories.js produces zones with different sky/ground colors.
+      // Verify that each zone factory in ZONE_FACTORIES exists.
       const zoneIds = Object.keys(ZONE_REGISTRY.ZONE_FACTORIES);
       expect(zoneIds.length).toBeGreaterThanOrEqual(7);
 
@@ -4073,8 +4072,8 @@ describe('Phase 4 — Inventory, Skills, Crafting, Durability', () => {
 // Phase 5K — Open World, Zones, Foraging, Grid Expansion
 // Tests for zone navigation, gating, foraging, expanded garden grids,
 // multiple beds, biome crops, and the full end-to-end game loop.
-// Data specs: WORLD_MAP.json (8 zones), CROP_SCORING_DATA.json (crop count
-// declared by the spec's own description field).
+// Data specs: WORLD_MAP.json (story scene zones plus the village data zone),
+// CROP_SCORING_DATA.json (crop count declared by the spec's own description field).
 
 // Read the crop count the spec declares about itself ("... N crops, ...").
 function declaredCropCount(data) {
@@ -4088,11 +4087,16 @@ describe('Phase 5 — Open World, Zones, Foraging, Grid Expansion', () => {
   // 5-A. Zone Navigation
   // -------------------------------------------------------------------------
   describe('Zone Navigation', () => {
-    it('all 8 zones defined in WORLD_MAP.json are loadable', () => {
+    it('loads every story scene zone, and lists the village as map data', () => {
       const WORLD_MAP = ZONE_REGISTRY.WORLD_MAP;
       const ZONE_FACTORIES = ZONE_REGISTRY.ZONE_FACTORIES;
       const zoneIds = Object.keys(WORLD_MAP.zones);
-      expect(zoneIds).toHaveLength(8);
+      expect(zoneIds).toContain('village');
+      expect(WORLD_MAP.zones.village.gate).toBeNull();
+      expect(WORLD_MAP.zones.village.exitPoints).toEqual([]);
+      expect(ZONE_FACTORIES.village).toBeUndefined();
+      const sceneZoneIds = zoneIds.filter((zoneId) => zoneId !== 'village');
+      expect(sceneZoneIds).toHaveLength(8);
 
       const store = { getState: () => ({ campaign: {}, season: {} }), dispatch: vi.fn() };
       const tracked = [];
@@ -4105,7 +4109,7 @@ describe('Phase 5 — Open World, Zones, Foraging, Grid Expansion', () => {
 
       const mockNpcRegistry = { getNPCsInZone: () => [] };
 
-      for (const zoneId of zoneIds) {
+      for (const zoneId of sceneZoneIds) {
         const factory = ZONE_FACTORIES[zoneId];
         expect(factory, `Missing factory for zone: ${zoneId}`).toBeDefined();
         // neighborhood factory accepts an optional npcRegistry arg — pass a mock

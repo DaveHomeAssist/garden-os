@@ -11,6 +11,7 @@ import { WORLD_MAP, getZoneExitPoints } from './world-zone-contract.js';
 import { createVillageScene } from '../village/village-scene.js';
 import { VILLAGE_ZONE_ID } from '../village/village-layout.js';
 import { FREEPLAY_SAVE_TARGET } from '../../game/save-target.js';
+import { isOneWorldEnabled } from '../../game/one-world.js';
 
 const ZONE_FACTORIES = {
   player_plot: createPlayerPlot,
@@ -46,13 +47,15 @@ export function registerAllZones(zoneManager, store, tracker) {
 }
 
 /**
- * Village V0 (one connected walkable village). Registered only for the Free
- * Play save target; Story Mode never sees the zone. No exits point at it yet:
- * travel in and out (enter_plot, back to village) is the game layer's hook.
+ * Village V0 (one connected walkable village). Always registered for the Free
+ * Play save. Story slots register only while the one-world flag is on
+ * (`oneWorld: true` in tests, otherwise `?oneworld=1`). No walk-off exit points
+ * at it: travel in and out (enter_plot, back to village) is the game layer's hook.
  * Returns true when registered.
  */
-export function registerVillageZone(zoneManager, { slot, store = null, options = {} } = {}) {
-  if (slot !== FREEPLAY_SAVE_TARGET || !zoneManager) return false;
+export function registerVillageZone(zoneManager, { slot, store = null, options = {}, oneWorld = isOneWorldEnabled() } = {}) {
+  if (!zoneManager) return false;
+  if (slot !== FREEPLAY_SAVE_TARGET && !oneWorld) return false;
   zoneManager.registerZone(VILLAGE_ZONE_ID, () => createVillageScene({
     renderer: zoneManager.renderer,
     profile: store?.getState?.()?.campaign?.playerProfile ?? null,

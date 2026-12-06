@@ -17,8 +17,28 @@ describe('village zone registration', () => {
     expect(zm.registerZone).toHaveBeenCalledWith('village', expect.any(Function));
   });
 
-  it('leaves WORLD_MAP (Story Mode zones) untouched', () => {
-    expect(WORLD_MAP.zones.village).toBeUndefined();
+  it('lists the village in WORLD_MAP with the placement bounds and spawn', () => {
+    const layout = getVillageLayout();
+    expect(WORLD_MAP.zones.village).toMatchObject({
+      id: 'village',
+      name: 'The Village',
+      hub: true,
+      gate: null,
+      bedSlots: 0,
+      bounds: layout.bounds,
+      spawnPoint: { x: layout.spawn.x, z: layout.spawn.z },
+      mapPosition: { x: 322, y: 228 },
+      connections: ['player_plot'],
+      exitPoints: [],
+    });
+    expect(WORLD_MAP.zones.player_plot.exitPoints.map((exit) => exit.destination)).toEqual(['neighborhood']);
+    expect(WORLD_MAP.connections).toContainEqual({ from: 'player_plot', to: 'village', bidirectional: true });
+  });
+
+  it('registers a story slot only when the one-world flag is passed', () => {
+    const zm = { renderer: null, registerZone: vi.fn() };
+    expect(registerVillageZone(zm, { slot: 0, oneWorld: true })).toBe(true);
+    expect(zm.registerZone).toHaveBeenCalledWith('village', expect.any(Function));
   });
 
   it('feeds the walk sim the village bounds and oriented blockers', () => {

@@ -61,6 +61,10 @@ describe('Node authority service validates zone travel', () => {
     const open = await send(Actions.ZONE_CHANGED, { toZone: 'neighborhood', spawnPoint: { x: 0, z: 7 } });
     expect(open.ack.accepted).toBe(true);
     expect(open.ack.authoritativePatch.data.visitedZones).toContain('neighborhood');
+    const village = await send(Actions.ZONE_CHANGED, { toZone: 'village', spawnPoint: { x: -18.46, z: 14.18 } });
+    expect(village.ack.accepted).toBe(true);
+    expect(village.ack.authoritativePatch.data.currentZone).toBe('village');
+    expect(village.ack.authoritativePatch.data.visitedZones).toContain('village');
   });
 });
 

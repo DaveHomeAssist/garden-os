@@ -70,10 +70,14 @@ describe('open world phases 5 to 8', () => {
   it('builds the world map from WORLD_MAP and covers every connection edge', () => {
     const state = createUnlockedState();
     const model = buildWorldMapModel(state);
-    expect(model.zones).toHaveLength(8);
-    expect(model.zones.map((zone) => zone.id).sort()).toEqual(Object.keys(WORLD_MAP.zones).sort());
+    const storyZones = Object.keys(WORLD_MAP.zones).filter((zoneId) => zoneId !== 'village').sort();
+    expect(model.zones.map((zone) => zone.id).sort()).toEqual(storyZones);
+    expect(model.zones.some((zone) => zone.id === 'village')).toBe(false);
 
-    WORLD_MAP.connections.forEach((connection) => {
+    const walkConnections = WORLD_MAP.connections.filter((connection) => (
+      connection.from !== 'village' && connection.to !== 'village'
+    ));
+    walkConnections.forEach((connection) => {
       const fromExits = WORLD_ZONE_INTERACTABLES[connection.from] ?? [];
       expect(fromExits.some((exit) => exit.zoneId === connection.to)).toBe(true);
       if (connection.bidirectional) {
@@ -123,9 +127,16 @@ describe('open world phases 5 to 8', () => {
     expect(campaign.beds.bed_2.name).toBe('Second Bed');
   });
 
-  it('has scene factories and valid biome crops for every zone', () => {
+  it('has scene factories and valid biome crops for every walkable story zone', () => {
     Object.keys(WORLD_MAP.zones).forEach((zoneId) => {
       const zone = WORLD_MAP.zones[zoneId];
+      if (zoneId === 'village') {
+        expect(ZONE_FACTORIES[zoneId]).toBeUndefined();
+        expect(zone.biomeCrops).toEqual([]);
+        expect(zone.hub).toBe(true);
+        expect(zone.mapPosition).toEqual({ x: expect.any(Number), y: expect.any(Number) });
+        return;
+      }
       expect(ZONE_FACTORIES[zoneId]).toBeTypeOf('function');
       expect(zone.biomeCrops.length).toBeGreaterThanOrEqual(1);
       zone.biomeCrops.forEach((cropId) => {

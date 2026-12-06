@@ -29,10 +29,34 @@ try {
   const dbg = () => page.evaluate(() => window.gardenOS?.village?.getDebugState?.() ?? null);
   const game = () => page.evaluate(() => JSON.parse(window.render_game_to_text()));
   const waitFor = (fn, arg, timeout = 30000) => page.waitForFunction(fn, arg, { timeout, polling: 100 });
-  const waitZone = (zone) => waitFor((z) => {
-    const d = window.gardenOS?.village?.getDebugState?.();
-    return d && d.zone === z && !d.travelling && (z !== 'village' || d.bound);
-  }, zone);
+  // The village scene is built on the main thread inside the zone fade, so
+  // SwiftShader cannot answer the poll until that build returns. The first
+  // arrival has been exceeding 30s. 90s matches the walk waits, and a timeout
+  // dumps the debug state instead of a bare Playwright error.
+  const waitZone = async (zone, timeout = zone === 'village' ? 90000 : 30000) => {
+    try {
+      await waitFor((z) => {
+        const d = window.gardenOS?.village?.getDebugState?.();
+        return d && d.zone === z && !d.travelling && (z !== 'village' || d.bound);
+      }, zone, timeout);
+    } catch (err) {
+      const snapshot = await page.evaluate(() => {
+        let text = null;
+        try {
+          text = typeof window.render_game_to_text === 'function' ? JSON.parse(window.render_game_to_text()) : null;
+        } catch (parseError) {
+          text = String(parseError);
+        }
+        return {
+          debug: window.gardenOS?.village?.getDebugState?.() ?? null,
+          hasVillageHook: Boolean(window.gardenOS?.village),
+          text,
+        };
+      }).catch((evaluateError) => ({ evaluateError: String(evaluateError) }));
+      err.message = `${err.message}\nwaitZone(${zone}) debug: ${JSON.stringify({ snapshot, pageErrors: errors }, null, 2)}`;
+      throw err;
+    }
+  };
   const walkTo = async (id) => {
     const target = await page.evaluate((tid) => window.gardenOS.village.getInteractables().find((t) => t.id === tid), id);
     assert.ok(target, `interactable ${id}`);

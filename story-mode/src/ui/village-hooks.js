@@ -1,15 +1,16 @@
 /**
  * Village hooks — glue between the village trigger router and the existing
  * Free Play UI (shop panel, tool HUD, garden screen) plus the new compost
- * panel. Free Play only. ui-binder wires this through village-session.js,
- * which binds the live village zone (3D BOT's engine, #78) via
- * createVillageEngineFacade().
+ * panel. Free Play always, and Story while the one-world flag is on.
+ * ui-binder wires this through village-session.js, which binds the live
+ * village zone (3D BOT's engine, #78) via createVillageEngineFacade().
  *
  * Keys: only E activates a village trigger, and only while one is active, so
  * Enter / Space keep reaching select_cell, cutscene_next and advance.
  */
 import { createVillageTriggerAdapter } from '../game/village/village-trigger-adapter.js';
 import { createVillageTriggerRouter } from '../game/village/village-trigger-router.js';
+import { campaignMayUseVillage } from '../game/one-world.js';
 import { Actions } from '../game/store.js';
 import { createCompostPanel } from './compost-panel.js';
 import { createShopPanel } from './shop-panel.js';
@@ -178,12 +179,13 @@ function isTypingTarget(target) {
 
 /**
  * Wire everything: engine -> adapter -> router -> existing UI. Returns
- * { router, ports, dispose }. Free Play only; returns null otherwise.
+ * { router, ports, dispose }. Returns null unless this campaign may use the
+ * village (Free Play, or Story with the one-world flag on).
  */
 export function attachVillageHooks({
   engine, store, keyTarget = globalThis.document, placements = [], initialVillage, escapeExitsPlot = true, ...deps
 }) {
-  if (!engine || !store?.getState?.()?.campaign?.sandbox) return null;
+  if (!engine || !campaignMayUseVillage(store?.getState?.()?.campaign)) return null;
   const adapter = createVillageTriggerAdapter(engine);
   let router = null;
   const ports = createVillageUiPorts({ ...deps, store, activate: () => router?.activate() });

@@ -2,6 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createGameState, createSandboxState } from '../game/state.js';
+import { loadCampaign, saveCampaign } from '../game/save.js';
+import { setOneWorldEnabled } from '../game/one-world.js';
+import { QuestEngine } from '../game/quest-engine.js';
+import { getCropsForChapter } from '../data/crops.js';
+import { resolveNpcPresence } from '../scene/npc-presence.js';
+import { deliveryZoneForTalk } from './quest-controller.js';
 import { Actions, Store } from '../game/store.js';
 import { Inventory } from '../game/inventory.js';
 import { SkillSystem } from '../game/skills.js';
@@ -13,7 +19,10 @@ import { createVillageSession, getHomePlotExit, isGardenInputBlocked, resolveVil
 const layout = getVillageLayout();
 const sessions = [];
 beforeEach(() => { document.body.innerHTML = '<div id="app"></div>'; });
-afterEach(() => { while (sessions.length) sessions.pop()?.dispose(); });
+afterEach(() => {
+  setOneWorldEnabled(undefined);
+  while (sessions.length) sessions.pop()?.dispose();
+});
 
 /** ZoneManager + ui-binder travelToZone stand-in: swaps a fresh village instance in on every visit. */
 function makeWorld(state) {
@@ -169,6 +178,88 @@ describe('village session (yard <-> village travel)', () => {
     const before = store.getState().campaign.village;
     store.dispatch({ type: Actions.SET_VILLAGE_STATE, payload: { position: [1, 2], facingY: 0, insidePlot: true } });
     expect(store.getState().campaign.village).toEqual(before);
+  });
+});
+
+describe('story save in the village (one-world flag)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    setOneWorldEnabled(true);
+  });
+
+  it('stays closed while the flag is off', () => {
+    setOneWorldEnabled(false);
+    expect(start(makeWorld(createGameState()))).toBeNull();
+  });
+
+  it('travels to the village and back without free-play unlocks', async () => {
+    const world = makeWorld(createGameState());
+    const session = start(world);
+    expect(session).not.toBeNull();
+    const before = world.store.getState();
+    expect(before.campaign.sandbox).toBe(false);
+    expect(before.campaign.currentChapter).toBe(1);
+
+    document.getElementById('village-back').click();
+    await flush();
+    const there = world.store.getState();
+    expect(there.campaign.worldState.currentZone).toBe('village');
+    expect(there.campaign.sandbox).toBe(false);
+    expect(there.campaign.currentChapter).toBe(1);
+
+    const engine = new QuestEngine(world.store);
+    const lateQuest = engine.questDeck.find((quest) => quest.id === 'town_jo_block_party');
+    expect(engine.meetsPrerequisites(lateQuest, there)).toBe(false);
+    expect(engine.getAvailableQuests().some((quest) => quest.id === 'town_jo_block_party')).toBe(false);
+    expect(resolveNpcPresence('old_gus', there).zone).not.toBe('village');
+    const zonedQuest = engine.questDeck.find((quest) => quest.id === 'gus_mushroom_logs');
+    expect(deliveryZoneForTalk(zonedQuest, 'village', there)).toBe('village');
+    expect(deliveryZoneForTalk(zonedQuest, 'village', createSandboxState())).toBe('forest_edge');
+    expect(getCropsForChapter(there.campaign.currentChapter).length).toBeLessThan(getCropsForChapter(99).length);
+
+    world.current().enter(homeTrigger());
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+    await flush();
+    expect(world.store.getState().campaign.worldState.currentZone).toBe('player_plot');
+    expect(document.getElementById('village-back')).not.toBeNull();
+    expect(world.store.getState().campaign.sandbox).toBe(false);
+  });
+
+  it('round-trips the village pose through the story save', async () => {
+    const world = makeWorld(createGameState());
+    const session = start(world);
+    document.getElementById('village-back').click();
+    await flush();
+    world.current().setPlayerPose({ x: -20, z: 10, facingY: 1.2 });
+    expect(session.savePosition()).toBe(true);
+
+    const written = saveCampaign(world.store.getState().campaign, 0);
+    expect(written).toMatchObject({
+      sandbox: false,
+      currentChapter: 1,
+      worldState: { currentZone: 'village' },
+      village: { position: [-20, 10], facingY: 1.2, insidePlot: false },
+    });
+
+    const loaded = loadCampaign(0);
+    expect(loaded.worldState.currentZone).toBe('village');
+    expect(loaded.village).toEqual(written.village);
+    expect(loaded.sandbox).toBe(false);
+    expect(loaded.currentChapter).toBe(1);
+    expect(loaded.version).toBe(written.version);
+
+    session.dispose();
+    sessions.length = 0;
+    document.body.innerHTML = '<div id="app"></div>';
+    const nextState = createGameState();
+    nextState.campaign = loaded;
+    const reloaded = makeWorld(nextState);
+    const next = start(reloaded);
+    reloaded.arrive('village', { x: -20, z: 10 });
+    expect(reloaded.current().getPlayerPose()).toEqual({ x: -20, z: 10, facingY: 1.2 });
+    expect(next.getDebugState()).toMatchObject({ zone: 'village', insidePlot: false, bound: true });
+    expect(reloaded.store.getState().campaign.currentChapter).toBe(1);
+    expect(reloaded.store.getState().campaign.sandbox).toBe(false);
   });
 });
 

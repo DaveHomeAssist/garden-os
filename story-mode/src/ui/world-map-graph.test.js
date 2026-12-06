@@ -36,7 +36,8 @@ describe('visual world map', () => {
     const model = buildWorldMapModel(state());
     const graph = createWorldMapGraph(model);
     expect(graph.querySelectorAll('[data-map-node]').length).toBe(model.zones.length);
-    expect(graph.querySelectorAll('[data-edge]').length).toBe(WORLD_MAP.connections.length);
+    expect(graph.querySelectorAll('[data-edge]').length).toBe(model.connections.length);
+    expect(model.connections.some((link) => link.from === 'village' || link.to === 'village')).toBe(false);
     expect(graph.querySelector('[data-map-node="player_plot"]').dataset.status).toBe('current');
     expect(graph.getAttribute('aria-label')).toMatch(/Your Garden/);
   });
@@ -72,10 +73,16 @@ describe('Neighborhood vs Village', () => {
   it('Story saves show no Village; Free Play adds it, linked to Your Garden', () => {
     const story = buildWorldMapModel(state());
     expect(story.zones.some((zone) => zone.id === 'village')).toBe(false);
+    expect(story.zones.find((zone) => zone.id === 'player_plot').connectionCount).toBe(1);
     const free = buildWorldMapModel(state(), {}, WORLD_MAP, { includeVillage: true });
     const village = free.zones.find((zone) => zone.id === 'village');
     expect(village).toMatchObject({ name: 'The Village', allowed: true, hub: true });
+    expect(village.mapPosition).toEqual(WORLD_MAP.zones.village.mapPosition);
     expect(free.connections).toContainEqual(expect.objectContaining({ from: 'player_plot', to: 'village' }));
+    const graph = createWorldMapGraph(free);
+    const node = graph.querySelector('[data-map-node="village"]');
+    expect(node.getAttribute('transform')).toBe(`translate(${village.mapPosition.x} ${village.mapPosition.y})`);
+    expect(node.classList.contains('is-hub')).toBe(true);
   });
 
   it('says what is at each hub on the map card', () => {

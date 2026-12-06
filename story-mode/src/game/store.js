@@ -1,5 +1,6 @@
 import craftingRecipeSpec from 'specs/CRAFTING_RECIPES.json';
 import { normalizeVillageState } from './village/village-state.js';
+import { campaignMayUseVillage } from './one-world.js';
 import { normalizeFreePlayProgress } from './freeplay-progress.js';
 import { migrateNeighborIdentity } from '../data/npcs.js';
 import { applyPantrySale, foldLegacyTokens, LEDGER_LIMIT, VILLAGE_SHOP_LEDGER_TYPE } from './village/village-economy.js';
@@ -1099,8 +1100,9 @@ function gameReducer(state, action = {}) {
     }
 
     case Actions.SET_VILLAGE_STATE: {
-      // Free Play village only; Story Mode keeps today's behaviour.
-      if (!state.campaign?.sandbox) return state;
+      // Free Play always. Story writes a pose only while the one-world flag
+      // is on, and the field is one the save already carries.
+      if (!campaignMayUseVillage(state.campaign)) return state;
       const nextState = cloneGameState(state);
       nextState.campaign.village = normalizeVillageState({
         ...(nextState.campaign.village ?? {}),
