@@ -225,8 +225,7 @@ try {
 
   await page.goto(LIVE_URL, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#title-screen', { state: 'visible', timeout: 60000 });
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Continue Free Play', exact: true }).click();
+  await page.locator('[data-slot="freeplay"] [data-action="continue"]').click();
   await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: 60000 });
   await waitForRenderedZone(page, 'player_plot');
 
@@ -250,8 +249,7 @@ try {
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#title-screen', { state: 'visible', timeout: 60000 });
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Continue Free Play', exact: true }).click();
+  await page.locator('[data-slot="freeplay"] [data-action="continue"]').click();
   await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: 60000 });
   await waitForRenderedZone(page, 'meadow');
 

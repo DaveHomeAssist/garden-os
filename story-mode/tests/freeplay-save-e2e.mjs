@@ -11,14 +11,11 @@ try {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(url);
-  await page.locator('[data-mode="freeplay"]').waitFor();
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Start Free Play', exact: true }).click();
+  await page.locator('[data-slot="freeplay"] [data-action="new"]').click();
   await page.waitForFunction(() => typeof window.render_game_to_text === 'function');
   await page.locator('#hud-pause').click();
   await page.locator('#pause-main-menu').click();
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Continue Free Play', exact: true }).waitFor();
+  await page.locator('[data-slot="freeplay"] [data-action="continue"]').waitFor();
   // Seed through the real persistence API, including its IndexedDB authority journal.
   await page.evaluate(async () => {
     const { createSandboxState, createGameState } = await import('./src/game/state.js');
@@ -37,8 +34,7 @@ try {
   });
   const storyBefore = await page.evaluate(() => localStorage.getItem('gos-story-slot-0-campaign'));
   await page.reload();
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Continue Free Play', exact: true }).click();
+  await page.locator('[data-slot="freeplay"] [data-action="continue"]').click();
   await page.waitForFunction(() => typeof window.render_game_to_text === 'function');
   await page.locator('#hud-pause').waitFor({ state: 'visible' });
   await page.locator('#hud-pause').click();
@@ -58,12 +54,10 @@ try {
   const [picker] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#pause-import').click()]);
   await picker.setFiles({ name: 'freeplay.json', mimeType: 'application/json', buffer: Buffer.from(text) });
   await page.getByRole('button', { name: 'Replace Free Play', exact: true }).click();
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Continue Free Play', exact: true }).waitFor();
+  await page.locator('[data-slot="freeplay"] [data-action="continue"]').waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem('gos-story-slot-0-campaign')), storyBefore);
   await page.reload();
-  await page.locator('[data-mode="freeplay"]').click();
-  await page.getByRole('button', { name: 'Continue Free Play', exact: true }).click();
+  await page.locator('[data-slot="freeplay"] [data-action="continue"]').click();
   await page.waitForFunction(() => typeof window.render_game_to_text === 'function');
   await page.locator('#hud-pause').waitFor({ state: 'visible' });
   await page.screenshot({ path: `${out}/freeplay-resumed.png` });

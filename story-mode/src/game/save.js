@@ -1,4 +1,12 @@
-import { isPersistentSaveTarget, isStorySaveSlot, campaignStorageKey, seasonStorageKey, isCampaignCompatibleWithTarget } from './save-target.js';
+import { isPersistentSaveTarget, isStorySaveSlot, campaignStorageKey, seasonStorageKey, isCampaignCompatibleWithTarget, FREEPLAY_SAVE_TARGET } from './save-target.js';
+import {
+  aliasStoredZones,
+  buildSaveEnvelope,
+  campaignFromStored,
+  isSaveEnvelope,
+  saveModeOf,
+  seasonFromStored,
+} from './save-envelope.js';
 /**
  * Save System — Multi-slot localStorage persistence.
  * 3 independent save slots, each storing campaign + season state.
@@ -30,6 +38,7 @@ const store = safeLocalStorage;
 
 const SAVE_SLOTS = 3;
 const ACTIVE_SLOT_KEY = 'gos-story-active-slot';
+const BACKUP_KEEP = 3;
 const corruptCampaignSlots = new Set();
 const corruptSeasonSlots = new Set();
 
@@ -90,8 +99,10 @@ function coerceCampaignShape(parsed) {
 
 function normalizeCampaignSave(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const source = campaignFromStored(raw);
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return null;
   // v10 -> v11: shop tokens (never credited) fold into the shared coin balance.
-  const parsed = foldLegacyTokens(raw);
+  const parsed = foldLegacyTokens(source);
   const identity = migrateNeighborIdentity(parsed);
   const normalized = {
     ...parsed,
@@ -105,11 +116,13 @@ function normalizeCampaignSave(raw) {
     storyLog: Array.isArray(parsed.storyLog) ? [...parsed.storyLog] : [],
     reputation: { ...DEFAULT_REPUTATION, ...identity.reputation },
     zoneReputation: { ...(parsed.zoneReputation ?? {}) },
-    worldState: {
+    mode: saveModeOf(parsed),
+    sandbox: saveModeOf(parsed) === 'sandbox',
+    worldState: aliasStoredZones({
       ...DEFAULT_WORLD_STATE,
       ...(parsed.worldState ?? {}),
       visitedZones: [...new Set(parsed.worldState?.visitedZones ?? DEFAULT_WORLD_STATE.visitedZones)],
-    },
+    }),
     currency: {
       ...DEFAULT_CURRENCY_STATE,
       ...(parsed.currency ?? {}),
@@ -243,14 +256,17 @@ export function setActiveSaveSlot(slot) {
 export function prepareCampaignForSave(campaign, { touch = true } = {}) {
   if (!campaign || typeof campaign !== 'object') return null;
   const identity = migrateNeighborIdentity(campaign);
-  const worldState = {
+  const worldState = aliasStoredZones({
     ...DEFAULT_WORLD_STATE,
     ...(campaign.worldState ?? {}),
     visitedZones: [...new Set(campaign.worldState?.visitedZones ?? DEFAULT_WORLD_STATE.visitedZones)],
-  };
+  });
+  const mode = saveModeOf(campaign);
   return {
     ...campaign,
     version: CAMPAIGN_SCHEMA_VERSION,
+    mode,
+    sandbox: mode === 'sandbox',
     playerProfile: normalizePlayerProfile(campaign.playerProfile),
     questLog: { ...(campaign.questLog ?? {}) },
     questLedger: normalizeQuestLedger(campaign.questLedger),
@@ -295,12 +311,112 @@ export function prepareCampaignForSave(campaign, { touch = true } = {}) {
   };
 }
 
+function parseStoredJson(raw) {
+  try {
+    return { ok: true, value: JSON.parse(raw) };
+  } catch (error) {
+    return { ok: false, error };
+  }
+}
+
+function storageKeys() {
+  const keys = [];
+  const count = store.length ?? 0;
+  for (let index = 0; index < count; index += 1) {
+    const key = store.key(index);
+    if (key) keys.push(key);
+  }
+  return keys;
+}
+
+function backupPrefix(storageKey) {
+  return `gos-backup-${storageKey}-`;
+}
+
+function backupKeysFor(storageKey) {
+  const prefix = backupPrefix(storageKey);
+  return storageKeys().filter((key) => key.startsWith(prefix)).sort();
+}
+
+let backupSequence = 0;
+
+/** Keep the untouched raw string. Newest keys sort last; only 3 remain. */
+function writeUntouchedBackup(storageKey, raw) {
+  if (typeof raw !== 'string') return;
+  backupSequence += 1;
+  const key = `${backupPrefix(storageKey)}${Date.now()}-${String(backupSequence).padStart(4, '0')}`;
+  store.setItem(key, raw);
+  const keys = backupKeysFor(storageKey);
+  keys.slice(0, Math.max(0, keys.length - BACKUP_KEEP)).forEach((old) => store.removeItem(old));
+}
+
+function latestBackupRaw(storageKey) {
+  const keys = backupKeysFor(storageKey);
+  if (!keys.length) return null;
+  return store.getItem(keys[keys.length - 1]);
+}
+
+function readEnvelope(slot) {
+  const raw = store.getItem(campaignKey(slot));
+  const parsed = parseStoredJson(raw);
+  return parsed.ok && isSaveEnvelope(parsed.value) ? parsed.value : null;
+}
+
+function writeEnvelope(slot, campaign, season) {
+  const envelope = buildSaveEnvelope(campaign, season ?? null);
+  if (!store.setItem(campaignKey(slot), JSON.stringify(envelope))) return null;
+  corruptCampaignSlots.delete(slot);
+  return envelope;
+}
+
+function seasonFromEnvelopeOrKey(slot) {
+  const envelope = readEnvelope(slot);
+  if (envelope && Object.prototype.hasOwnProperty.call(envelope.garden, 'season') && envelope.garden.season) {
+    return normalizeSeasonSave(envelope.garden.season);
+  }
+  return null;
+}
+
+function migrateLegacyCampaign(slot, raw, value) {
+  const campaign = normalizeCampaignSave(value);
+  if (!campaign || !isCampaignCompatibleWithTarget(campaign, slot)) return null;
+  const seasonKeyName = seasonKey(slot);
+  const seasonRaw = store.getItem(seasonKeyName);
+  writeUntouchedBackup(campaignKey(slot), raw);
+  if (typeof seasonRaw === 'string' && parseStoredJson(seasonRaw).ok) writeUntouchedBackup(seasonKeyName, seasonRaw);
+  const seasonParsed = typeof seasonRaw === 'string' ? parseStoredJson(seasonRaw) : { ok: false };
+  const season = seasonParsed.ok ? normalizeSeasonSave(seasonParsed.value) : null;
+  if (!writeEnvelope(slot, campaign, season)) return null;
+  return campaign;
+}
+
+function campaignFromRaw(slot, raw, { fromBackup = false } = {}) {
+  const parsed = parseStoredJson(raw);
+  if (!parsed.ok) return null;
+  if (isSaveEnvelope(parsed.value)) {
+    const campaign = normalizeCampaignSave(parsed.value);
+    if (!campaign || !isCampaignCompatibleWithTarget(campaign, slot)) return null;
+    if (fromBackup) store.setItem(campaignKey(slot), raw);
+    corruptCampaignSlots.delete(slot);
+    return campaign;
+  }
+  if (fromBackup) {
+    const campaign = normalizeCampaignSave(parsed.value);
+    if (!campaign || !isCampaignCompatibleWithTarget(campaign, slot)) return null;
+    const season = seasonFromStored(parsed.value) ?? seasonFromEnvelopeOrKey(slot);
+    if (!writeEnvelope(slot, campaign, season)) return null;
+    return campaign;
+  }
+  return migrateLegacyCampaign(slot, raw, parsed.value);
+}
+
 export function saveCampaign(campaign, slot) {
   if (!isCampaignCompatibleWithTarget(campaign, slot)) return null;
   const toSave = prepareCampaignForSave(campaign);
+  if (!toSave) return null;
   try {
-    if (!store.setItem(campaignKey(slot), JSON.stringify(toSave))) return null;
-    corruptCampaignSlots.delete(slot);
+    const season = seasonFromEnvelopeOrKey(slot);
+    if (!writeEnvelope(slot, toSave, season)) return null;
     return toSave;
   } catch (e) {
     console.warn('[GOS] Save failed:', e.message);
@@ -310,15 +426,23 @@ export function saveCampaign(campaign, slot) {
 
 export function loadCampaign(slot) {
   if (!isValidSlot(slot)) return null;
+  const key = campaignKey(slot);
   try {
-    const raw = store.getItem(campaignKey(slot));
+    const raw = store.getItem(key);
     if (!raw) {
       corruptCampaignSlots.delete(slot);
       return null;
     }
-    const parsed = JSON.parse(raw);
-    const campaign = normalizeCampaignSave(parsed);
-    return isCampaignCompatibleWithTarget(campaign, slot) ? campaign : null;
+    const campaign = campaignFromRaw(slot, raw);
+    if (campaign) return campaign;
+    const backup = latestBackupRaw(key);
+    if (typeof backup === 'string' && backup !== raw) {
+      const restored = campaignFromRaw(slot, backup, { fromBackup: true });
+      if (restored) return restored;
+    }
+    corruptCampaignSlots.add(slot);
+    console.warn('[GOS] Campaign save unreadable.');
+    return null;
   } catch (error) {
     corruptCampaignSlots.add(slot);
     console.warn('[GOS] Campaign save unreadable:', error?.message ?? error);
@@ -343,7 +467,7 @@ export function writeSlotSave(slot, { campaign, season = null } = {}) {
     return { ok: false, error: 'Story saves and the independent Free Play world cannot replace each other.' };
   }
   const migratedSeason = normalizeSeasonSave(season);
-  const campaignJson = JSON.stringify(migratedCampaign);
+  const campaignJson = JSON.stringify(buildSaveEnvelope(migratedCampaign, migratedSeason));
   const seasonJson = migratedSeason ? JSON.stringify(migratedSeason) : null;
   const previousCampaign = store.getItem(campaignKey(slot));
   const previousSeason = store.getItem(seasonKey(slot));
@@ -407,6 +531,12 @@ export function saveSeasonState(season, slot) {
   try {
     const toSave = prepareSeasonForSave(season);
     if (!store.setItem(seasonKey(slot), JSON.stringify(toSave))) return null;
+    const envelope = readEnvelope(slot);
+    if (envelope) {
+      envelope.garden.season = toSave;
+      if (toSave.season) envelope.season = toSave.season;
+      store.setItem(campaignKey(slot), JSON.stringify(envelope));
+    }
     corruptSeasonSlots.delete(slot);
     return toSave;
   } catch (e) {
@@ -418,13 +548,32 @@ export function saveSeasonState(season, slot) {
 export function loadSeasonState(slot) {
   if (!isValidSlot(slot)) return null;
   try {
-    const raw = store.getItem(seasonKey(slot));
+    const fromEnvelope = seasonFromEnvelopeOrKey(slot);
+    if (fromEnvelope) {
+      corruptSeasonSlots.delete(slot);
+      return fromEnvelope;
+    }
+    const key = seasonKey(slot);
+    const raw = store.getItem(key);
     if (!raw) {
       corruptSeasonSlots.delete(slot);
       return null;
     }
-    const parsed = JSON.parse(raw);
-    return normalizeSeasonSave(parsed);
+    const parsed = parseStoredJson(raw);
+    if (!parsed.ok) {
+      const backup = latestBackupRaw(key);
+      const restored = typeof backup === 'string' ? parseStoredJson(backup) : { ok: false };
+      if (!restored.ok) {
+        corruptSeasonSlots.add(slot);
+        console.warn('[GOS] Season save unreadable:', parsed.error?.message ?? parsed.error);
+        return null;
+      }
+      store.setItem(key, backup);
+      corruptSeasonSlots.delete(slot);
+      return normalizeSeasonSave(restored.value);
+    }
+    corruptSeasonSlots.delete(slot);
+    return normalizeSeasonSave(parsed.value);
   } catch (error) {
     corruptSeasonSlots.add(slot);
     console.warn('[GOS] Season save unreadable:', error?.message ?? error);
@@ -513,6 +662,20 @@ export function listSaves({ authoritySaves = {} } = {}) {
     }
   }
   return saves;
+}
+
+/** The Free Play key, shown on the title as the Sandbox world. */
+export function getSandboxSaveEntry() {
+  const slot = FREEPLAY_SAVE_TARGET;
+  const rawCampaign = store.getItem(campaignKey(slot));
+  const campaign = loadCampaign(slot);
+  if (!campaign) {
+    const hasPointer = Boolean(getSessionPointer(slot));
+    const isCorrupt = rawCampaign !== null || corruptCampaignSlots.has(slot) || hasPointer;
+    return buildSaveEntry(slot, null, { isCorrupt });
+  }
+  const seasonCorrupt = loadSeasonState(slot) === null && store.getItem(seasonKey(slot)) !== null;
+  return buildSaveEntry(slot, campaign, { isCorrupt: seasonCorrupt });
 }
 
 export function awardKeepsake(campaign, keepsakeId, meta = {}) {

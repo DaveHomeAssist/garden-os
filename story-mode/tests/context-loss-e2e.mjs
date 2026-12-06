@@ -54,9 +54,9 @@ const fail = [];
 try {
   await page.goto(URL, { waitUntil: 'load' });
   await page.waitForTimeout(4000);
-  await page.locator('[data-mode="freeplay"]').first().click();
+  await page.locator('[data-slot="freeplay"]').first().waitFor();
   await page.waitForTimeout(600);
-  await page.locator('.freeplay-start-btn').click();
+  await page.locator('[data-slot="freeplay"] [data-action="new"], [data-slot="freeplay"] [data-action="continue"]').first().click();
   await page.waitForFunction(() => document.body.dataset.storyScreen === 'play', null, { timeout: 90000 });
   await page.waitForTimeout(3000);
 

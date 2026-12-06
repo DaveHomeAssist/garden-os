@@ -115,11 +115,11 @@ try {
   await p.goto(URL, { waitUntil: 'load' }); await p.waitForTimeout(5000);
   await shot('title'); log({ k: 'title', buttons: await visBtns() });
   // (New Game opens the Story gardener setup; Free Play is chosen from the mode cards)
-  await p.locator('[data-mode="freeplay"]').first().click(); await p.waitForTimeout(800);
+  await p.locator('[data-slot="freeplay"]').first().waitFor(); await p.waitForTimeout(800);
   await shot('freeplay-selected');
   log({ k: 'setup', text: await p.evaluate(() => document.body.innerText.replace(/\n+/g, ' | ').slice(0, 1500)) });
   const tStart = Date.now();
-  await p.locator('.freeplay-start-btn').click();
+  await p.locator('[data-slot="freeplay"] [data-action="new"], [data-slot="freeplay"] [data-action="continue"]').first().click();
   await p.waitForFunction(() => document.body.dataset.storyScreen === 'play', null, { timeout: 90000 }); await p.waitForTimeout(4000);
   log({ k: 'loadSec', sec: Math.round((Date.now() - tStart) / 1000) });
   await shot('first-frame');

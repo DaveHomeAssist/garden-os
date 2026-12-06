@@ -1012,7 +1012,7 @@ async function assertMobileTitleFlow(page, baseUrl, width) {
   });
   assert(top.mainCount === 1 && top.h1Count === 1 && top.hasSkipLink, `${width}px title semantics are incomplete.`);
   assert(!top.overflowX, `${width}px title screen has horizontal overflow.`);
-  assert(top.visibleTargets.filter((target) => target.label === 'New Game').length === 3, `${width}px title screen must show all three New Game actions.`);
+  assert(top.visibleTargets.filter((target) => target.label === 'New Game').length === 4, `${width}px title screen must show New Game on the three story slots and the Sandbox world.`);
   assert(top.visibleTargets.some((target) => target.label.includes('Garden OS Home')), `${width}px title screen is missing its Home return.`);
   assert(top.visibleTargets.some((target) => target.label.includes('How To Play')), `${width}px title screen is missing help.`);
   assert(

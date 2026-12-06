@@ -12,7 +12,7 @@ const GUIDE_NAV = [
 
 const MODE_ROWS = [
   ['Story Mode', pill('Live + saved', 'green'), 'Title -> persistent save slot'],
-  ['Free Play', pill('Live + saved', 'green'), 'Title -> Start Free Play or Continue Free Play'],
+  ['Sandbox', pill('Live + saved', 'green'), 'Title -> New Game or Continue on the Sandbox card'],
   ['Story Planner', pill('Preview + session only', 'amber'), 'Title -> Start Unsaved Story Planner'],
   ['Let It Grow', pill('Live in Free Play', 'green'), 'Proximity movement and world tools'],
   ['Daily Challenge', pill('Coming soon', 'gray'), 'Locked in this release'],

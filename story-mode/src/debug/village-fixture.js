@@ -4,7 +4,7 @@
  * exercised without playing seasons first. Not imported by the game; used by
  * tests/village-e2e.mjs and handy from the dev console:
  *   const m = await import('./src/debug/village-fixture.js'); await m.seedVillageFixture();
- *   then reload and press Continue Free Play.
+ *   then reload and press Continue on the Sandbox card.
  */
 import { createSandboxState } from '../game/state.js';
 import { addItemToInventoryState } from '../game/inventory.js';

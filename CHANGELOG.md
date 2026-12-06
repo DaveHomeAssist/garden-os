@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Changed
+- Story slots and the Free Play world now share one save. Opening an older save keeps a backup and continues it, and the title lists Story and Sandbox together. The title logo stays visible on a phone.
 - Rebuilt the Neighborhood's plain blocks as Gus's and Maya's houses (roofs, doors, name plaques, lit windows), Lila's cottage with a striped food-stall awning, a wildflower Corner Bed, a mailbox row with mint, and curb stones, so every forage spot has something to look at.
 - Made arriving in the Neighborhood or the Village say what is there, matching the World Map cards.
 - Refined the 3D gardener character model with a shirt collar, rolled sleeve and ankle cuffs, apron shoulder straps, stitched front pocket, back waist sash with tied bow, ears, upturned hat brim with tucked garden sprout, and handcrafted miniature held tools (watering can, trowel, harvest basket, glass cloche, mulch scoop); added seven expressive non-blocking animations (`water`, `harvest`, `mulch`, `protect`, `pet`, `wave` on `V`, and `celebrate` on `C` + keepsake awards) across the yard, Village, Neighborhood, and Cottage.

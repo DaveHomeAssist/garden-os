@@ -18,8 +18,8 @@ beforeEach(() => {
 });
 
 describe('save schema v10+: village', () => {
-  it('is schema v11 and new campaigns start at the village spawn', () => {
-    expect(CAMPAIGN_SCHEMA_VERSION).toBe(11);
+  it('is schema v12 and new campaigns start at the village spawn', () => {
+    expect(CAMPAIGN_SCHEMA_VERSION).toBe(12);
     expect(createSandboxState().campaign.village).toEqual(DEFAULT);
     expect(createDefaultVillageState()).toEqual(DEFAULT);
   });
