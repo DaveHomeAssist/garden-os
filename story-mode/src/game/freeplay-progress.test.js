@@ -146,7 +146,7 @@ describe('post-campaign Free Play', () => {
     expect(state.campaign.postCampaignSeasonBase).toBe(0);
     expect(state.campaign.postCampaign).toBe(true);
     expect(progressYear(state.campaign)).toBe(4);
-    expect(resolveNpcPresence('old_gus', state).zone).not.toBe('village');
+    expect(resolveNpcPresence('old_gus', state).zone).toBe('village');
   });
 
   it('keeps one festival year together after story seasons bumped the index', () => {

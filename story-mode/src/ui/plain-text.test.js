@@ -11,7 +11,7 @@ describe('plain objective text', () => {
     { phase: 'PLANNING', season: 'spring', planted: 8 },
     { phase: 'PLANNING', season: 'winter' },
     { phase: 'PLANNING', season: 'winter', winterReviewSeen: true },
-    { phase: 'PLANNING', season: 'summer', zoneId: 'neighborhood', zoneName: 'The Neighborhood', forageAvailable: 3 },
+    { phase: 'PLANNING', season: 'summer', zoneId: 'meadow', zoneName: 'The Meadow', forageAvailable: 3 },
     { phase: 'PLANNING', season: 'spring', sandbox: true },
     { phase: 'EARLY_SEASON', season: 'spring', nextPhaseLabel: 'Mid Season' },
     { phase: 'TRANSITION', season: 'fall' },
@@ -25,7 +25,7 @@ describe('plain objective text', () => {
   it('tells a first-time player exactly what to do', () => {
     expect(buildObjectiveText({ phase: 'PLANNING', season: 'spring', planted: 0 })).toMatch(/Press Plant.*at least 8.*Start Season/);
     expect(buildObjectiveText({ phase: 'PLANNING', season: 'spring', planted: 5 })).toMatch(/\(5\/8\)/);
-    expect(buildObjectiveText({ phase: 'PLANNING', season: 'summer', zoneId: 'neighborhood', zoneName: 'The Neighborhood' })).toMatch(/You're in The Neighborhood.*Head home to plant/);
+    expect(buildObjectiveText({ phase: 'PLANNING', season: 'summer', zoneId: 'meadow', zoneName: 'The Meadow' })).toMatch(/You're in The Meadow.*Head home to plant/);
   });
 });
 

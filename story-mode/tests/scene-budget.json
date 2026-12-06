@@ -32,9 +32,7 @@
       "triangles": 180000
     }
   },
-  "ceilingExempt": {
-    "neighborhood": "Still over the phone ceiling after the props kit merge (the gardener and NPC figures are the rest). S2 also places its houses and forage props in the Village; this scene stays for fade travel, so it is held by the ratchet only."
-  },
+  "ceilingExempt": {},
   "scenes": {
     "low": {
       "player_plot": {
@@ -42,12 +40,6 @@
         "triangles": 386,
         "wideCalls": 21,
         "wideTriangles": 414
-      },
-      "neighborhood": {
-        "calls": 164,
-        "triangles": 24548,
-        "wideCalls": 161,
-        "wideTriangles": 24492
       },
       "meadow": {
         "calls": 35,
@@ -98,12 +90,6 @@
         "triangles": 386,
         "wideCalls": 21,
         "wideTriangles": 414
-      },
-      "neighborhood": {
-        "calls": 164,
-        "triangles": 24548,
-        "wideCalls": 161,
-        "wideTriangles": 24492
       },
       "meadow": {
         "calls": 35,

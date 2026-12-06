@@ -3109,7 +3109,7 @@ function bindUI({
     }
     const exits = getZoneExitPoints(zoneId);
     const exit = exits.find((entry) => entry.destination === objective.zone)
-      ?? exits.find((entry) => entry.destination === 'neighborhood')
+      ?? exits.find((entry) => entry.destination === 'village')
       ?? exits.find((entry) => entry.destination === 'player_plot');
     if (!exit) return null;
     const bounds = getZoneMovementBounds(zoneId);
@@ -3312,8 +3312,7 @@ function bindUI({
     },
   };
 
-  if (state.campaign?.sandbox || isOneWorldEnabled()) {
-    try {
+  try {
       villageSession = createVillageSession({
         store,
         zoneManager,
@@ -3329,7 +3328,6 @@ function bindUI({
       console.error('[village] session failed to start', err);
       villageSession = null;
     }
-  }
   // Smoke / playtest hooks (read-only except walkTo, which uses the village's own tap-to-move path).
   window.gardenOS.village = villageSession ? {
     getDebugState: () => villageSession.getDebugState(),

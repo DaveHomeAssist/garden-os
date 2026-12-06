@@ -5,22 +5,22 @@
 const QUEST_SITES = [
   {
     // Pat, Sam, Jo and Robin have no world presence, so their requests are
-    // pinned to a board in the neighborhood square instead.
+    // pinned to a board on the village street instead.
     id: 'neighborhood_notice_board',
-    zoneId: 'neighborhood',
+    zoneId: 'village',
     kind: 'notice_board',
-    position: { x: 1.9, z: -1.7 },
+    position: { x: -12.1, z: 2.3 },
     radius: 1.0,
     label: 'Read the neighborhood notice board',
     npcIds: ['neighbor_pat', 'neighbor_sam', 'neighbor_jo', 'neighbor_robin'],
   },
   {
-    // gus_river_path: "behind the big oak in the neighborhood ... on the east
-    // side". The big oak is the neighborhood tree at (6, -2).
+    // gus_river_path: the big oak stood at street (6, -2). The village copy is
+    // that point plus the street origin (-14, 4).
     id: 'big_oak_hollow',
-    zoneId: 'neighborhood',
+    zoneId: 'village',
     kind: 'discovery',
-    position: { x: 7.0, z: -1.2 },
+    position: { x: -7, z: 2.8 },
     radius: 0.9,
     questId: 'gus_river_path',
     itemId: 'old_map',

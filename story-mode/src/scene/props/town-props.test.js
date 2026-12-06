@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import WORLD_MAP from 'specs/WORLD_MAP.json';
 
 import {
   bakeTownProp,
@@ -13,9 +12,9 @@ import {
   TOWN_PROP_BUILDERS,
   townHouseFromBlocker,
 } from './town-props.js';
-import { NEIGHBORHOOD_DRESSING } from '../zones/neighborhood.js';
+import { TOWN_STREET, TOWN_STREET_DRESSING } from '../town-street.js';
 
-const neighborhood = WORLD_MAP.zones.neighborhood;
+const neighborhood = TOWN_STREET;
 
 describe('village copy of the neighborhood street', () => {
   it('shifts the same blockers and forage spots into the southwest corner', () => {
@@ -32,7 +31,7 @@ describe('village copy of the neighborhood street', () => {
   });
 
   it('folds the street into one opaque mesh and one glass mesh', () => {
-    const [root] = buildTownDressing(NEIGHBORHOOD_DRESSING, villageTownZoneDef(neighborhood), { labels: false, merge: true });
+    const [root] = buildTownDressing(TOWN_STREET_DRESSING, villageTownZoneDef(neighborhood), { labels: false, merge: true });
     const meshes = [];
     root.traverse((child) => { if (child.isMesh) meshes.push(child); });
     expect(meshes.map((mesh) => mesh.name).sort()).toEqual(['town-dressing:glass', 'town-dressing:opaque']);
@@ -72,8 +71,8 @@ describe('town props kit (zone agnostic)', () => {
   });
 
   it('builds the same meshes every time (no randomness)', () => {
-    const a = buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood);
-    const b = buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood);
+    const a = buildTownDressing(TOWN_STREET_DRESSING, neighborhood);
+    const b = buildTownDressing(TOWN_STREET_DRESSING, neighborhood);
     const shape = (list) => list.map((obj) => [obj.name, obj.children.length, obj.position.x, obj.position.z]);
     expect(shape(a)).toEqual(shape(b));
   });
@@ -81,13 +80,13 @@ describe('town props kit (zone agnostic)', () => {
 
 describe('Neighborhood placement table', () => {
   it('puts every house on its WORLD_MAP blocker and every prop on its forage spot', () => {
-    const meshes = buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood);
-    expect(meshes).toHaveLength(NEIGHBORHOOD_DRESSING.houses.length + NEIGHBORHOOD_DRESSING.props.length);
-    NEIGHBORHOOD_DRESSING.houses.forEach(({ blocker, style }) => {
+    const meshes = buildTownDressing(TOWN_STREET_DRESSING, neighborhood);
+    expect(meshes).toHaveLength(TOWN_STREET_DRESSING.houses.length + TOWN_STREET_DRESSING.props.length);
+    TOWN_STREET_DRESSING.houses.forEach(({ blocker, style }) => {
       expect(neighborhood.blockers.some((entry) => entry.id === blocker), blocker).toBe(true);
       expect(TOWN_HOUSE_STYLES[style], style).toBeTruthy();
     });
-    NEIGHBORHOOD_DRESSING.props.forEach(({ kind, spot }) => {
+    TOWN_STREET_DRESSING.props.forEach(({ kind, spot }) => {
       expect(TOWN_PROP_BUILDERS[kind], kind).toBeTypeOf('function');
       expect(neighborhood.foraging.spots.some((entry) => entry.id === spot), spot).toBe(true);
     });
@@ -108,8 +107,8 @@ function stats(objects) {
 
 describe('baked town dressing (draw-call budget for the props kit)', () => {
   it('collapses the Neighborhood kit from over a hundred meshes to a handful', () => {
-    const raw = stats(buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood, { bake: false }));
-    const baked = stats(buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood));
+    const raw = stats(buildTownDressing(TOWN_STREET_DRESSING, neighborhood, { bake: false }));
+    const baked = stats(buildTownDressing(TOWN_STREET_DRESSING, neighborhood));
     expect(raw.meshes).toBeGreaterThan(100);
     // 3 houses + bed + mailboxes + stones: one opaque mesh each, plus one lit-glass mesh for
     // each of the 3 houses (name plaques are separate textured meshes, absent in node).
@@ -119,8 +118,8 @@ describe('baked town dressing (draw-call budget for the props kit)', () => {
 
   it('keeps every prop where it was, with the same footprint', () => {
     const boxOf = (object) => new THREE.Box3().setFromObject(object, true);
-    const raw = buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood, { bake: false });
-    const baked = buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood);
+    const raw = buildTownDressing(TOWN_STREET_DRESSING, neighborhood, { bake: false });
+    const baked = buildTownDressing(TOWN_STREET_DRESSING, neighborhood);
     expect(baked.map((o) => o.name)).toEqual(raw.map((o) => o.name));
     baked.forEach((object, index) => {
       expect(object.position.toArray()).toEqual(raw[index].position.toArray());
@@ -135,7 +134,7 @@ describe('baked town dressing (draw-call budget for the props kit)', () => {
 
   it('shares one material per kind and paints with vertex colours', () => {
     const kit = createTownKit();
-    const props = buildTownDressing(NEIGHBORHOOD_DRESSING, neighborhood, { kit });
+    const props = buildTownDressing(TOWN_STREET_DRESSING, neighborhood, { kit });
     props.forEach((prop) => prop.traverse((child) => {
       if (!child.isMesh) return;
       expect([kit.opaque, kit.glass]).toContain(child.material);

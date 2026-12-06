@@ -253,7 +253,7 @@ describe('story save in the village (one-world flag)', () => {
     const lateQuest = engine.questDeck.find((quest) => quest.id === 'town_jo_block_party');
     expect(engine.meetsPrerequisites(lateQuest, there)).toBe(false);
     expect(engine.getAvailableQuests().some((quest) => quest.id === 'town_jo_block_party')).toBe(false);
-    expect(resolveNpcPresence('old_gus', there).zone).not.toBe('village');
+    expect(resolveNpcPresence('old_gus', there).zone).toBe('village');
     const zonedQuest = engine.questDeck.find((quest) => quest.id === 'gus_mushroom_logs');
     expect(deliveryZoneForTalk(zonedQuest, 'village', there)).toBe('village');
     expect(deliveryZoneForTalk(zonedQuest, 'village', createSandboxState())).toBe('forest_edge');

@@ -110,8 +110,8 @@ function describeReturnTarget(quest) {
 }
 
 function describeQuestGiverLocation(quest, presenceZone = null) {
-  if (isStreetNeighbor(quest?.npc)) return `${NEIGHBOR_NAMES[quest.npc]} · The Neighborhood (or the notice board)`;
-  if (isNoticeBoardQuest(quest)) return 'Neighborhood notice board';
+  if (isStreetNeighbor(quest?.npc)) return `${NEIGHBOR_NAMES[quest.npc]} · The Village notice board`;
+  if (isNoticeBoardQuest(quest)) return 'Village notice board';
   const name = getQuestGiverName(quest?.npc);
   return presenceZone ? `${name} · ${zoneName(presenceZone)}` : name;
 }

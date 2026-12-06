@@ -8,9 +8,12 @@ import { PHASES, createGameState } from '../game/state.js';
 import { Actions, Store } from '../game/store.js';
 import { createQuestController } from './quest-controller.js';
 
-function setup({ mutate, zone = 'neighborhood' } = {}) {
+function setup({ mutate, zone = 'village' } = {}) {
   const state = createGameState();
   state.campaign.worldState.currentZone = zone;
+  if (!state.campaign.worldState.visitedZones.includes(zone)) {
+    state.campaign.worldState.visitedZones.push(zone);
+  }
   mutate?.(state);
   const store = new Store(state);
   const questEngine = new QuestEngine(store);

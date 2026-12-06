@@ -13,6 +13,7 @@ import { QUEST_SITES } from '../data/quest-sites.js';
 import { PLAYER_RADIUS } from '../engine/simulation-core.js';
 import { LOOT_TABLES, ZONE_SPOTS } from '../game/foraging.js';
 import { getItemDef } from '../game/inventory.js';
+import { townStreetToVillage } from '../scene/town-street.js';
 import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
 import { isNoticeBoardQuest } from '../ui/quest-text.js';
 import { getZoneMovementBlockers, getZoneMovementBounds } from '../ui/zone-travel.js';
@@ -323,11 +324,11 @@ function giverProblems(quest) {
   }
   const npc = getNPC(quest.npc);
   if (!npc) { problems.push(`giver ${quest.npc} does not exist`); return problems; }
-  // npc-presence falls back to the neighborhood slot when the scheduled zone
-  // is locked, so the neighborhood slot must be talkable-to.
-  const slot = ZONES.neighborhood.npcSlots?.find((entry) => entry.npcId === quest.npc)?.position;
-  if (!slot) problems.push(`${quest.npc} has no neighborhood slot to fall back to`);
-  else if (!canStandNear('neighborhood', slot, NPC_TALK_RADIUS)) problems.push(`${quest.npc}'s neighborhood slot can't be walked up to`);
+  // npc-presence falls back to the village street when the scheduled zone
+  // is locked, so that standing spot must be walkable.
+  const slot = Object.values(npc.schedule ?? {}).find((entry) => entry?.zone === 'village')?.position
+    ?? townStreetToVillage({ x: 0, z: 2 });
+  if (!canStandNear('village', slot, NPC_TALK_RADIUS)) problems.push(`${quest.npc}'s village slot can't be walked up to`);
   return problems;
 }
 
@@ -423,7 +424,7 @@ describe('gus_river_path tracker wording', () => {
     const { describeRequirement } = await import('../ui/quest-text.js');
     const river = QUESTS.find((q) => q.id === 'gus_river_path');
     const map = river.requirements.find((r) => r.type === 'item_found');
-    expect(describeRequirement(map, river)).toBe('Find Old River Map at The Neighborhood');
+    expect(describeRequirement(map, river)).toBe('Find Old River Map at The Village');
     const cress = QUESTS.find((q) => q.id === 'lila_watercress');
     expect(describeRequirement(cress.requirements[0], cress)).toMatch(/^Find wild Watercress at Riverside$/);
   });

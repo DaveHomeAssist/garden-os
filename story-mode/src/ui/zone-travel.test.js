@@ -6,7 +6,7 @@ import { applyZoneTravelState, isSeamlessCrossing, resolveSavedSpawnPoint, resol
 
 describe('zone-travel', () => {
   it('resolves destination spawn points from the reverse route when available', () => {
-    expect(resolveZoneSpawnPoint('player_plot', 'neighborhood')).toEqual({ x: 0, y: 0, z: 7.5 });
+    expect(resolveZoneSpawnPoint('player_plot', 'village')).toEqual({ x: -14, y: 0, z: 11.5 });
     expect(resolveZoneSpawnPoint('forest_edge', 'greenhouse')).toEqual({ x: 0, y: 0, z: 7.5 });
   });
 
@@ -16,17 +16,17 @@ describe('zone-travel', () => {
   });
 
   it('shares the authored arrival between interact and walk-through Neighborhood exits', () => {
-    const exit = getZoneExitPoints('neighborhood').find(({ destination }) => destination === 'player_plot');
-    expect(resolveZoneSpawnPoint('neighborhood', 'player_plot')).toEqual({ y: 0, ...exit.spawnPoint });
+    const exit = getZoneExitPoints('village').find(({ destination }) => destination === 'player_plot');
+    expect(resolveZoneSpawnPoint('village', 'player_plot')).toEqual({ y: 0, ...exit.spawnPoint });
   });
 
   it('recovers a save inside the bed and preserves a valid saved position', () => {
-    const arrival = resolveZoneSpawnPoint('neighborhood', 'player_plot');
+    const arrival = resolveZoneSpawnPoint('village', 'player_plot');
     expect(resolveSavedSpawnPoint('player_plot', { x: 0, z: 0 })).toEqual(arrival);
     expect(resolveSavedSpawnPoint('player_plot', { x: 0, z: 1.45 })).toEqual(arrival);
     const safe = { x: 0.2, z: 4.4 };
     expect(resolveSavedSpawnPoint('player_plot', safe)).toBe(safe);
-    expect(resolveSavedSpawnPoint('neighborhood', safe)).toBe(safe);
+    expect(resolveSavedSpawnPoint('village', safe)).toBe(safe);
   });
 
   it('resets the player and refreshes scene interaction state after a zone change', () => {

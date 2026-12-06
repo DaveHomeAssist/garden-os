@@ -47,7 +47,9 @@ function seededCampaign() {
     },
     worldState: {
       currentZone: 'player_plot',
-      visitedZones: ['player_plot'],
+      // Fast travel only offers places already walked to. This fixture has
+      // been everywhere it travels, the same way it pre-opens every gate.
+      visitedZones: ['player_plot', 'village', 'market_square', 'greenhouse', 'meadow', 'forest_edge', 'riverside', 'festival_grounds'],
       lastSpawnPoint: null,
       forageState: {
         cooldowns: {},
@@ -231,7 +233,7 @@ try {
 
   // Phase 5 smoke from docs/GAME_PHASE_TIMELINE.md: travel 6+ zones, forage
   // in 3, return, and verify bed state.
-  await travel(page, 'neighborhood');
+  await travel(page, 'village');
   await travel(page, 'market_square');
   await travel(page, 'greenhouse');
   await travel(page, 'meadow');
@@ -256,8 +258,6 @@ try {
   const afterReload = await snapshot(page);
   const savedAfterReload = await readSavedCampaign(page);
   assert(afterReload.currentZone === 'meadow', `Expected meadow after reload, got ${afterReload.currentZone}.`);
-  // The world map still travels through the Neighborhood. v12 saves read that
-  // zone id as village, so the persisted list uses village.
   const smokePath = ['player_plot', 'village', 'market_square', 'greenhouse', 'meadow', 'forest_edge', 'riverside', 'festival_grounds'];
   assert(
     smokePath.every((zoneId) => savedAfterReload.worldState.visitedZones.includes(zoneId)),

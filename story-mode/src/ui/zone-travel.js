@@ -114,7 +114,7 @@ function resolveZoneSpawnPoint(fromZone, toZone) {
 
   const forwardExit = (WORLD_ZONE_INTERACTABLES[fromZone] ?? []).find((entry) => entry.zoneId === toZone);
   // Both the automatic exit and the interaction use the authored garden arrival.
-  if (fromZone === 'neighborhood' && toZone === 'player_plot' && forwardExit?.spawnPoint) {
+  if ((fromZone === 'village' || fromZone === 'neighborhood') && toZone === 'player_plot' && forwardExit?.spawnPoint) {
     return clonePosition(forwardExit.spawnPoint);
   }
 

@@ -24,9 +24,9 @@ describe('WORLD_MAP world block', () => {
   });
 
   it('leaves connections, exitPoints and the authority gates to the existing fade graph', () => {
-    expect(WORLD_MAP.zones.village.exitPoints).toEqual([]);
-    expect(WORLD_MAP.zones.village.connections).toEqual(['player_plot']);
-    expect(WORLD_MAP.connections.some((c) => [c.from, c.to].includes('village') && [c.from, c.to].includes('meadow'))).toBe(false);
+    expect(WORLD_MAP.zones.village.exitPoints.map((exit) => exit.destination).sort()).toEqual(['festival_grounds', 'forest_edge', 'market_square', 'meadow', 'player_plot']);
+    expect(WORLD_MAP.zones.village.connections).toEqual(['player_plot', 'meadow', 'forest_edge', 'market_square', 'festival_grounds']);
+    expect(WORLD_MAP.world.chunks.meadow.offset).toEqual({ x: 51, z: -1 });
   });
 
   it('uses only zone ids that exist, and the Meadow gate stays the existing Foraging gate', () => {

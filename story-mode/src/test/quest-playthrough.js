@@ -333,7 +333,7 @@ export class QuestPlaythrough {
   // --- Talking --------------------------------------------------------------
 
   giverZone(quest) {
-    if (isNoticeBoardQuest(quest)) return 'neighborhood';
+    if (isNoticeBoardQuest(quest)) return 'village';
     return resolveNpcPresence(quest.npc, this.state)?.zone ?? null;
   }
 
@@ -468,7 +468,7 @@ export class QuestPlaythrough {
       case 'item_crafted':
         return this.obtain(req.id, entry.target);
       case 'item_found':
-        if (req.id === 'old_map') return this.travel('neighborhood') && this.controller.interactSite('big_oak_hollow');
+        if (req.id === 'old_map') return this.travel('village') && this.controller.interactSite('big_oak_hollow');
         return this.forageUntil(
           () => this.quests.getRequirementProgress(req, this.state, quest).met,
           this.spotsFor(req.id).filter(({ zoneId }) => !req.zone || zoneId === req.zone),

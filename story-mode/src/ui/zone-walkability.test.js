@@ -75,7 +75,7 @@ describe('home plot walkability', () => {
   });
 
   it('walks from the bed front to the Neighborhood path at the back gate', () => {
-    const exit = exitFor('player_plot', 'neighborhood');
+    const exit = exitFor('player_plot', 'village');
     const result = walk('player_plot', DEFAULT_POSITION, [
       { x: 3.0, z: 2.2 },
       { x: 3.0, z: -4.0 },
@@ -106,7 +106,7 @@ describe('home plot walkability', () => {
     for (const exit of WORLD_ZONE_INTERACTABLES.player_plot) {
       expect(insideBlocker(exit.position.x, exit.position.z, blockers)).toBe(false);
     }
-    const arrival = resolveZoneSpawnPoint('neighborhood', 'player_plot');
+    const arrival = resolveZoneSpawnPoint('village', 'player_plot');
     expect(insideBlocker(arrival.x, arrival.z, blockers, PLAYER_RADIUS)).toBe(false);
   });
 });
@@ -174,9 +174,9 @@ describe('zone exits are reachable on foot', () => {
 
   it('the three formerly unreachable exits now sit inside their zone bounds', () => {
     for (const [zoneId, id] of [
-      ['meadow', 'meadow_to_neighborhood'],
+      ['meadow', 'meadow_to_village'],
       ['meadow', 'meadow_to_riverside_2'],
-      ['market_square', 'market_square_to_neighborhood'],
+      ['market_square', 'market_square_to_village'],
     ]) {
       const exit = WORLD_ZONE_INTERACTABLES[zoneId].find((entry) => entry.id === id);
       expect(exit, id).toBeTruthy();
@@ -212,9 +212,9 @@ describe('path to Lila (Fresh Basil, Please)', () => {
   it('reaches Lila in the Neighborhood after arriving from the home plot', () => {
     const lila = getNPC('lila');
     const spot = lila.schedule.spring;
-    expect(spot.zone).toBe('neighborhood');
-    const arrival = resolveZoneSpawnPoint('player_plot', 'neighborhood');
-    const result = walk('neighborhood', arrival, [
+    expect(spot.zone).toBe('village');
+    const arrival = resolveZoneSpawnPoint('player_plot', 'village');
+    const result = walk('village', arrival, [
       { x: spot.position.x, z: spot.position.z, radius: 1.0 },
     ]);
     expect(result).toMatchObject({ ok: true });

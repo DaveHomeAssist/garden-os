@@ -108,6 +108,6 @@ describe('forage data contract', () => {
     const gate = WORLD_MAP.zones.meadow.gate;
     expect(gate.type).toBe('skill');
     expect(gate.requirement.skill).toBe('foraging');
-    expect(ZONE_SPOTS.neighborhood.length).toBeGreaterThan(0);
+    expect(ZONE_SPOTS.village.length).toBeGreaterThan(0);
   });
 });

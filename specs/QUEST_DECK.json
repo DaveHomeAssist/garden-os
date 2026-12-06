@@ -1364,14 +1364,14 @@
       "npc": "neighbor_pat",
       "type": "assist",
       "title": "Weekend Watering",
-      "description": "Pat's heading out of town for the weekend and needs someone to water their garden. Visit the neighborhood and make sure nothing wilts while they're gone.",
+      "description": "Pat's heading out of town for the weekend and needs someone to water their garden. Visit the village and make sure nothing wilts while they're gone.",
       "acceptDialogue": "Hey neighbor! I'm visiting my sister this weekend — could you pop over and water my garden? It's just the front beds, nothing fancy. But my sunflowers are FINALLY about to bloom and I'd hate to lose them to the heat.",
       "progressDialogue": "How's it going over there? I keep checking my weather app. It says hot and dry. Please tell me my sunflowers are OK. I'm trusting you with my babies!",
       "completeDialogue": "Everything's alive! And are those — did my sunflowers BLOOM? You're the best neighbor ever. Here, take some of this plant matter I've been saving. Least I can do!",
       "requirements": [
         {
           "type": "zone_visited",
-          "id": "neighborhood",
+          "id": "village",
           "count": 1
         }
       ],
@@ -2010,19 +2010,19 @@
       "type": "discover",
       "title": "River Crossing",
       "description": "Old Gus mentions a fishing spot he used to visit by the river. Help him remember the path and find the old crossing.",
-      "acceptDialogue": "Used to fish down by the river. Every Sunday. Path's overgrown now. If you can find where it starts — behind the big oak in the neighborhood — I'll tell you the rest.",
+      "acceptDialogue": "Used to fish down by the river. Every Sunday. Path's overgrown now. If you can find where it starts — behind the big oak in the village — I'll tell you the rest.",
       "progressDialogue": "Still looking? The oak's on the east side. Path used to go through the tall grass. Might need to push through some brambles.",
       "completeDialogue": "You found it. The old crossing. Haven't seen that in years. River's still running the same way. Here — the path is yours now. Go whenever you want.",
       "requirements": [
         {
           "type": "zone_visited",
-          "id": "neighborhood",
+          "id": "village",
           "count": 1
         },
         {
           "type": "item_found",
           "id": "old_map",
-          "zone": "neighborhood",
+          "zone": "village",
           "count": 1
         }
       ],

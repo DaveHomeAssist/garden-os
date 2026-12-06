@@ -58,9 +58,8 @@ describe('Node authority service validates zone travel', () => {
     expect(riverside.ack.rejection.code).toBe('ZONE_GATED');
     const festival = await send(Actions.ZONE_CHANGED, { toZone: 'festival_grounds' });
     expect(festival.ack.rejection.code).toBe('ZONE_GATED');
-    const open = await send(Actions.ZONE_CHANGED, { toZone: 'neighborhood', spawnPoint: { x: 0, z: 7 } });
-    expect(open.ack.accepted).toBe(true);
-    expect(open.ack.authoritativePatch.data.visitedZones).toContain('neighborhood');
+    const retired = await send(Actions.ZONE_CHANGED, { toZone: 'neighborhood', spawnPoint: { x: 0, z: 7 } });
+    expect(retired.ack.accepted).toBe(false);
     const village = await send(Actions.ZONE_CHANGED, { toZone: 'village', spawnPoint: { x: -18.46, z: 14.18 } });
     expect(village.ack.accepted).toBe(true);
     expect(village.ack.authoritativePatch.data.currentZone).toBe('village');

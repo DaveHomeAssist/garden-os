@@ -26,9 +26,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getVillageLayout } from './village-layout.js';
-import WORLD_MAP from 'specs/WORLD_MAP.json';
 import { buildTownDressing, villageTownZoneDef } from '../props/town-props.js';
-import { NEIGHBORHOOD_DRESSING } from '../zones/neighborhood.js';
+import { TOWN_STREET, TOWN_STREET_DRESSING } from '../town-street.js';
+import { getQuestSitesForZone } from '../../data/quest-sites.js';
+import { makeQuestSiteMesh } from '../zones/zone-interactables.js';
 import { createTriggerTracker } from './village-triggers.js';
 import { createFollowRig, dampFactor, resolveFollowFrame, segmentHitsOrientedBox, treeInViewCorridor } from './follow-camera.js';
 import { buildWalkGrid, findPath, createPathWalker, hasLineOfSight } from '../../game/village-path.js';
@@ -287,13 +288,15 @@ export function createVillageScene({
   // Neighborhood houses and forage props, one opaque mesh and one glass mesh.
   // South of the home plot, off the straight walk to the meadow seam.
   const townPick = [];
-  buildTownDressing(NEIGHBORHOOD_DRESSING, villageTownZoneDef(WORLD_MAP.zones.neighborhood), {
+  buildTownDressing(TOWN_STREET_DRESSING, villageTownZoneDef(TOWN_STREET), {
     labels: false,
     merge: true,
   }).forEach((prop) => {
     scene.add(prop);
     prop.traverse((child) => { if (child.isMesh) townPick.push(child); });
   });
+  // Notice board and the big oak, on the same street, so the town quests have a place to stand.
+  getQuestSitesForZone('village').forEach((site) => scene.add(makeQuestSiteMesh(site)));
   const townHouses = layout.entries.filter((entry) => entry.asset === 'town_kit' && entry.collides && entry.footprint);
   // Roof overhang sits just outside the collision footprint. A tap there is still the house.
   const townHouseAt = (x, z) => townHouses.find((entry) => {

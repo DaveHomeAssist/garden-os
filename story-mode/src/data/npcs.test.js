@@ -12,7 +12,7 @@ describe('npcs', () => {
   });
 
   it('returns NPCs for a zone and season', () => {
-    const springNeighborhood = getNPCsInZone('neighborhood', 'spring').map((npc) => npc.id);
+    const springNeighborhood = getNPCsInZone('village', 'spring').map((npc) => npc.id);
     expect(springNeighborhood).toEqual(expect.arrayContaining(['old_gus', 'lila']));
     // Maya moved to meadow in spring
     const springMeadow = getNPCsInZone('meadow', 'spring').map((npc) => npc.id);

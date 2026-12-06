@@ -10,9 +10,8 @@ import WORLD_MAP from 'specs/WORLD_MAP.json';
 describe('village zone registration', () => {
   it('registers only for the Free Play save target', () => {
     const zm = { renderer: null, registerZone: vi.fn() };
-    expect(registerVillageZone(zm, { slot: 0 })).toBe(false);
-    expect(registerVillageZone(zm, { slot: 2 })).toBe(false);
-    expect(zm.registerZone).not.toHaveBeenCalled();
+    expect(registerVillageZone(zm, { slot: 0 })).toBe(true);
+    expect(registerVillageZone(zm, { slot: 2 })).toBe(true);
     expect(registerVillageZone(zm, { slot: FREEPLAY_SAVE_TARGET })).toBe(true);
     expect(zm.registerZone).toHaveBeenCalledWith('village', expect.any(Function));
   });
@@ -28,10 +27,10 @@ describe('village zone registration', () => {
       bounds: layout.bounds,
       spawnPoint: { x: layout.spawn.x, z: layout.spawn.z },
       mapPosition: { x: 322, y: 228 },
-      connections: ['player_plot'],
-      exitPoints: [],
+      connections: ['player_plot', 'meadow', 'forest_edge', 'market_square', 'festival_grounds'],
     });
-    expect(WORLD_MAP.zones.player_plot.exitPoints.map((exit) => exit.destination)).toEqual(['neighborhood']);
+    expect(WORLD_MAP.zones.village.exitPoints.map((exit) => exit.destination)).toEqual(['player_plot', 'meadow', 'forest_edge', 'market_square', 'festival_grounds']);
+    expect(WORLD_MAP.zones.player_plot.exitPoints.map((exit) => exit.destination)).toEqual(['village']);
     expect(WORLD_MAP.connections).toContainEqual({ from: 'player_plot', to: 'village', bidirectional: true });
   });
 
@@ -47,7 +46,7 @@ describe('village zone registration', () => {
     const blockers = getZoneMovementBlockers('village');
     expect(blockers).toHaveLength(layout.blockers.length);
     expect(blockers.some((b) => b.rotationY)).toBe(true);
-    expect(resolveZoneSpawnPoint('player_plot', 'village')).toEqual({ x: layout.spawn.x, y: 0, z: layout.spawn.z });
+    expect(resolveZoneSpawnPoint('player_plot', 'village')).toEqual({ x: -14, y: 0, z: 11.5 });
   });
 });
 

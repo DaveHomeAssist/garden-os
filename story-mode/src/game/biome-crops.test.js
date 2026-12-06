@@ -25,7 +25,7 @@ describe('BiomeCropBridge', () => {
   it('getBiomeCropsForZone returns world map crops for starter zones', () => {
     const { bridge } = makeBridge();
     expect(bridge.getBiomeCropsForZone('player_plot')).toEqual(['lettuce']);
-    expect(bridge.getBiomeCropsForZone('neighborhood')).toEqual(['basil']);
+    expect(bridge.getBiomeCropsForZone('village')).toEqual(['basil']);
     expect(bridge.getBiomeCropsForZone('unknown_zone')).toEqual([]);
   });
 
@@ -40,7 +40,7 @@ describe('BiomeCropBridge', () => {
   it('getZoneForCrop maps starter crops without making them exclusive', () => {
     const { bridge } = makeBridge();
     expect(bridge.getZoneForCrop('cherry_tom')).toBeNull();
-    expect(bridge.getZoneForCrop('basil')).toBe('neighborhood');
+    expect(bridge.getZoneForCrop('basil')).toBe('village');
     expect(bridge.getZoneForCrop('nonexistent_crop')).toBeNull();
   });
 

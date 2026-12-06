@@ -111,20 +111,20 @@ try {
     return { ok: Boolean(next) && guides.beaconVisible, next, beacon: guides.objectiveTarget, trackerNext };
   });
 
-  await step('walk to the Neighborhood by tapping toward the gate', async () => {
+  await step('walk to the Village by tapping toward the gate', async () => {
     // Walk around the rowhouse: east side, then up to the gate.
     for (const target of [{ x: 3.0, z: -4.5 }, { x: 0.8, z: -7.6 }, { x: 0.6, z: -8.8 }]) {
       const scr = await town(({ x, z }) => window.gardenOS.town.project(x, z), target);
       await tapAt(scr.x, scr.y);
       await waitStill(8000);
-      if ((await st()).currentZone === 'neighborhood') break;
+      if ((await st()).currentZone === 'village') break;
     }
     await p.waitForTimeout(1500);
     const s = await st();
-    return { ok: s.currentZone === 'neighborhood', zone: s.currentZone, at: s.player.position };
+    return { ok: s.currentZone === 'village', zone: s.currentZone, at: s.player.position };
   });
 
-  await step('NPCs present in the Neighborhood with markers', async () => {
+  await step('NPCs present in the Village with markers', async () => {
     await p.waitForTimeout(800);
     const npcs = await town(() => window.gardenOS.town.getNpcs());
     await p.screenshot({ path: `${SHOTS}/${TAG}-02-neighborhood-npcs.png` });

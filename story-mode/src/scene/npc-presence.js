@@ -6,21 +6,18 @@
  * edge in fall, Lila in the gated greenhouse in winter) or nowhere at all
  * (Maya in winter). That made their quests unreachable. When the scheduled
  * zone is missing or still locked for the player, the NPC waits at their
- * neighborhood slot instead, so they can always be talked to.
+ * village street slot instead, so they can always be talked to.
  */
-import WORLD_MAP from 'specs/WORLD_MAP.json';
-
 import { getNPC, listAllNPCs } from '../data/npcs.js';
 import { villageResidentPresence } from '../game/village/village-residents.js';
+import { townStreetToVillage } from './town-street.js';
 import { evaluateZoneAccess } from './zone-manager.js';
 
-const FALLBACK_ZONE = 'neighborhood';
+const FALLBACK_ZONE = 'village';
 
 function getNeighborhoodSlot(npc) {
-  const slot = WORLD_MAP?.zones?.[FALLBACK_ZONE]?.npcSlots?.find((entry) => entry.npcId === npc.id);
-  if (slot?.position) return { ...slot.position };
   const scheduled = Object.values(npc.schedule ?? {}).find((entry) => entry?.zone === FALLBACK_ZONE);
-  return scheduled?.position ? { ...scheduled.position } : { x: 0, z: 2 };
+  return scheduled?.position ? { ...scheduled.position } : townStreetToVillage({ x: 0, z: 2 });
 }
 
 function resolveNpcPresence(npcId, state, { canEnterZone } = {}) {
