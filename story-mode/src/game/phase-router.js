@@ -1,6 +1,7 @@
 import { PHASES } from './state.js';
 import { Actions } from './store.js';
 import { advance, canAdvance, getPhaseLabel } from './phase-machine.js';
+import { isSandboxRules } from './play-rules.js';
 
 function createPhaseRouter({
   getState,
@@ -74,7 +75,7 @@ function createPhaseRouter({
       return false;
     }
 
-    if (state.campaign?.sandbox && trigger.type === 'chapter_start') {
+    if (isSandboxRules(state.campaign) && trigger.type === 'chapter_start') {
       setGameInputEnabled(true);
       updateHUD();
       return false;
@@ -118,7 +119,7 @@ function createPhaseRouter({
 
     if (!isGameInputEnabled() || cutsceneMachine.isActive()) return;
     if (!canAdvance(state.season)) {
-      if (state.season.phase === PHASES.PLANNING && state.season.season !== 'winter' && state.campaign?.sandbox) {
+      if (state.season.phase === PHASES.PLANNING && state.season.season !== 'winter' && isSandboxRules(state.campaign)) {
         showToast('Plant at least one crop before you start the season.', 2400, 'error');
       } else if (state.season.phase === PHASES.PLANNING && state.season.season !== 'winter') {
         const planted = state.season.grid.filter((cell) => cell.cropId !== null).length;

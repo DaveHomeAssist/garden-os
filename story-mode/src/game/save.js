@@ -7,6 +7,7 @@ import {
   saveModeOf,
   seasonFromStored,
 } from './save-envelope.js';
+import { isSandboxRules } from './play-rules.js';
 /**
  * Save System — Multi-slot localStorage persistence.
  * 3 independent save slots, each storing campaign + season state.
@@ -301,7 +302,7 @@ export function prepareCampaignForSave(campaign, { touch = true } = {}) {
       : [],
     gameMode: campaign.gameMode ?? 'story',
     village: normalizeVillageState(campaign.village),
-    ...(campaign.sandbox || campaign.freePlay ? {
+    ...(isSandboxRules(campaign) || campaign.freePlay ? {
       freePlay: normalizeFreePlayProgress(campaign.freePlay, {
         season: campaign.currentSeason ?? 'spring',
         seasonIndex: Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0,

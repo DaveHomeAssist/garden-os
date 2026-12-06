@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { FestivalEngine } from '../game/festivals.js';
 import { QuestEngine } from '../game/quest-engine.js';
-import { createSandboxState } from '../game/state.js';
+import { createGameState, createSandboxState } from '../game/state.js';
 import { Store } from '../game/store.js';
 import { addItemToInventoryState } from '../game/inventory.js';
 import { talkToVillageNpc } from '../game/village/village-npc-bridge.js';
@@ -43,6 +43,22 @@ describe('Free Play errands, festivals, and goals', () => {
     expect(store.getState().campaign.activeFestival?.id).toBe('bloom_festival');
     expect(quests.getGiverMarker('neighbor_pat')).toBe('offer');
     expect(talkToVillageNpc('neighbor_pat')).toBe(true);
+  });
+
+  it('shows the goals button on a story save', () => {
+    const state = createGameState();
+    state.season.phase = 'PLANNING';
+    const store = new Store(state);
+    controller = createQuestController({
+      store,
+      questEngine: new QuestEngine(store),
+      festivalEngine: new FestivalEngine(store),
+      cutsceneMachine: { isActive: () => false, start: () => true },
+      hudRoot: document.body,
+      showToast: () => {},
+    });
+    const tracker = document.querySelector('.quest-tracker');
+    expect(tracker.querySelector('[data-freeplay-goals]').textContent).toMatch(/Goals 0\//);
   });
 
   it('opens the goals sheet from the tracker without hiding Next when folded', () => {

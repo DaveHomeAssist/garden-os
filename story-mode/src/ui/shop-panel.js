@@ -7,6 +7,7 @@
 import { getCropById, getCropsForChapter, getRecipes } from '../data/crops.js';
 import { getSeedItemId, getItemDef, getInventoryItemCount } from '../game/inventory.js';
 import { getCropSellPrice, getCurrencyBalance, quotePantrySale } from '../game/village/village-economy.js';
+import { isSandboxRules } from '../game/play-rules.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -68,7 +69,7 @@ function getRecipeListings() {
 
 
 function getSellListings(campaign) {
-  if (!campaign?.sandbox) return [];
+  if (!isSandboxRules(campaign)) return [];
   const pantry = campaign.pantry ?? {};
   return Object.entries(pantry)
     .filter(([, count]) => count > 0)
@@ -244,7 +245,7 @@ export function createShopPanel(container) {
   // shopData.tabs limits which tabs show (e.g. the village seed box shows
   // only Seeds); shopData.tab picks the opening tab. Default: all, Seeds.
   function isSandbox() {
-    return Boolean(currentStore?.getState?.()?.campaign?.sandbox);
+    return isSandboxRules(currentStore?.getState?.()?.campaign);
   }
 
   function getVisibleTabs() {

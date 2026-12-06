@@ -76,6 +76,74 @@ try {
   assert.equal(sandbox.plantedCells.some((cell) => cell.cropId === 'lettuce'), true);
   assert.match(await sandboxPage.locator('#hud-chapter').innerText(), /free play/i);
   console.log('ok - legacy freeplay save continues as Sandbox with lettuce');
+
+  function envelope(mode, campaign, season) {
+    return {
+      version: 12,
+      mode,
+      chapter: campaign.currentChapter,
+      season: campaign.currentSeason,
+      zone: campaign.worldState.currentZone,
+      pose: { position: null, facingY: 0, insidePlot: false },
+      garden: { campaign: { ...campaign, mode, version: 12 }, season },
+    };
+  }
+  const v12Story = envelope('story', {
+    version: 12,
+    mode: 'story',
+    sandbox: false,
+    currentChapter: 6,
+    currentSeason: 'fall',
+    worldState: { currentZone: 'player_plot', visitedZones: ['player_plot'] },
+  }, {
+    chapter: 6,
+    season: 'fall',
+    phase: 'PLANNING',
+    grid: cells('tomato', 1),
+  });
+  const v12Sandbox = envelope('sandbox', {
+    version: 12,
+    mode: 'sandbox',
+    sandbox: true,
+    currentChapter: 99,
+    currentSeason: 'summer',
+    worldState: { currentZone: 'player_plot', visitedZones: ['player_plot'] },
+  }, {
+    chapter: 99,
+    season: 'summer',
+    phase: 'PLANNING',
+    grid: cells('carrot', 3),
+  });
+
+  const v12StoryPage = await browser.newPage({ viewport: { width: 960, height: 700 } });
+  await v12StoryPage.addInitScript((save) => {
+    localStorage.clear();
+    localStorage.setItem('gos-story-slot-1-campaign', JSON.stringify(save));
+  }, v12Story);
+  await v12StoryPage.goto(URL);
+  await v12StoryPage.locator('[data-slot="1"] [data-action="continue"]').click();
+  await v12StoryPage.waitForFunction(() => typeof window.render_game_to_text === 'function', null, { timeout: 90000 });
+  const continuedStory = JSON.parse(await v12StoryPage.evaluate(() => window.render_game_to_text()));
+  assert.equal(continuedStory.chapter, 6);
+  assert.equal(continuedStory.season, 'fall');
+  assert.equal(continuedStory.plantedCells.some((cell) => cell.cropId === 'tomato'), true);
+  assert.match(await v12StoryPage.locator('#hud-chapter').innerText(), /ch 6/i);
+  console.log('ok - v12 story envelope continues at chapter 6 with tomato');
+
+  const v12SandboxPage = await browser.newPage({ viewport: { width: 960, height: 700 } });
+  await v12SandboxPage.addInitScript((save) => {
+    localStorage.clear();
+    localStorage.setItem('gos-freeplay-campaign', JSON.stringify(save));
+  }, v12Sandbox);
+  await v12SandboxPage.goto(URL);
+  await v12SandboxPage.locator('[data-slot="freeplay"] [data-action="continue"]').click();
+  await v12SandboxPage.waitForFunction(() => typeof window.render_game_to_text === 'function', null, { timeout: 90000 });
+  const continuedSandbox = JSON.parse(await v12SandboxPage.evaluate(() => window.render_game_to_text()));
+  assert.equal(continuedSandbox.chapter, 99);
+  assert.equal(continuedSandbox.season, 'summer');
+  assert.equal(continuedSandbox.plantedCells.some((cell) => cell.cropId === 'carrot'), true);
+  assert.match(await v12SandboxPage.locator('#hud-chapter').innerText(), /free play/i);
+  console.log('ok - v12 sandbox envelope continues as Sandbox with carrot');
 } finally {
   await browser.close();
 }

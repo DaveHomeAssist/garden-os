@@ -158,7 +158,7 @@ export function normalizeFreePlayProgress(raw, { season = 'spring', seasonIndex 
 }
 
 export function ensureFreePlayProgress(campaign) {
-  if (!campaign?.sandbox) return null;
+  if (!campaign) return null;
   const seasonIndex = Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0;
   campaign.freePlay = normalizeFreePlayProgress(campaign.freePlay, {
     season: campaign.currentSeason ?? 'spring',
@@ -191,7 +191,7 @@ function grantBountyCoins(campaign, amount, bounty, seasonIndex) {
  * are not paid twice.
  */
 export function applyFreePlayHarvest(campaign, { yieldCounts = {}, score = 0, grade = null, season = null } = {}) {
-  if (!campaign?.sandbox) return { claimed: [], coins: 0 };
+  if (!campaign) return { claimed: [], coins: 0 };
   const progress = ensureFreePlayProgress(campaign);
   const seasonIndex = progress.bountySeasonIndex;
   const seasonName = season ?? campaign.currentSeason ?? 'spring';
@@ -235,7 +235,7 @@ export function applyFreePlayHarvest(campaign, { yieldCounts = {}, score = 0, gr
 
 /** New repeatable bounties for the season index already stored on the campaign. */
 export function refreshFreePlayBounties(campaign) {
-  if (!campaign?.sandbox) return null;
+  if (!campaign) return null;
   const seasonIndex = Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0;
   const season = campaign.currentSeason ?? 'spring';
   const previous = campaign.freePlay ?? {};
@@ -247,12 +247,10 @@ export function refreshFreePlayBounties(campaign) {
 }
 
 export function summarizeFreePlayGoals(campaign) {
-  const progress = campaign?.sandbox
-    ? normalizeFreePlayProgress(campaign.freePlay, {
-      season: campaign.currentSeason ?? 'spring',
-      seasonIndex: Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0,
-    })
-    : normalizeFreePlayProgress(null);
+  const progress = normalizeFreePlayProgress(campaign?.freePlay, {
+    season: campaign?.currentSeason ?? 'spring',
+    seasonIndex: Number.isInteger(campaign?.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0,
+  });
   return {
     found: progress.collection.length,
     total: CANONICAL_CROP_IDS.length,

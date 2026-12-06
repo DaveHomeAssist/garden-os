@@ -2,6 +2,7 @@
  * Season Calendar — compact field-kit status card for year, season, and beat.
  */
 import { getChapterTitle } from './chapter-text.js';
+import { isSandboxRules } from '../game/play-rules.js';
 
 const CAMPAIGN_YEARS = 3;
 
@@ -89,7 +90,7 @@ export function updateSeasonCalendar(state) {
   const chapter = state.campaign.currentChapter;
   const season = state.season.season;
   const phase = state.season.phase;
-  const isFreePlay = Boolean(state.campaign?.sandbox);
+  const isFreePlay = isSandboxRules(state.campaign);
   const year = isFreePlay
     ? getFreePlayYear(state.campaign)
     : Math.min(CAMPAIGN_YEARS, Math.max(1, Math.ceil(chapter / 4)));

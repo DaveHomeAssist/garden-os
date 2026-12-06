@@ -13,6 +13,7 @@ import { showHarvestReveal } from './harvest-reveal.js';
 import { showBackpackPanel } from './backpack-panel.js';
 import { SEASON_LABELS } from './ui-constants.js';
 import { getRotatedSeasonLabel } from './ui-data-builders.js';
+import { isSandboxRules } from '../game/play-rules.js';
 import { getProfileRecipeName } from '../data/player-profile.js';
 
 /** H4: save-derived lists can be any JSON type; treat non-arrays as empty. */
@@ -144,7 +145,7 @@ export function createOverlayScreens(ctx) {
     overlayContainer?.querySelector('#season-transition-overlay')?.remove();
 
     const state = ctx.getState();
-    const isSandbox = state.campaign?.sandbox;
+    const isSandbox = isSandboxRules(state.campaign);
     // H3: chapter and season come from the save; keep them in range and
     // escape them before they reach innerHTML.
     const parsedChapter = Number.parseInt(state.campaign?.currentChapter, 10);

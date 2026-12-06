@@ -13,6 +13,7 @@
 import { addItemToInventoryState, getInventoryItemCount, removeItemFromInventoryState } from './inventory.js';
 import { getQuestSite, getSiteCrop } from '../data/quest-sites.js';
 import { FESTIVALS } from '../data/festivals-data.js';
+import { isSandboxRules } from './play-rules.js';
 
 const QUEST_LEDGER_VERSION = 1;
 
@@ -103,7 +104,7 @@ const STORY_CAMPAIGN_YEARS = getCampaignYear(12);
  * past the campaign and do not reuse years 1–3.
  */
 function progressYear(campaign) {
-  if (campaign?.sandbox) {
+  if (isSandboxRules(campaign)) {
     const index = Number.isInteger(campaign.freePlaySeasonIndex) ? campaign.freePlaySeasonIndex : 0;
     const freeYear = Math.floor(Math.max(0, index) / 4) + 1;
     return campaign.postCampaign ? STORY_CAMPAIGN_YEARS + freeYear : freeYear;

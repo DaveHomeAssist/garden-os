@@ -70,6 +70,7 @@ import {
   COTTAGE_ZONE_ID,
 } from '../scene/zones/cottage-interior.js';
 import { isOneWorldEnabled } from '../game/one-world.js';
+import { isSandboxRules, isStoryActive } from '../game/play-rules.js';
 import { createVillageSession, isGardenInputBlocked } from './village-session.js';
 import { VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
 import {
@@ -1263,7 +1264,7 @@ function bindUI({
       // Free Play: the harvest leaves compost scraps for the village bin (plant
       // matter per harvested or failed cell, dried leaves at season end). The
       // flag on the result stops a re-opened reveal from paying out twice.
-      if (draft.campaign.sandbox && !result.compostScrapsAwarded) {
+      if (isSandboxRules(draft.campaign) && !result.compostScrapsAwarded) {
         const scraps = getHarvestCompostScraps(result);
         let inventoryState = draft.campaign.inventory;
         for (const [itemId, count] of Object.entries(scraps)) {
@@ -1801,7 +1802,7 @@ function bindUI({
     // building or showing the reveal restores input and the HUD.
     try {
       finalizeHarvestProgression();
-      if (state.campaign.sandbox) {
+      if (isSandboxRules(state.campaign)) {
         const result = state.season.harvestResult;
         const units = Object.values(result?.yieldCounts ?? {}).reduce((sum, n) => sum + n, 0)
           || (result?.yieldList?.length ?? 0);
@@ -1867,7 +1868,7 @@ function bindUI({
     const overlayContainer = document.getElementById('overlay-container');
     overlayContainer?.querySelector('#season-transition-overlay')?.remove();
 
-    const isSandbox = state.campaign?.sandbox;
+    const isSandbox = isSandboxRules(state.campaign);
     // H3: chapter and season come from the save; keep them in range and
     // escape them before they reach innerHTML.
     const parsedChapter = Number.parseInt(state.campaign?.currentChapter, 10);
@@ -1953,7 +1954,7 @@ function bindUI({
 
     syncToolHUDVisibility();
 
-    if (hudChapter) hudChapter.textContent = state.campaign?.sandbox ? 'Free Play' : `Ch ${Math.min(state.campaign.currentChapter, 12)}`;
+    if (hudChapter) hudChapter.textContent = isStoryActive(state.campaign) ? `Ch ${Math.min(state.campaign.currentChapter, 12)}` : 'Free Play';
     if (hudPhase) hudPhase.textContent = getPhaseLabel(state.season.phase);
     const planted = state.season.grid.filter((cell) => cell.cropId !== null).length;
     const inVillage = isInVillage();
@@ -2024,7 +2025,7 @@ function bindUI({
       helperText = buildObjectiveText({
         phase: state.season.phase,
         season: state.season.season,
-        sandbox: Boolean(state.campaign?.sandbox),
+        sandbox: isSandboxRules(state.campaign),
         planted,
         bedSize: state.season.grid.length,
         winterReviewSeen: Boolean(state.season.winterReviewSeen),
@@ -2458,7 +2459,7 @@ function bindUI({
     return nearestPointOutsideBlockers(x, z, getZoneMovementBlockers(getCurrentZoneId()), WALK_CLEARANCE);
   }
 
-  const worldContextMenu = state.campaign?.sandbox
+  const worldContextMenu = isSandboxRules(state.campaign)
     ? createWorldContextMenu({
       onOutsideDismiss: (event) => {
         if (event?.target && viewport?.contains(event.target)) {
@@ -3141,7 +3142,7 @@ function bindUI({
     townSyncTimer -= dt;
     if (townSyncTimer <= 0) {
       townSyncTimer = 0.4;
-      cachedObjective = state.campaign?.sandbox ? null : questController.getNextObjective?.() ?? null;
+      cachedObjective = isStoryActive(state.campaign) ? questController.getNextObjective?.() ?? null : null;
       const zone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
       if (zone?.setNpcMarkers && zone.npcFigures) {
         zone.setNpcMarkers(Object.fromEntries(zone.npcFigures.map((figure) => [
@@ -3416,7 +3417,7 @@ function bindUI({
   syncPlayerTool();
   syncInteractionPresentation();
   loop.start();
-  if (state.campaign?.sandbox) {
+  if (isSandboxRules(state.campaign)) {
     setGameInputEnabled(true);
   } else {
     setGameInputEnabled(false);

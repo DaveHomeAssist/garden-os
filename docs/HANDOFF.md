@@ -3,7 +3,7 @@ Status: Active
 Document Version: 1.3
 Compatible With: Garden OS v5, Story Mode v1, Schema v3, Season Engine v4 (legacy)
 Owner: Dave Robertson
-Last Updated: 2026-12-04
+Last Updated: 2026-12-06
 Artifact Class: Ref
 ---
 
@@ -24,6 +24,10 @@ Approved product and technical calls governing `M2.1`–`M2.3` and later multipl
 4. **Character art direction (stylized procedural):** Keep characters stylized procedural, unifying NPCs (`npc-figure.js`) onto the `CHARACTER_TEMPLATE` / `buildCharacterModel()` pattern (`player-character.js`) so visiting player appearances serialize as tiny JSON palettes. Reserve Scaler's GLB/3D art budget for village buildings, props, and landmarks.
 5. **Story Mode vs. Free Play:** Keep separate save targets (`0–2` for Story and post-campaign *Keep gardening*; `'freeplay'` for the persistent online Free Play world; `cloud_gardens` stores one Free Play garden per user). Add optional one-way Story → Free Play cosmetic/keepsake carryover later without gating Free Play behind Story completion.
 6. **Economy & player safety:** Keep the already-unified single spendable currency (`campaign.currency.balance` coins) plus non-transferable `reputation`. **No open P2P trading** in Phases 1–3 (use daily-capped async neighbor gifts + server-verified NPC market + shared seasonal goals). **No free-text chat** — preset emotes/garden phrases only; expand `reserved_handles` with profanity filtering and a report flow before handles become public in `M2.3`.
+
+## Local integration — 2026-12-06
+
+Story and Sandbox share one ruleset (`story-mode/src/game/play-rules.js`). A story in progress still draws its chapter events, still needs eight crops to start a season, and still gates quests by chapter. Goals, bounties, and the crop collection are on every save. Keep Gardening sets `postCampaign` and leaves mode and chapter alone; later seasons rotate and draw the sandbox event pool. Older Keep Gardening saves that already set `sandbox` and chapter 99 still follow those rules. Selling pantry crops and compost scraps stay on the shared rules, so a story in progress still cannot sell. The save stays on its story slot.
 
 ## Local integration — 2026-12-02
 

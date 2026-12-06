@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Changed
+- Story and Sandbox now play by the same rules. Goals, bounties, and the almanac are on every save. A story still draws its chapter events and keeps chapter-gated quests until it ends; Keep Gardening stays on that save and then uses the sandbox event pool. The chapter label stays on the HUD while a story is active.
 - Story slots and the Free Play world now share one save. Opening an older save keeps a backup and continues it, and the title lists Story and Sandbox together. The title logo stays visible on a phone.
 - Rebuilt the Neighborhood's plain blocks as Gus's and Maya's houses (roofs, doors, name plaques, lit windows), Lila's cottage with a striped food-stall awning, a wildflower Corner Bed, a mailbox row with mint, and curb stones, so every forage spot has something to look at.
 - Made arriving in the Neighborhood or the Village say what is there, matching the World Map cards.
