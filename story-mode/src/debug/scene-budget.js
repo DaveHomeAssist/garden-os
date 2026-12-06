@@ -2,7 +2,9 @@
  * Scene budget probe (dev only, served by the vite dev server as
  * /scene-budget.html?quality=low|high). Builds each zone scene the way the
  * ZoneManager does, renders one frame at phone size, and publishes the draw
- * calls and triangles three.js reports as window.__sceneBudget. The CI gate
+ * calls and triangles three.js reports as window.__sceneBudget. Those totals
+ * include the shadow-map pass (every shadow caster is drawn again into the
+ * shadow map); shadowCalls/shadowTriangles show that share on its own. The CI gate
  * (tests/scene-budget.mjs) compares them with tests/scene-budget.json.
  *
  * Draw calls and triangles do not depend on the GPU, so a software GL
@@ -57,6 +59,22 @@ if (shot) {
 renderer.info.autoReset = false;
 document.getElementById('app').appendChild(renderer.domElement);
 
+// Shadow-pass draws. three.js draws every shadow caster again into the shadow
+// map inside renderer.render(), before the main pass. With info.autoReset on
+// (the game's setting) render() resets the counters after that pass, so
+// renderer.info.render.calls in the game never shows those draws. Here
+// autoReset is off and we reset before render(), so the totals include them;
+// wrapping shadowMap.render splits them out so the report can show both.
+let shadowPass = { calls: 0, triangles: 0 };
+const shadowRender = renderer.shadowMap.render.bind(renderer.shadowMap);
+renderer.shadowMap.render = (...args) => {
+  const calls0 = renderer.info.render.calls;
+  const tris0 = renderer.info.render.triangles;
+  shadowRender(...args);
+  shadowPass.calls += renderer.info.render.calls - calls0;
+  shadowPass.triangles += renderer.info.render.triangles - tris0;
+};
+
 const result = { quality, viewport: [WIDTH, HEIGHT], scenes: {}, errors: [] };
 
 const outerZones = {
@@ -98,11 +116,22 @@ async function measure(name, make) {
     if (instance.ready) await instance.ready;
     await new Promise((resolve) => setTimeout(resolve, 1500));
     for (let i = 0; i < 3; i += 1) instance.update?.(1 / 60);
+    // One frame that also refreshes the shadow map (the game refreshes it
+    // whenever a caster such as the gardener moves), so `calls`/`triangles`
+    // are the worst steady frame: main pass + shadow pass.
     const renderOnce = () => {
       renderer.info.reset();
+      shadowPass = { calls: 0, triangles: 0 };
+      renderer.shadowMap.needsUpdate = true;
       if (instance.render) instance.render(renderer);
       else renderer.render(instance.scene, instance.camera);
-      return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+      const { calls, triangles } = renderer.info.render;
+      return {
+        calls,
+        triangles,
+        shadowCalls: shadowPass.calls,
+        shadowTriangles: shadowPass.triangles,
+      };
     };
     // Set the aspect the way the game does (ui-binder syncTownGuides): the camera's
     // aspect, then fitCamera(aspect), which pulls an outer-zone camera back on a
@@ -126,6 +155,11 @@ async function measure(name, make) {
       triangles: phone.triangles,
       wideCalls: wide.calls,
       wideTriangles: wide.triangles,
+      // Breakdown only (already inside calls/triangles above): the shadow pass.
+      shadowCalls: phone.shadowCalls,
+      shadowTriangles: phone.shadowTriangles,
+      wideShadowCalls: wide.shadowCalls,
+      wideShadowTriangles: wide.shadowTriangles,
       ...countScene(instance.scene),
     };
     window.__lastScene = instance.scene;

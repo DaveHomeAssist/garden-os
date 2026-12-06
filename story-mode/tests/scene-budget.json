@@ -1,5 +1,5 @@
 {
-  "_comment": "Draw-call and triangle budget per scene, enforced by tests/scene-budget.mjs. Numbers come from three.js renderer.info on a 390x844 portrait frame (software GL gives the same counts as a phone GPU). `ceiling` is the 30 fps target for a ~2020 phone (iPhone SE 2, mid-range Android), which auto-detect puts on the `low` tier: published mobile guidance for 30 fps is about 100 to 150 draw calls and 150k to 300k triangles per frame (devforgeunity.com/performance-budget-calculator, assetbench.co.uk/guides/polygon-budgets, threejsresources.com/blog/why-is-my-three-js-scene-slow, read 2026-12-06). We sit at the low end of those bands. It is a guideline until it is checked on a real device. `ceilingExempt` names scenes held by the ratchet only, with the reason. `frameCeiling` covers the worst seamless frame: the Village plus the most expensive of `chunkScenes` (the outer areas that will stream in beside it) drawn together; the yard and the Neighborhood are not chunks. `scenes` is a ratchet at the measured values: a scene may not get worse; when one gets better, lower it with `node tests/scene-budget.mjs --write` in the same change and say why.",
+  "_comment": "Draw-call and triangle budget per scene, enforced by tests/scene-budget.mjs. Numbers come from three.js renderer.info on a 390x844 portrait frame (software GL gives the same counts as a phone GPU). `ceiling` is the 30 fps target for a ~2020 phone (iPhone SE 2, mid-range Android), which auto-detect puts on the `low` tier: published mobile guidance for 30 fps is about 100 to 150 draw calls and 150k to 300k triangles per frame (devforgeunity.com/performance-budget-calculator, assetbench.co.uk/guides/polygon-budgets, threejsresources.com/blog/why-is-my-three-js-scene-slow, read 2026-12-06). We sit at the low end of those bands. It is a guideline until it is checked on a real device. `ceilingExempt` names scenes held by the ratchet only, with the reason. `frameCeiling` covers the worst seamless frame: the Village plus the most expensive of `chunkScenes` (the outer areas that will stream in beside it) drawn together; the yard and the Neighborhood are not chunks. Draw calls and triangles include the shadow-map pass: every shadow caster is drawn a second time into the sun's shadow map, and the probe resets renderer.info before render() with autoReset off, so those draws are counted (the in-game renderer.info, with autoReset on, does not show them). `shadowCalls`/`shadowTriangles` give that share on its own and `shadowCalls` is ratcheted too. Only the Village high tier casts shadows today. `scenes` is a ratchet at the measured values: a scene may not get worse; when one gets better, lower it with `node tests/scene-budget.mjs --write` in the same change and say why.",
   "tolerance": {
     "calls": 3,
     "triangleRatio": 0.05
@@ -39,49 +39,65 @@
         "calls": 17,
         "triangles": 386,
         "wideCalls": 21,
-        "wideTriangles": 414
+        "wideTriangles": 414,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "meadow": {
         "calls": 35,
         "triangles": 1034,
         "wideCalls": 37,
-        "wideTriangles": 1162
+        "wideTriangles": 1162,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "riverside": {
         "calls": 36,
         "triangles": 1408,
         "wideCalls": 34,
-        "wideTriangles": 1322
+        "wideTriangles": 1322,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "forest_edge": {
         "calls": 42,
         "triangles": 1218,
         "wideCalls": 43,
-        "wideTriangles": 1282
+        "wideTriangles": 1282,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "greenhouse": {
         "calls": 24,
         "triangles": 406,
         "wideCalls": 23,
-        "wideTriangles": 342
+        "wideTriangles": 342,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "market_square": {
         "calls": 25,
         "triangles": 986,
         "wideCalls": 27,
-        "wideTriangles": 1010
+        "wideTriangles": 1010,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "festival_grounds": {
         "calls": 37,
         "triangles": 886,
         "wideCalls": 37,
-        "wideTriangles": 886
+        "wideTriangles": 886,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "village": {
-        "calls": 100,
+        "calls": 62,
         "triangles": 54158,
-        "wideCalls": 96,
-        "wideTriangles": 54140
+        "wideCalls": 58,
+        "wideTriangles": 54140,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       }
     },
     "high": {
@@ -89,49 +105,65 @@
         "calls": 17,
         "triangles": 386,
         "wideCalls": 21,
-        "wideTriangles": 414
+        "wideTriangles": 414,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "meadow": {
         "calls": 35,
         "triangles": 1034,
         "wideCalls": 37,
-        "wideTriangles": 1162
+        "wideTriangles": 1162,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "riverside": {
         "calls": 36,
         "triangles": 1408,
         "wideCalls": 34,
-        "wideTriangles": 1322
+        "wideTriangles": 1322,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "forest_edge": {
         "calls": 42,
         "triangles": 1218,
         "wideCalls": 43,
-        "wideTriangles": 1282
+        "wideTriangles": 1282,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "greenhouse": {
         "calls": 24,
         "triangles": 406,
         "wideCalls": 23,
-        "wideTriangles": 342
+        "wideTriangles": 342,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "market_square": {
         "calls": 25,
         "triangles": 986,
         "wideCalls": 27,
-        "wideTriangles": 1010
+        "wideTriangles": 1010,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "festival_grounds": {
         "calls": 37,
         "triangles": 886,
         "wideCalls": 37,
-        "wideTriangles": 886
+        "wideTriangles": 886,
+        "shadowCalls": 0,
+        "shadowTriangles": 0
       },
       "village": {
-        "calls": 163,
+        "calls": 87,
         "triangles": 111256,
-        "wideCalls": 159,
-        "wideTriangles": 111238
+        "wideCalls": 83,
+        "wideTriangles": 111238,
+        "shadowCalls": 25,
+        "shadowTriangles": 47658
       }
     }
   }

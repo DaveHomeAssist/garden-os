@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Changed
+- The gardener's face shows when she walks toward the camera: the sun hat now sits pushed back (brim front tipped up 12°), so the eyes clear the brim from the 50° camera instead of hiding under it. Her default shirt is now brick red (`#6c2d1f`) instead of sage, so she stands out on the spring lawn (3.4:1 contrast, was 1.03:1). The model draws as 8 meshes (one per joint, baked vertex colours, one material) instead of 46, with the same 9,724 triangles and the same animations. The scene budget gate now reports the shadow-map pass on its own and ratchets it.
 - When the meadow is still locked, Maya waits in her yard west of the door, not on the Hollyhock and Bramble junction.
 - Gus's house, Maya's house and Lila's cottage now stand in the yards beside Bramble Lane and Hollyhock Avenue, not on the pavement. The mailbox, corner bed, curb stones, notice board, big oak, and the neighbors who stand with them moved off the streets with the houses.
 - The next step now shows an arrow and a distance, on the screen, the minimap, and the World Map. Tap the arrow to walk that way. Village signs name the gardens and the streets, and each Village gate names where it goes, including when that place is still locked.

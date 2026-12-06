@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getPlayerProfilePalette, normalizePlayerProfile } from '../data/player-profile.js';
 import { createPlantAction, facingToward, lerpAngle } from './plant-action.js';
 import { createCharacterActions } from './character-actions.js';
@@ -11,7 +12,9 @@ export const CHARACTER_TEMPLATE = {
   palette: {
     skin: 0xd8b08c,
     hat: 0x6d4d33,
-    shirt: 0x7f9a62,
+    // Brick shirt: 3.4:1 WCAG luminance contrast on the spring lawn (grassMid
+    // 0x76a046). The old sage 0x7f9a62 was 1.03:1 and the body vanished in the grass.
+    shirt: 0x6c2d1f,
     apron: 0xc9b072,
     pants: 0x4a5b76,
     boots: 0x38281d,
@@ -29,6 +32,42 @@ export const CHARACTER_TEMPLATE = {
 const shadeHex = (hex, factor) => new THREE.Color(hex).multiplyScalar(factor).getHex();
 const blushHex = (skinHex) => new THREE.Color(skinHex).lerp(new THREE.Color(0xe2574d), 0.38).getHex();
 
+// Hat brim tilted front-up so the eyes clear the brim from the 50 degree
+// follow camera when the gardener walks toward it. The whole hat tilts about
+// the brim centre (a pushed-back sun hat), so crown and band stay seated.
+export const HAT_TILT = THREE.MathUtils.degToRad(12);
+
+// Joint groups. Every mesh under one joint is baked into a single mesh with
+// per-vertex colour, so the gardener costs one draw per joint instead of one
+// per part, and the joints still animate as before.
+const JOINT_NAMES = ['torso', 'head', 'arm-l', 'arm-r', 'leg-l', 'leg-r', 'knee-l', 'knee-r'];
+
+/**
+ * One material for the whole gardener: vertex colours (linear, like every
+ * three.js colour attribute) plus a `surface` attribute carrying each part's
+ * roughness (x) and an unlit mix (y). y = 1 draws the vertex colour unlit,
+ * the way the old MeshBasicMaterial eye glints did.
+ */
+export function createGardenerMaterial() {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+  material.name = 'gardener-vertex-colour';
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 surface;\nvarying vec2 vSurface;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSurface = surface;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vSurface;')
+      .replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\n\tvec3 gardenerGlow = diffuseColor.rgb * vSurface.y;\n\tdiffuseColor.rgb *= 1.0 - vSurface.y;',
+      )
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = vSurface.x;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += gardenerGlow;');
+  };
+  material.customProgramCacheKey = () => 'gardener-vertex-surface-v1';
+  return material;
+}
+
 // Proportion targets (rig-local units, character ~0.84 tall with hat):
 // hips at y 0.34, head center at y 0.66, roughly 3 heads tall — short legs,
 // round torso, oversized head. Adjacent parts always overlap so animation
@@ -39,27 +78,33 @@ export function buildCharacterModel(options = {}) {
 
   const rig = new THREE.Group();
 
-  const mat = (color, roughness = 0.85) =>
-    new THREE.MeshStandardMaterial({ color, roughness });
+  // Tones (one per old material): a linear colour and a roughness. Parts
+  // reference a tone by key; the baked colour attribute is painted from it.
+  const tone = (color, roughness = 0.85, glow = 0) => ({ color: new THREE.Color(color), roughness, glow });
 
-  const materials = {
-    skin: mat(palette.skin, 0.82),
-    skinShade: mat(shadeHex(palette.skin, 0.88), 0.82),
-    blush: mat(blushHex(palette.skin), 0.95),
-    hair: mat(palette.hair, 0.9),
-    shirt: mat(palette.shirt, 0.78),
-    shirtAccent: mat(shadeHex(palette.shirt, 0.84), 0.82),
-    apron: mat(palette.apron, 0.92),
-    apronShade: mat(shadeHex(palette.apron, 0.86), 0.9),
-    pants: mat(palette.pants, 0.84),
-    pantsCuff: mat(shadeHex(palette.pants, 0.84), 0.88),
-    boots: mat(palette.boots, 0.92),
-    hat: mat(palette.hat, 0.88),
-    hatBand: mat(shadeHex(palette.hat, 0.68), 0.86),
-    sprout: mat(0x69a34e, 0.78),
-    eyes: mat(palette.eyes, 0.4),
-    mouth: mat(palette.mouth, 0.6),
+  const tones = {
+    skin: tone(palette.skin, 0.82),
+    skinShade: tone(shadeHex(palette.skin, 0.88), 0.82),
+    blush: tone(blushHex(palette.skin), 0.95),
+    hair: tone(palette.hair, 0.9),
+    shirt: tone(palette.shirt, 0.78),
+    shirtAccent: tone(shadeHex(palette.shirt, 0.84), 0.82),
+    apron: tone(palette.apron, 0.92),
+    apronShade: tone(shadeHex(palette.apron, 0.86), 0.9),
+    pants: tone(palette.pants, 0.84),
+    pantsCuff: tone(shadeHex(palette.pants, 0.84), 0.88),
+    boots: tone(palette.boots, 0.92),
+    hat: tone(palette.hat, 0.88),
+    hatBand: tone(shadeHex(palette.hat, 0.68), 0.86),
+    sprout: tone(0x69a34e, 0.78),
+    eyes: tone(palette.eyes, 0.4),
+    mouth: tone(palette.mouth, 0.6),
+    glint: tone(0xfff6e8, 1, 1),
   };
+  // Kept under the old name: materials.<key>.color is the tone's colour.
+  const materials = tones;
+  const material = createGardenerMaterial();
+  const hatTilt = options.hatTilt ?? HAT_TILT;
 
   // Retint the whole model from a partial palette; derived tints (nose shade,
   // blush, hat band, cuffs, straps) follow their base color automatically.
@@ -87,11 +132,14 @@ export function buildCharacterModel(options = {}) {
       materials.hat.color.setHex(next.hat);
       materials.hatBand.color.setHex(shadeHex(next.hat, 0.68));
     }
+    paint();
   }
 
-  const addMesh = (parent, geometry, material) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.castShadow = true;
+  // Parts are built as plain meshes under their joint (easy to place), then
+  // baked into one mesh per joint by bakeJoints() below.
+  const addMesh = (parent, geometry, partTone) => {
+    const mesh = new THREE.Mesh(geometry);
+    mesh.userData.tone = partTone;
     parent.add(mesh);
     return mesh;
   };
@@ -104,9 +152,9 @@ export function buildCharacterModel(options = {}) {
   const hips = addMesh(torsoPivot, new THREE.SphereGeometry(0.1, 18, 14), materials.pants);
   hips.scale.set(1.05, 0.62, 0.88);
 
-  const torso = addMesh(torsoPivot, new THREE.CapsuleGeometry(0.095, 0.09, 8, 16), materials.shirt);
-  torso.scale.set(1.12, 0.85, 0.88);
-  torso.position.y = 0.15;
+  const torsoBody = addMesh(torsoPivot, new THREE.CapsuleGeometry(0.095, 0.09, 8, 16), materials.shirt);
+  torsoBody.scale.set(1.12, 0.85, 0.88);
+  torsoBody.position.y = 0.15;
 
   const collar = addMesh(torsoPivot, new THREE.CylinderGeometry(0.06, 0.075, 0.036, 14), materials.shirtAccent);
   collar.name = 'gardener-collar';
@@ -165,14 +213,13 @@ export function buildCharacterModel(options = {}) {
   hair.position.set(0, 0.03, -0.015);
 
   // Face sits on +z, the rig's forward side.
-  const glintMat = new THREE.MeshBasicMaterial({ color: 0xfff6e8 });
   for (const side of [-1, 1]) {
     const eye = addMesh(headPivot, new THREE.SphereGeometry(0.0115, 12, 10), materials.eyes);
     eye.position.set(side * 0.034, 0.006, 0.086);
 
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0038, 8, 6), glintMat);
+    const glint = addMesh(headPivot, new THREE.SphereGeometry(0.0038, 8, 6), materials.glint);
+    glint.name = 'gardener-eye-glint';
     glint.position.set(side * 0.038, 0.01, 0.095);
-    headPivot.add(glint);
 
     const brow = addMesh(headPivot, new THREE.CapsuleGeometry(0.006, 0.02, 4, 8), materials.hair);
     brow.position.set(side * 0.035, 0.037, 0.083);
@@ -199,21 +246,28 @@ export function buildCharacterModel(options = {}) {
   mouth.rotation.z = Math.PI + (Math.PI - Math.PI * 0.72) / 2;
 
   if (features.hat) {
-    const brim = addMesh(headPivot, new THREE.CylinderGeometry(0.145, 0.148, 0.014, 24), materials.hat);
-    brim.position.y = 0.068;
-    const brimLip = addMesh(headPivot, new THREE.TorusGeometry(0.145, 0.007, 6, 24), materials.hat);
+    // Positions are relative to the brim centre (head y 0.068); negative x
+    // rotation lifts the front (+z) edge.
+    const hat = new THREE.Group();
+    hat.name = 'gardener-hat';
+    hat.position.y = 0.068;
+    hat.rotation.x = -hatTilt;
+    headPivot.add(hat);
+    const brim = addMesh(hat, new THREE.CylinderGeometry(0.145, 0.148, 0.014, 24), materials.hat);
+    brim.name = 'gardener-hat-brim';
+    const brimLip = addMesh(hat, new THREE.TorusGeometry(0.145, 0.007, 6, 24), materials.hat);
     brimLip.rotation.x = Math.PI / 2;
-    brimLip.position.y = 0.072;
-    const crown = addMesh(headPivot, new THREE.CylinderGeometry(0.08, 0.098, 0.082, 20), materials.hat);
-    crown.position.y = 0.114;
-    const crownTop = addMesh(headPivot, new THREE.SphereGeometry(0.08, 16, 8), materials.hat);
+    brimLip.position.y = 0.004;
+    const crown = addMesh(hat, new THREE.CylinderGeometry(0.08, 0.098, 0.082, 20), materials.hat);
+    crown.position.y = 0.046;
+    const crownTop = addMesh(hat, new THREE.SphereGeometry(0.08, 16, 8), materials.hat);
     crownTop.scale.set(1, 0.3, 1);
-    crownTop.position.y = 0.154;
-    const band = addMesh(headPivot, new THREE.CylinderGeometry(0.09, 0.102, 0.026, 20), materials.hatBand);
-    band.position.y = 0.082;
-    const hatLeaf = addMesh(headPivot, new THREE.CapsuleGeometry(0.008, 0.028, 4, 6), materials.sprout);
+    crownTop.position.y = 0.086;
+    const band = addMesh(hat, new THREE.CylinderGeometry(0.09, 0.102, 0.026, 20), materials.hatBand);
+    band.position.y = 0.014;
+    const hatLeaf = addMesh(hat, new THREE.CapsuleGeometry(0.008, 0.028, 4, 6), materials.sprout);
     hatLeaf.name = 'gardener-hat-sprout';
-    hatLeaf.position.set(0.095, 0.108, 0.026);
+    hatLeaf.position.set(0.095, 0.04, 0.026);
     hatLeaf.rotation.z = -0.45;
   }
 
@@ -270,7 +324,87 @@ export function buildCharacterModel(options = {}) {
     kneePivots.push(kneePivot);
   }
 
-  return { rig, torsoPivot, headPivot, armPivots, legPivots, kneePivots, torso, materials, applyPalette };
+  // --- Bake: one mesh per joint ------------------------------------------
+  const joints = [torsoPivot, headPivot, ...armPivots, ...legPivots, ...kneePivots];
+  joints.forEach((joint, i) => { joint.name = `gardener-joint-${JOINT_NAMES[i]}`; });
+  const jointSet = new Set(joints);
+  const parts = []; // { name, tone, mesh (baked), start, count }
+  const baked = {};
+  rig.updateMatrixWorld(true);
+  const toJoint = new THREE.Matrix4();
+  const partMatrix = new THREE.Matrix4();
+  joints.forEach((joint, i) => {
+    const sources = [];
+    const collect = (node) => {
+      node.children.forEach((child) => {
+        if (jointSet.has(child)) return; // a child joint bakes on its own
+        if (child.isMesh && child.userData.tone) sources.push(child);
+        else if (child.children.length) collect(child);
+      });
+    };
+    collect(joint);
+    toJoint.copy(joint.matrixWorld).invert();
+    const geometries = sources.map((src) => {
+      let geometry = src.geometry.index ? src.geometry.clone() : mergeVertices(src.geometry);
+      partMatrix.multiplyMatrices(toJoint, src.matrixWorld);
+      geometry.applyMatrix4(partMatrix);
+      const count = geometry.attributes.position.count;
+      geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+      geometry.setAttribute('surface', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+      return geometry;
+    });
+    const merged = mergeGeometries(geometries, false);
+    if (!merged) throw new Error(`gardener: could not merge joint ${JOINT_NAMES[i]}`);
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.name = `gardener-${JOINT_NAMES[i]}`;
+    mesh.castShadow = true;
+    mesh.userData.parts = [];
+    let start = 0;
+    sources.forEach((src, k) => {
+      const count = geometries[k].attributes.position.count;
+      parts.push({ name: src.name || null, tone: src.userData.tone, mesh, start, count });
+      if (src.name) mesh.userData.parts.push(src.name);
+      start += count;
+      geometries[k].dispose();
+      src.geometry.dispose();
+      src.removeFromParent();
+    });
+    // Drop helper groups (the hat) that only held baked parts.
+    [...joint.children].forEach((child) => {
+      if (!jointSet.has(child) && !child.isMesh && !child.children.length) child.removeFromParent();
+    });
+    joint.add(mesh);
+    baked[JOINT_NAMES[i]] = mesh;
+  });
+
+  // Write each part's tone into the baked colour and surface attributes.
+  function paint() {
+    const dirty = new Set();
+    parts.forEach(({ tone: t, mesh, start, count }) => {
+      const color = mesh.geometry.attributes.color;
+      const surface = mesh.geometry.attributes.surface;
+      for (let v = start; v < start + count; v += 1) {
+        color.setXYZ(v, t.color.r, t.color.g, t.color.b);
+        surface.setXY(v, t.roughness, t.glow);
+      }
+      dirty.add(mesh);
+    });
+    dirty.forEach((mesh) => {
+      mesh.geometry.attributes.color.needsUpdate = true;
+      mesh.geometry.attributes.surface.needsUpdate = true;
+    });
+  }
+  paint();
+
+  // The breathing scale used to act on the torso capsule alone; it now acts on
+  // the whole torso joint mesh (0.8% at most, so the collar moves ~2 mm).
+  const torso = baked.torso;
+  const partNames = parts.map((p) => p.name).filter(Boolean);
+
+  return {
+    rig, torsoPivot, headPivot, armPivots, legPivots, kneePivots, torso,
+    materials, material, meshes: Object.values(baked), partNames, applyPalette,
+  };
 }
 
 export function createPlayerCharacter(tracker = null, initialProfile = null) {
