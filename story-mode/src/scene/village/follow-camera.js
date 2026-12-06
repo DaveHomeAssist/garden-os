@@ -1,20 +1,75 @@
 /**
- * Village follow camera: fixed yaw (so WASD stays camera-relative and never
- * swings), pitch and distance chosen for the viewport aspect, frame-rate
- * independent damping, and a helper for the house cutaway test.
+ * Village follow camera: pitch and distance chosen for the viewport aspect,
+ * frame-rate independent damping, and a helper for the house cutaway test.
  *
  * Damping uses 1 - exp(-k * dt): N small steps land exactly where one big
  * step of the same total time does, so 30 fps and 144 fps feel the same and
  * a long frame can't overshoot or snap.
+ *
+ * Heading follow (Dec 2026, Dave picked "the camera turns to face the way the
+ * gardener is walking"): the camera starts at the fixed home yaw (0, behind
+ * the default view) and stays there while the gardener stands or shuffles.
+ * While the gardener walks, and the player has not orbited for a moment, the
+ * yaw eases round behind the walking direction: rate capped, accelerating in
+ * and slowing out, never when the gardener walks toward the camera (no spins).
+ * A drag on the view (or Z / X) orbits it by hand. getAzimuth() is the live
+ * yaw, so WASD, the touch stick and the objective arrow follow the view.
+ * Reduced motion or ?camera=fixed keeps the old fixed yaw.
  */
+const DEG = Math.PI / 180;
+
 export const FOLLOW_DEFAULTS = Object.freeze({
   pitchDeg: 50,
   distance: 11,
-  yaw: 0, // camera sits on +z of the player, looking toward -z (the default app view)
+  yaw: 0, // home yaw: camera sits on +z of the player, looking toward -z (the default app view)
   lookHeight: 0.7,
   lookAhead: 0, // metres: aim in front of the player, along the view, so the street leads the frame
   stiffness: 6, // 1/s
+  // Speed-scaled look-ahead along the walking direction (eased so a reversal never snaps).
+  leadTime: 0.4, // s of travel to lead by
+  leadMax: 2, // m (portrait blends to PORTRAIT_FOLLOW.leadMax)
+  leadMinSpeed: 0.3, // m/s: below this the lead eases back to 0
+  leadRate: 3, // 1/s
+  // Dead zone: small steps and turning on the spot leave the camera still.
+  deadZone: 0.5, // m: the follow engages once the player is this far from the target
+  settle: 0.05, // m: ...and lets go once it is back this close with the player stopped
+  deadZoneRelease: 2, // 1/s: on engaging, the dead-zone slack is let out at this rate, so the camera eases off instead of lurching
+  // A jump bigger than this in one update is a teleport: snap, no smear.
+  snapDistance: 4, // m
+  velocityRate: 10, // 1/s smoothing for the walk-velocity estimate
+  // Heading follow (auto recenter behind the walking direction).
+  headingFollow: true,
+  recenterWait: 1, // s after the last manual orbit
+  recenterMinSpeed: 1, // m/s
+  recenterMaxError: 120 * DEG, // walking more toward the camera than this: leave the yaw alone
+  yawGain: 2.5, // 1/s: wanted turn rate per radian of error (slows into the target)
+  yawRateMax: 90 * DEG, // rad/s cap
+  yawAccel: 240 * DEG, // rad/s^2: eases into and out of a turn
 });
+
+/** Wrap an angle to (-PI, PI]. */
+export function wrapAngle(a) {
+  const t = Math.PI * 2;
+  let r = ((a + Math.PI) % t + t) % t - Math.PI;
+  if (r === -Math.PI) r = Math.PI;
+  return r;
+}
+
+/**
+ * Raw input (x right, z down the screen, as WASD / the stick give it) to a
+ * world walk vector for camera yaw `azimuth`. Yaw 0 is the identity.
+ */
+export function cameraRelativeInput(x, z, azimuth = 0) {
+  if (!azimuth || (x === 0 && z === 0)) return { x, z };
+  const cos = Math.cos(azimuth);
+  const sin = Math.sin(azimuth);
+  return { x: x * cos + z * sin, z: -x * sin + z * cos };
+}
+
+/** Yaw that puts the camera behind a player walking with velocity (vx, vz). */
+export function yawBehindHeading(vx, vz) {
+  return wrapAngle(Math.atan2(vx, vz) + Math.PI);
+}
 
 /**
  * Wide viewports (aspect >= 1, including desktop and phone landscape) keep
@@ -38,6 +93,7 @@ export const PORTRAIT_FOLLOW = Object.freeze({
   pitchDeg: 27,
   distance: 9.2,
   lookAhead: 1,
+  leadMax: 1,
   fov: 42,
 });
 
@@ -94,6 +150,7 @@ export function resolveFollowFrame(aspect, defaults = FOLLOW_DEFAULTS) {
     yaw: defaults.yaw,
     lookHeight: defaults.lookHeight,
     lookAhead: defaults.lookAhead ?? 0,
+    leadMax: defaults.leadMax ?? FOLLOW_DEFAULTS.leadMax,
     fov: wideFov,
     narrow: 0,
   };
@@ -105,6 +162,7 @@ export function resolveFollowFrame(aspect, defaults = FOLLOW_DEFAULTS) {
     yaw: defaults.yaw,
     lookHeight: defaults.lookHeight,
     lookAhead: lerp(defaults.lookAhead ?? 0, PORTRAIT_FOLLOW.lookAhead, t),
+    leadMax: lerp(defaults.leadMax ?? FOLLOW_DEFAULTS.leadMax, PORTRAIT_FOLLOW.leadMax, t),
     fov: lerp(wideFov, PORTRAIT_FOLLOW.fov, t),
     narrow: t,
   };
@@ -112,55 +170,168 @@ export function resolveFollowFrame(aspect, defaults = FOLLOW_DEFAULTS) {
 
 export function createFollowRig(options = {}) {
   const cfg = { ...FOLLOW_DEFAULTS, ...options };
-  let offset = followOffset(cfg);
   const target = { x: 0, y: cfg.lookHeight, z: 0 };
+  const prev = { x: 0, z: 0 };
+  const vel = { x: 0, z: 0 };
+  const lead = { x: 0, z: 0 };
+  let yaw = cfg.yaw ?? 0; // live yaw; cfg.yaw is the home yaw
+  let yawRate = 0;
+  let manualIdle = Infinity; // s since the last manual orbit
+  let following = false;
+  let slack = 0; // m of dead-zone slack still held after engaging
+  let inputLatch = null; // yaw held for camera-relative input while a move is held
+  let orbitedSinceLatch = false;
   let initialised = false;
+  let offset = followOffset({ ...cfg, yaw });
+
+  function refreshOffset() { offset = followOffset({ ...cfg, yaw }); }
 
   function aim() {
     const ahead = cfg.lookAhead ?? 0;
-    const yaw = cfg.yaw ?? 0;
     return {
-      x: target.x - Math.sin(yaw) * ahead,
+      x: target.x - Math.sin(yaw) * ahead + lead.x,
       y: target.y,
-      z: target.z - Math.cos(yaw) * ahead,
+      z: target.z - Math.cos(yaw) * ahead + lead.z,
     };
   }
 
-  function snap(pos) {
+  /**
+   * Hard cut to a pose (teleport, zone change, restore): no damping, no lead,
+   * no turn in flight. `{ yaw }` also cuts the yaw; `{ resetYaw: true }` cuts
+   * it back to the home yaw.
+   */
+  function snap(pos, opts = {}) {
     target.x = pos.x;
     target.y = (pos.y ?? 0) + cfg.lookHeight;
     target.z = pos.z;
+    prev.x = pos.x;
+    prev.z = pos.z;
+    vel.x = 0; vel.z = 0;
+    lead.x = 0; lead.z = 0;
+    following = false;
+    slack = 0;
+    yawRate = 0;
+    if (Number.isFinite(opts.yaw)) yaw = wrapAngle(opts.yaw);
+    else if (opts.resetYaw) yaw = wrapAngle(cfg.yaw ?? 0);
+    refreshOffset();
     initialised = true;
+  }
+
+  function updateYaw(dt, speed) {
+    manualIdle += dt;
+    let want = 0;
+    if (cfg.headingFollow && manualIdle >= cfg.recenterWait && speed >= cfg.recenterMinSpeed) {
+      const err = wrapAngle(yawBehindHeading(vel.x, vel.z) - yaw);
+      if (Math.abs(err) <= cfg.recenterMaxError) {
+        want = Math.max(-cfg.yawRateMax, Math.min(cfg.yawRateMax, err * cfg.yawGain));
+      }
+    }
+    const step = cfg.yawAccel * dt;
+    yawRate += Math.max(-step, Math.min(step, want - yawRate));
+    if (Math.abs(yawRate) < 1e-5 && want === 0) yawRate = 0;
+    if (yawRate !== 0) {
+      yaw = wrapAngle(yaw + yawRate * dt);
+      refreshOffset();
+    }
   }
 
   return {
     config: cfg,
     snap,
-    /** Replace pitch, distance, look-ahead (and optional yaw / look height). Offset updates immediately. */
+    /** Replace pitch, distance, look-ahead (and optional home yaw / look height). Offset updates immediately. */
     setFrame(next = {}) {
       if (Number.isFinite(next.pitchDeg)) cfg.pitchDeg = next.pitchDeg;
       if (Number.isFinite(next.distance)) cfg.distance = next.distance;
       if (Number.isFinite(next.yaw)) cfg.yaw = next.yaw;
       if (Number.isFinite(next.lookHeight)) cfg.lookHeight = next.lookHeight;
       if (Number.isFinite(next.lookAhead)) cfg.lookAhead = next.lookAhead;
-      offset = followOffset(cfg);
+      if (Number.isFinite(next.leadMax)) cfg.leadMax = next.leadMax;
+      refreshOffset();
+    },
+    /** Turn heading follow on or off (off keeps whatever yaw the camera has). */
+    setHeadingFollow(on) { cfg.headingFollow = Boolean(on); if (!on) yawRate = 0; },
+    /** Manual orbit by `delta` radians (drag / keys). Pauses the recenter for recenterWait. */
+    orbit(delta) {
+      if (!Number.isFinite(delta) || delta === 0) return;
+      yaw = wrapAngle(yaw + delta);
+      yawRate = 0;
+      manualIdle = 0;
+      orbitedSinceLatch = true;
+      refreshOffset();
     },
     /** Move the smoothed look target toward the player. */
     update(pos, dt) {
       if (!pos) return;
       if (!initialised) { snap(pos); return; }
-      const k = dampFactor(cfg.stiffness, dt);
-      target.x += (pos.x - target.x) * k;
-      target.y += ((pos.y ?? 0) + cfg.lookHeight - target.y) * k;
-      target.z += (pos.z - target.z) * k;
+      const d = Math.min(0.1, Math.max(0, Number.isFinite(dt) ? dt : 0));
+      const jump = Math.hypot(pos.x - prev.x, pos.z - prev.z);
+      if (jump > cfg.snapDistance) { snap(pos); return; }
+      if (d <= 0) return;
+
+      // Walk velocity from position deltas (works for keys, stick and tap-to-move alike).
+      const kv = dampFactor(cfg.velocityRate, d);
+      vel.x += (((pos.x - prev.x) / d) - vel.x) * kv;
+      vel.z += (((pos.z - prev.z) / d) - vel.z) * kv;
+      prev.x = pos.x;
+      prev.z = pos.z;
+      const speed = Math.hypot(vel.x, vel.z);
+
+      // Dead zone with hysteresis: engage past deadZone, let go once settled.
+      // On engaging, the follow goal starts where the camera already is (the
+      // slack) and the slack is let out over time, so the camera picks up
+      // speed smoothly instead of jumping at k x deadZone.
+      const gap = Math.hypot(pos.x - target.x, pos.z - target.z);
+      if (!following && gap > cfg.deadZone) {
+        following = true;
+        slack = cfg.deadZoneRelease > 0 ? gap : 0;
+      }
+      if (following && gap < cfg.settle && speed < cfg.leadMinSpeed) { following = false; slack = 0; }
+      if (following) {
+        slack = Math.min(gap, slack * Math.exp(-cfg.deadZoneRelease * d));
+        const hold = gap > 1e-9 ? slack / gap : 0;
+        const k = dampFactor(cfg.stiffness, d);
+        target.x += (pos.x - (pos.x - target.x) * hold - target.x) * k;
+        target.z += (pos.z - (pos.z - target.z) * hold - target.z) * k;
+      }
+      target.y += ((pos.y ?? 0) + cfg.lookHeight - target.y) * dampFactor(cfg.stiffness, d);
+
+      // Speed-scaled look-ahead, eased.
+      let gx = 0;
+      let gz = 0;
+      if (speed > cfg.leadMinSpeed) {
+        const len = Math.min(cfg.leadMax, cfg.leadTime * speed);
+        gx = (vel.x / speed) * len;
+        gz = (vel.z / speed) * len;
+      }
+      const kl = dampFactor(cfg.leadRate, d);
+      lead.x += (gx - lead.x) * kl;
+      lead.z += (gz - lead.z) * kl;
+
+      updateYaw(d, speed);
     },
     getTarget: () => ({ ...target }),
+    getLead: () => ({ ...lead }),
+    getVelocity: () => ({ ...vel }),
+    isFollowing: () => following,
     getPosition() {
       const at = aim();
       return { x: at.x + offset.x, y: at.y + offset.y, z: at.z + offset.z };
     },
-    /** Camera yaw for camera-relative input (0 = identity mapping). */
-    getAzimuth: () => cfg.yaw,
+    getAim: () => aim(),
+    /** Live camera yaw for camera-relative input and the objective arrow (0 = identity mapping). */
+    getAzimuth: () => yaw,
+    getYawRate: () => yawRate,
+    /**
+     * Yaw to map held movement input with. It is latched when a move starts and
+     * kept while the move is held, so holding D while the camera swings round
+     * walks a straight line instead of a spiral; a manual orbit while held
+     * re-latches. Pass moving=false when no move key / stick is held.
+     */
+    getInputAzimuth(moving) {
+      if (!moving) { inputLatch = null; return yaw; }
+      if (inputLatch === null || orbitedSinceLatch) { inputLatch = yaw; orbitedSinceLatch = false; }
+      return inputLatch;
+    },
     /** Apply to a three.js camera. */
     apply(camera) {
       const at = aim();

@@ -210,32 +210,48 @@ export function buildVillageSigns(layout, { state = null } = {}) {
   const planes = [];
   const solids = [];
 
-  function addLabel(caption, x, y, z, rotY, width, height) {
-    const index = captions.length;
-    captions.push(caption);
+  function addPlane(index, x, y, z, rotY, width, height) {
     const plane = new THREE.PlaneGeometry(width, height);
     plane.rotateY(rotY);
     plane.translate(x, y, z);
     planes.push({ geo: plane, index });
   }
 
+  /**
+   * One caption, printed on both faces of its board. The Village camera turns
+   * to follow the gardener, so a sign is often seen from behind; the back plane
+   * faces the other way (text reads left to right from there too) and shares
+   * the caption's atlas cell, in the same mesh, so no draw call is added.
+   * `back` is the back face point in world space.
+   */
+  function addLabel(caption, x, y, z, rotY, width, height, back = null) {
+    const index = captions.length;
+    captions.push(caption);
+    addPlane(index, x, y, z, rotY, width, height);
+    if (back) addPlane(index, back[0], back[1], back[2], rotY + Math.PI, width, height);
+  }
+  const backAt = (entry, local, rot) => {
+    const [bx, by, bz] = yawPoint(local[0], local[1], local[2], rot);
+    return [entry.x + bx, by, entry.z + bz];
+  };
+
   (layout?.entries ?? []).forEach((entry) => {
     const rot = entry.rotation ?? 0;
     if (entry.asset === 'plot_sign_blank') {
       solids.push({ geo: place(plotSignGeometry(), entry.x, entry.z, rot), cell: BOARD });
       const [lx, ly, lz] = yawPoint(0, 0.86, 0.09, rot);
-      addLabel(plotSignName(entry), entry.x + lx, ly, entry.z + lz, rot, 0.46, 0.26);
+      addLabel(plotSignName(entry), entry.x + lx, ly, entry.z + lz, rot, 0.46, 0.26, backAt(entry, [0, 0.86, 0.01], rot));
     }
     if (entry.asset === 'street_sign') {
       solids.push({ geo: place(streetSignGeometry(), entry.x, entry.z, rot), cell: POLE });
       const names = streetSignNames(entry);
       if (names[0]) {
         const [lx, ly, lz] = yawPoint(0.35, 2.32, 0.03, rot);
-        addLabel(names[0], entry.x + lx, ly, entry.z + lz, rot, 0.82, 0.16);
+        addLabel(names[0], entry.x + lx, ly, entry.z + lz, rot, 0.82, 0.16, backAt(entry, [0.35, 2.32, -0.03], rot));
       }
       if (names[1]) {
         const [lx, ly, lz] = yawPoint(0.03, 2.1, 0.35, rot);
-        addLabel(names[1], entry.x + lx, ly, entry.z + lz, rot + Math.PI / 2, 0.82, 0.16);
+        addLabel(names[1], entry.x + lx, ly, entry.z + lz, rot + Math.PI / 2, 0.82, 0.16, backAt(entry, [-0.03, 2.1, 0.35], rot));
       }
     }
   });
@@ -245,7 +261,8 @@ export function buildVillageSigns(layout, { state = null } = {}) {
     const lines = gateSignLines(exit, state);
     solids.push({ geo: place(streetSignGeometry(), exit.position.x, exit.position.z, 0), cell: POLE });
     const [lx, ly, lz] = yawPoint(0.35, 2.32, 0.03, 0);
-    addLabel(lines.join('\n'), exit.position.x + lx, ly, exit.position.z + lz, 0, 0.86, lines.length > 1 ? 0.34 : 0.18);
+    addLabel(lines.join('\n'), exit.position.x + lx, ly, exit.position.z + lz, 0, 0.86, lines.length > 1 ? 0.34 : 0.18,
+      backAt(exit.position, [0.35, 2.32, -0.03], 0));
   });
 
   const group = new THREE.Group();
