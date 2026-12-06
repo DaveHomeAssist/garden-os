@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Changed
+- Set the story in Oaklyn, New Jersey instead of South Philadelphia: neighbours, events and the chapter 2 intro now talk about Oaklyn, the borough, Newton Avenue, the White Horse Pike and a seed swap on Haddon Avenue in Collingswood. The Phillies stay. The summer track is now "Oaklyn Sun". A proposed map for extending the world toward Oaklyn Public School and downtown Collingswood is in `docs/let-it-grow/40-world-narrative/oaklyn-world-plan.md`.
 - The Neighborhood is no longer a place you travel to. Its houses, notice board, big oak, forage, and neighbors are on the Village street just south of home, and the World Map, quests, and old saves follow them there. You can talk to those neighbors during a story. Fast travel only offers places you have already walked to.
 - The Village now includes Gus's house, Maya's house, Lila's cottage, the corner bed, the mailbox row and the curb stones, just south of the home plot.
 - Story and Sandbox now play by the same rules. Goals, bounties, and the almanac are on every save. A story still draws its chapter events and keeps chapter-gated quests until it ends; Keep Gardening stays on that save and then uses the sandbox event pool. The chapter label stays on the HUD while a story is active.

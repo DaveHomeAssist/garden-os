@@ -25,13 +25,13 @@ ROUND 5 (sequential): P10
 ```
 PROJECT: Garden OS
 THESIS: Make a tiny space feel emotionally meaningful and strategically dense.
-TONE: No fantasy. No whimsy. Philadelphia backyard. Dry humor. Earned sentiment.
+TONE: No fantasy. No whimsy. Oaklyn, New Jersey backyard. Dry humor. Earned sentiment.
 TECH: Local-first browser app. Use the smallest architecture that delivers the
 product well; framework code, build tooling, or packages are allowed when the
 surface needs them. Offline-capable. localStorage or a stronger local store as
 needed.
 SCOPE: 12-chapter campaign (6-8 hour playthrough). 8x4 raised bed. 20 crops. 40 events.
-SETTING: South Philadelphia rowhome backyard. Mom is the default playable gardener returning to her own 8x4 raised bed. If the player customizes the profile, the story reads as their household, their garden, and their sauce recipe.
+SETTING: Oaklyn, New Jersey: a small Camden County borough across the river from Philadelphia, next door to Collingswood. A backyard behind a twin house. Mom is the default playable gardener returning to her own 8x4 raised bed. If the player customizes the profile, the story reads as their household, their garden, and their sauce recipe.
 CHARACTERS: Garden GURL (scoring judge, dry), Onion Man (emotional reactor, Phillies fan), Vegeman (chaos tutorial agent), Garden Critters (collective nuisance voice).
 ART DIRECTION: Editorial Realism + Graphic Overlays. Grounded backyard environment with bold comic character inserts and utility UI. Not cozy. Not children's game. Not fantasy.
 DESIGN PILLAR: Partial irreversibility. Once a season starts, most placements lock. Interventions are scarce. Consequences carry forward.
@@ -508,7 +508,7 @@ Distribution requirements:
 - At least 4 family/memory events
 
 CONSTRAINTS:
-- No magic. No apocalypse. Everything believable for a South Philly backyard.
+- No magic. No apocalypse. Everything believable for an Oaklyn backyard.
 - Events target specific zones, factions, or crop types — never the whole bed.
 - Every event must create a real decision (intervene or accept).
 - Commentary must match Voice Bible character constraints exactly.
@@ -777,7 +777,7 @@ CONSTRAINTS:
 - All animations must have reduced-motion fallbacks
 - The game must remain mechanically identical — this prompt only changes presentation
 
-The final file should be openable in any modern browser and immediately playable as a complete 12-chapter narrative strategy game about one raised bed in South Philadelphia.
+The final file should be openable in any modern browser and immediately playable as a complete 12-chapter narrative strategy game about one raised bed in Oaklyn, New Jersey.
 ```
 
 ---
