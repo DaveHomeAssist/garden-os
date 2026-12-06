@@ -704,7 +704,12 @@ function authorityAckToStoreAction(ack, currentState = null, record = null) {
     if (alreadyApplied) return null;
     return {
       meta: { authorityAck: true },
-      payload: { spawnPoint, toZone: data.currentZone },
+      // A seamless crossing's ack must not reset the player either (zone-travel.js).
+      payload: {
+        spawnPoint,
+        toZone: data.currentZone,
+        ...(record?.envelope?.payload?.seamless === true ? { seamless: true } : {}),
+      },
       type: 'ZONE_CHANGED',
     };
   }

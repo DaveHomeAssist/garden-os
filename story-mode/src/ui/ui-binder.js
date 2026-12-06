@@ -53,6 +53,7 @@ import {
   WORLD_ZONE_INTERACTABLES,
   ZONE_NAMES,
   applyZoneTravelState,
+  isSeamlessCrossing,
   getZoneMovementBounds,
   getZoneMovementBlockers,
   resolveSavedSpawnPoint,
@@ -317,7 +318,8 @@ function bindUI({
       zoneManager?.getActiveZoneInstance?.()?.setPlayerProfile?.(nextState.campaign.playerProfile);
     }
     if (action?.type === Actions.ZONE_CHANGED) {
-      syncPlayerMovementForZone(nextState.campaign.worldState?.currentZone);
+      // A seamless crossing keeps the world's walk bounds (the streamer owns them).
+      if (!isSeamlessCrossing(action)) syncPlayerMovementForZone(nextState.campaign.worldState?.currentZone);
       // Village engine setPlayerPose() (game layer restore / back to village) moves the walk sim.
       zoneManager?.getActiveZoneInstance?.()?.setPoseHandler?.((pose) => {
         const reset = playerController.reset({ x: pose.x, z: pose.z });
@@ -335,8 +337,8 @@ function bindUI({
       syncSeasonalAudio();
     }
     const zoneTravelPlayerState = applyZoneTravelState(action, nextState, { playerController, scene, interactionSystem });
-    if (zoneTravelPlayerState) {
-      simulationWorker.reset(zoneTravelPlayerState);
+    if (zoneTravelPlayerState || isSeamlessCrossing(action)) {
+      if (zoneTravelPlayerState) simulationWorker.reset(zoneTravelPlayerState);
       if (interactionSystem) syncWorldInteractables();
       updateHUD();
       interactionSystem?.update?.(0);

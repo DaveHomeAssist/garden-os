@@ -1,0 +1,149 @@
+{
+  "_comment": "Draw-call and triangle budget per scene, enforced by tests/scene-budget.mjs. Numbers come from three.js renderer.info on a 390x844 portrait frame (software GL gives the same counts as a phone GPU). `ceiling` is the 30 fps target for a ~2020 phone (iPhone SE 2, mid-range Android), which auto-detect puts on the `low` tier: published mobile guidance for 30 fps is about 100 to 150 draw calls and 150k to 300k triangles per frame (devforgeunity.com/performance-budget-calculator, assetbench.co.uk/guides/polygon-budgets, threejsresources.com/blog/why-is-my-three-js-scene-slow, read 2026-12-06). We sit at the low end of those bands. It is a guideline until it is checked on a real device. `frameCeiling` covers the worst seamless frame: the Village plus the most expensive of `chunkScenes` (the outer areas that will stream in beside it) drawn together; the yard and the Neighborhood are not chunks. `scenes` is a ratchet at the measured values: a scene may not get worse; when one gets better, lower it with `node tests/scene-budget.mjs --write` in the same change and say why.",
+  "tolerance": {
+    "calls": 3,
+    "triangleRatio": 0.05
+  },
+  "chunkScenes": [
+    "meadow",
+    "riverside",
+    "forest_edge",
+    "greenhouse",
+    "market_square",
+    "festival_grounds"
+  ],
+  "ceiling": {
+    "low": {
+      "calls": 120,
+      "triangles": 100000
+    },
+    "high": {
+      "calls": 200,
+      "triangles": 150000
+    }
+  },
+  "frameCeiling": {
+    "low": {
+      "calls": 150,
+      "triangles": 120000
+    },
+    "high": {
+      "calls": 240,
+      "triangles": 180000
+    }
+  },
+  "scenes": {
+    "low": {
+      "player_plot": {
+        "calls": 17,
+        "triangles": 386,
+        "wideCalls": 21,
+        "wideTriangles": 414
+      },
+      "neighborhood": {
+        "calls": 82,
+        "triangles": 12124,
+        "wideCalls": 161,
+        "wideTriangles": 24492
+      },
+      "meadow": {
+        "calls": 22,
+        "triangles": 744,
+        "wideCalls": 37,
+        "wideTriangles": 1162
+      },
+      "riverside": {
+        "calls": 12,
+        "triangles": 432,
+        "wideCalls": 34,
+        "wideTriangles": 1322
+      },
+      "forest_edge": {
+        "calls": 27,
+        "triangles": 822,
+        "wideCalls": 43,
+        "wideTriangles": 1282
+      },
+      "greenhouse": {
+        "calls": 19,
+        "triangles": 270,
+        "wideCalls": 23,
+        "wideTriangles": 342
+      },
+      "market_square": {
+        "calls": 13,
+        "triangles": 642,
+        "wideCalls": 27,
+        "wideTriangles": 1010
+      },
+      "festival_grounds": {
+        "calls": 25,
+        "triangles": 522,
+        "wideCalls": 37,
+        "wideTriangles": 886
+      },
+      "village": {
+        "calls": 93,
+        "triangles": 51020,
+        "wideCalls": 98,
+        "wideTriangles": 51080
+      }
+    },
+    "high": {
+      "player_plot": {
+        "calls": 17,
+        "triangles": 386,
+        "wideCalls": 21,
+        "wideTriangles": 414
+      },
+      "neighborhood": {
+        "calls": 82,
+        "triangles": 12124,
+        "wideCalls": 161,
+        "wideTriangles": 24492
+      },
+      "meadow": {
+        "calls": 22,
+        "triangles": 744,
+        "wideCalls": 37,
+        "wideTriangles": 1162
+      },
+      "riverside": {
+        "calls": 12,
+        "triangles": 432,
+        "wideCalls": 34,
+        "wideTriangles": 1322
+      },
+      "forest_edge": {
+        "calls": 27,
+        "triangles": 822,
+        "wideCalls": 43,
+        "wideTriangles": 1282
+      },
+      "greenhouse": {
+        "calls": 19,
+        "triangles": 270,
+        "wideCalls": 23,
+        "wideTriangles": 342
+      },
+      "market_square": {
+        "calls": 13,
+        "triangles": 642,
+        "wideCalls": 27,
+        "wideTriangles": 1010
+      },
+      "festival_grounds": {
+        "calls": 25,
+        "triangles": 522,
+        "wideCalls": 37,
+        "wideTriangles": 886
+      },
+      "village": {
+        "calls": 158,
+        "triangles": 108430,
+        "wideCalls": 163,
+        "wideTriangles": 108490
+      }
+    }
+  }
+}
