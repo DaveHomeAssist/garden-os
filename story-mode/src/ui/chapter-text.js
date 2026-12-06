@@ -26,7 +26,7 @@ const CHAPTERS = {
   },
   6: {
     title: "Full Sun",
-    narrative: "Peppers, tomatoes, eggplant — the fruiting crops demand everything. Full sun, deep water, no shade. The bed is loud with color. The Phillies are on the radio. Broad Street feels close.",
+    narrative: "Peppers, tomatoes, eggplant — the fruiting crops demand everything. Full sun, deep water, no shade. The bed is loud with color. The Phillies are on the radio. The ballpark is one bridge away.",
   },
   7: {
     title: "The Climbing Season",

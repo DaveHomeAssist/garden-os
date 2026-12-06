@@ -181,7 +181,7 @@
   },
   {
     "id": "S07",
-    "title": "Seed Swap on Passyunk",
+    "title": "Seed Swap on Haddon Avenue",
     "season": "spring",
     "category": "neighbor",
     "valence": "positive",
@@ -213,7 +213,7 @@
     "season": "spring",
     "category": "weather",
     "valence": "negative",
-    "description": "Sustained 25mph winds funnel down the alley between the rowhomes. Tall crops in the trellis rows get battered. Wind-sensitive crops take the worst of it.",
+    "description": "Sustained 25mph winds funnel down the driveway between the twins. Tall crops in the trellis rows get battered. Wind-sensitive crops take the worst of it.",
     "mechanicalEffect": {
       "channel": "cell_penalty",
       "target": {
@@ -768,7 +768,7 @@
     "season": "fall",
     "category": "weather",
     "valence": "positive",
-    "description": "Indian summer hits South Philly. 72 degrees in late October. The growing season extends. Every cool-season crop gets extra time and the bed looks better than it did in August.",
+    "description": "Indian summer hits Oaklyn. 72 degrees in late October. The growing season extends. Every cool-season crop gets extra time and the bed looks better than it did in August.",
     "mechanicalEffect": {
       "channel": "cell_buff",
       "target": {
