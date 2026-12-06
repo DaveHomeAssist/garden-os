@@ -427,11 +427,18 @@ body:has(#overlay-container > *) .quest-tracker {
   white-space: nowrap;
 }
 @media (max-width: 520px) {
-  /* Below the Next line and the phase note, above the tool row, left of the minimap. */
+  /* Below the Next line and the phase note, above the tool row, left of the minimap.
+     The village prompt sits on this same band, so the arrow steps aside while
+     that prompt is up and its Tap chip can be pressed. */
   .wayfinding-chip {
     top: auto;
-    bottom: calc(268px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(340px + env(safe-area-inset-bottom, 0px));
     left: max(8px, env(safe-area-inset-left, 0px));
     max-width: 46vw;
   }
+}
+
+body:has(#village-prompt.is-visible) .wayfinding-chip {
+  visibility: hidden;
+  pointer-events: none;
 }
