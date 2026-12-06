@@ -97,6 +97,16 @@ describe('createWalkAutopilot', () => {
     expect(onUnreachable).not.toHaveBeenCalled();
   });
 
+  it('reports opted-in blocked ground walks and clears the old target on a nearby tap', () => {
+    const { autopilot, onUnreachable } = createHarness();
+    autopilot.queue({ x: 5, z: 0, reportBlocked: true });
+    for (let i = 0; i < 80; i += 1) autopilot.getVector(1 / 60);
+    expect(onUnreachable).toHaveBeenCalledWith({ groundWalk: true });
+    autopilot.queue({ x: 5, z: 0 });
+    autopilot.queue({ x: 0, z: 0 });
+    expect(autopilot.hasTarget()).toBe(false);
+  });
+
   it('clear() drops the target so the next vector is zero', () => {
     const { autopilot } = createHarness();
     autopilot.queue({ x: 5, z: 0, radius: 0.5 });

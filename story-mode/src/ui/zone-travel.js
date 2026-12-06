@@ -1,5 +1,6 @@
 import WORLD_MAP from 'specs/WORLD_MAP.json';
 
+import { PLAYER_RADIUS, circleIntersectsRect } from '../engine/simulation-core.js';
 import { Actions } from '../game/store.js';
 import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
 import { VILLAGE_ZONE_ID, getVillageLayout } from '../scene/village/village-layout.js';
@@ -109,17 +110,38 @@ function getZoneMovementBlockers(zoneId, worldMap = WORLD_MAP) {
 function resolveZoneSpawnPoint(fromZone, toZone) {
   if (!toZone) return null;
 
+  const forwardExit = (WORLD_ZONE_INTERACTABLES[fromZone] ?? []).find((entry) => entry.zoneId === toZone);
+  // Both the automatic exit and the interaction use the authored garden arrival.
+  if (fromZone === 'neighborhood' && toZone === 'player_plot' && forwardExit?.spawnPoint) {
+    return clonePosition(forwardExit.spawnPoint);
+  }
+
   const reverseExit = (WORLD_ZONE_INTERACTABLES[toZone] ?? []).find((entry) => entry.zoneId === fromZone);
   if (reverseExit?.position) {
     return clonePosition(reverseExit.position);
   }
 
-  const forwardExit = (WORLD_ZONE_INTERACTABLES[fromZone] ?? []).find((entry) => entry.zoneId === toZone);
   if (forwardExit?.spawnPoint) {
     return clonePosition(forwardExit.spawnPoint);
   }
 
   return clonePosition(DEFAULT_ZONE_SPAWN_POINTS[toZone] ?? null);
+}
+
+function resolveSavedSpawnPoint(zoneId, position) {
+  if (zoneId !== 'player_plot' || !position) return position;
+
+  const { x, z } = position;
+  const bounds = getZoneMovementBounds(zoneId);
+  const blocked = getZoneMovementBlockers(zoneId).some((blocker) => (
+    circleIntersectsRect(x, z, PLAYER_RADIUS, blocker)
+  ));
+  if (Number.isFinite(x) && Number.isFinite(z)
+    && x >= bounds.minX && x <= bounds.maxX
+    && z >= bounds.minZ && z <= bounds.maxZ && !blocked) {
+    return position;
+  }
+  return clonePosition(DEFAULT_ZONE_SPAWN_POINTS[zoneId]);
 }
 
 function applyZoneTravelState(action, nextState, controllers = {}) {
@@ -150,5 +172,6 @@ export {
   getZoneExitInteractables,
   getZoneMovementBounds,
   getZoneMovementBlockers,
+  resolveSavedSpawnPoint,
   resolveZoneSpawnPoint,
 };

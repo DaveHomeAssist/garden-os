@@ -17,6 +17,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 - Story Mode's high-quality yard is cheaper to draw without changing the layout or controls: pixel ratio caps at 1.5, antialiasing lives only on the colour-grade pass (2x, not a second full-screen MSAA buffer), the 2048² sun shadow updates when the sun or a moving character changes rather than every frame, grass no longer samples that shadow map, and the lawn mesh is 32×32 instead of 128×128. A Mid graphics preset now sits between High and Low in the pause menu.
 
 ### Added
+- Marked the Neighborhood exit to Your Garden and showed feedback when a tap-to-walk route is blocked.
 - Added a playable V1 Cottage Interior (`Your Cottage`, entered via `E` or click at the backyard porch steps in Story Mode and Free Play) with a sunlit Kitchen & Mudroom diorama, smooth follow camera, indoor minimap floorplan, and six interactive stations: Kitchen Counter (Crafting/Recipes), Brick Hearth & Keepsake Mantel Shelf (displays earned trophies), Calvin's Hearth Bed (inspect & pet Calvin indoors), Garden Journal Desk, Mudroom Wardrobe Mirror (live Gardener Profile customizer), and the Back Porch Doormat exit.
 - Made Calvin and seven backyard objects (Cedar Wheelbarrow, Cedar Rain Barrel, Oak-Shade Garden Bench, Fence-Post Birdhouse, Copper Watering Can, Garden Tool Corner, and Cottage Doorstep Pots) inspectable in Story Mode and Free Play via walk-up `E` prompts, direct click/tap, or right-click menu — complete with Calvin's portrait, season-aware field notes, and a live `Pet Calvin` reaction with happy tail wag and hop animations.
 - Added a collapsible 2D corner minimap HUD (`#hud-minimap`) for the Free Play Village and Story Mode exploration zones showing streets, buildings, plots, shops/exits, live NPC locations with `!`/`?` quest markers, player facing cone, and one-click World Map (`M`) access.
@@ -34,6 +35,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ### Fixed
 - Kept long Story Mode garden-bed labels inside their markers without moving the labels.
+- Returned players from the Neighborhood to a clear spot beside the raised bed and recovered saves that placed players inside the bed.
 - Fixed Free Play village NPC prompts (`Talk to Old Gus`, etc.) failing to open dialogue by preserving `npcId` and `plotId` in the village trigger adapter and ignoring duplicate `E` presses while a dialogue panel is open.
 - Hid the Free Play village prompt while NPC dialogue is open and disabled public production source maps by default in `story-mode/` (`VITE_SOURCEMAP=true` opts in).
 - On a phone-shaped screen, the village camera sits lower and a little closer so the character reads as a person and the street ahead stays in view, instead of a near top-down sliver. Desktop and landscape framing is unchanged.
