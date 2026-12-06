@@ -32,10 +32,12 @@ export const CHARACTER_TEMPLATE = {
 const shadeHex = (hex, factor) => new THREE.Color(hex).multiplyScalar(factor).getHex();
 const blushHex = (skinHex) => new THREE.Color(skinHex).lerp(new THREE.Color(0xe2574d), 0.38).getHex();
 
-// Hat brim tilted front-up so the eyes clear the brim from the 50 degree
-// follow camera when the gardener walks toward it. The whole hat tilts about
-// the brim centre (a pushed-back sun hat), so crown and band stay seated.
-export const HAT_TILT = THREE.MathUtils.degToRad(12);
+// Hat brim tilted front-up so the eyes and brows clear the brim from the
+// 50 degree follow camera when the gardener walks toward it. The whole hat
+// tilts about the brim centre (a pushed-back sun hat), so crown and band
+// stay seated. 12° cleared the eyes (100% at 50°) but hid the brows (0%);
+// 20° leaves the brows open (~97%) without tipping the brim off the head.
+export const HAT_TILT = THREE.MathUtils.degToRad(20);
 
 // Joint groups. Every mesh under one joint is baked into a single mesh with
 // per-vertex colour, so the gardener costs one draw per joint instead of one

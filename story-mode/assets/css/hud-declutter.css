@@ -126,10 +126,53 @@ body[data-story-screen="play"] #phase-helper.is-dismissed {
     top: var(--hud-objective-bottom, calc(200px + env(safe-area-inset-top, 0px)));
   }
 
-  /* Collapsed minimap: just the pill. */
+  /* Collapsed minimap: just the pill. The 900px overlay rule pins width at
+     118px, which truncated "Village" to "VILL...". Let the pill grow to
+     fit the zone name, and don't let the title shrink. */
   body[data-design-language="field-kit"][data-story-screen="play"] .hud-minimap.is-collapsed {
+    width: auto;
     min-width: 0;
     padding: 4px 6px;
+  }
+
+  body[data-design-language="field-kit"][data-story-screen="play"] .hud-minimap.is-collapsed .hud-minimap__title {
+    font-size: 10px;
+    letter-spacing: 0;
+    overflow: visible;
+    text-overflow: clip;
+    flex: 0 0 auto;
+  }
+}
+
+/* Phone portrait, including the 431–900px overlay band that also pins the
+   minimap at 118px and sits the Village enter toast on the + button. */
+@media (max-width: 900px) and (orientation: portrait) {
+  body[data-design-language="field-kit"][data-story-screen="play"] .hud-minimap.is-collapsed {
+    width: auto;
+    min-width: 0;
+  }
+
+  body[data-design-language="field-kit"][data-story-screen="play"] .hud-minimap.is-collapsed .hud-minimap__title {
+    font-size: 10px;
+    letter-spacing: 0;
+    overflow: visible;
+    text-overflow: clip;
+    flex: 0 0 auto;
+  }
+
+  /* Toasts sit just above the minimap (bottom 222px, ~48px tall) so an
+     arrival toast cannot cover the + / M controls. When the travel prompt
+     is also up, stack the toast above that too. */
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.hud-minimap:not([hidden])) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.tool-hud.is-visible):has(.hud-minimap:not([hidden])) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.tool-hud.is-visible):has(.hud-minimap:not([hidden])) #app:has(> .touch-stick) #toast-container {
+    bottom: calc(222px + 48px + 12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.hud-minimap:not([hidden])):has(#village-prompt.is-visible) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.tool-hud.is-visible):has(.hud-minimap:not([hidden])):has(#village-prompt.is-visible) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.tool-hud.is-visible):has(.hud-minimap:not([hidden])):has(#village-prompt.is-visible) #app:has(> .touch-stick) #toast-container {
+    bottom: calc(max(calc(27vh + 40px + env(safe-area-inset-bottom, 0px)), 222px + 48px + 12px + env(safe-area-inset-bottom, 0px)) + 72px);
   }
 }
 

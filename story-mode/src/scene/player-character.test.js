@@ -71,8 +71,8 @@ describe('gardener model (one mesh per joint)', () => {
     expect(retinted).toBe(true);
   });
 
-  it('tilts the hat brim front-up so the eyes clear a 50 degree camera', () => {
-    expect(THREE.MathUtils.radToDeg(HAT_TILT)).toBeCloseTo(12, 5);
+  it('tilts the hat brim front-up so the eyes and brows clear a 50 degree camera', () => {
+    expect(THREE.MathUtils.radToDeg(HAT_TILT)).toBeCloseTo(20, 5);
     const flat = buildCharacterModel({ hatTilt: 0 });
     const tilted = buildCharacterModel();
     const frontTop = (model) => {
@@ -85,6 +85,37 @@ describe('gardener model (one mesh per joint)', () => {
       return y;
     };
     expect(frontTop(tilted)).toBeGreaterThan(frontTop(flat) + 0.025);
+  });
+
+  it('keeps at least 80% of brow samples clear of the brim at 50 degrees', () => {
+    const model = buildCharacterModel();
+    model.rig.updateMatrixWorld(true);
+    const head = model.headPivot;
+    const toCam = new THREE.Vector3(0, Math.sin(THREE.MathUtils.degToRad(50)), Math.cos(THREE.MathUtils.degToRad(50)));
+    const meshes = [];
+    model.rig.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    const ray = new THREE.Raycaster();
+    const centers = [[-0.035, 0.037, 0.083], [0.035, 0.037, 0.083]];
+    let vis = 0;
+    let tot = 0;
+    for (const c of centers) {
+      for (let i = 0; i < 80; i += 1) {
+        const y = 1 - (i / 79) * 2;
+        const rad = Math.sqrt(1 - y * y);
+        const th = i * 2.39996;
+        const n = new THREE.Vector3(Math.cos(th) * rad, y, Math.sin(th) * rad);
+        if (n.dot(toCam) <= 0.05) continue;
+        const p = new THREE.Vector3(...c).addScaledVector(n, 0.006 * 1.02);
+        head.localToWorld(p);
+        ray.set(p, toCam);
+        ray.near = 0.0005;
+        ray.far = 5;
+        tot += 1;
+        if (!ray.intersectObjects(meshes, false).some((h) => h.distance > 0.002)) vis += 1;
+      }
+    }
+    expect(tot).toBeGreaterThan(20);
+    expect(vis / tot).toBeGreaterThanOrEqual(0.8);
   });
 
   it('default shirt has at least 3:1 luminance contrast on the spring lawn', () => {

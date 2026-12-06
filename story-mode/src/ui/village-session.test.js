@@ -114,6 +114,24 @@ describe('village session (yard <-> village travel)', () => {
     expect(document.querySelectorAll('#village-back')).toHaveLength(1);
   });
 
+  it('returning from the cottage to the yard shows Back to village again', async () => {
+    // Phone playtest (Grow Light, Dec 6): the button showed on the first yard
+    // load, then vanished after cottage → yard, because leaving the cottage
+    // also ran leftPlot and nothing put the button back.
+    const world = makeWorld(createSandboxState());
+    const session = start(world);
+    expect(document.getElementById('village-back')).not.toBeNull();
+    world.arrive('cottage_interior');
+    await flush();
+    expect(document.getElementById('village-back')).toBeNull();
+    expect(session.getDebugState()).toMatchObject({ zone: 'cottage_interior', insidePlot: false });
+    world.arrive('player_plot');
+    await flush();
+    expect(document.getElementById('village-back')).not.toBeNull();
+    expect(session.getDebugState()).toMatchObject({ zone: 'player_plot', insidePlot: true });
+    expect(world.store.getState().campaign.village.insidePlot).toBe(true);
+  });
+
   it('enter_plot in the village travels to the yard and back, 10 times, with no stale prompt', async () => {
     const world = makeWorld(createSandboxState());
     const session = start(world);

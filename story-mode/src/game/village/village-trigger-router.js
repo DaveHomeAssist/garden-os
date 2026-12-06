@@ -174,6 +174,16 @@ export function createVillageTriggerRouter({
     return true;
   }
 
+  /** Landed in the yard: show "Back to village" again (cottage → yard, map hop). */
+  function enteredYard() {
+    if (!insidePlot) {
+      insidePlot = true;
+      persist({ insidePlot: true });
+    }
+    ui.ensureBackButton?.({ onExit: () => exitPlot() });
+    return true;
+  }
+
   /** E / Enter / Space, or a tap on the prompt. Returns true if it did something. */
   function activate() {
     if (disposed || openPanel || insidePlot) return false;
@@ -262,6 +272,7 @@ export function createVillageTriggerRouter({
     handleEscape,
     exitPlot,
     leftPlot,
+    enteredYard,
     restore,
     registerFromPlacements,
     savePosition: () => persist(),

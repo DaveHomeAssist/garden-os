@@ -145,4 +145,40 @@ describe('village engine interface', () => {
     }
     v.dispose();
   });
+
+  it('refreshes the shadow map when the gardener moves, not every still frame', () => {
+    // The game renderer has shadowMap.autoUpdate = false. The Village has to
+    // set needsUpdate when a caster (or the sun) moves, or her shadow freezes.
+    const target = {
+      toneMapping: 0,
+      toneMappingExposure: 1,
+      shadowMap: { enabled: true, autoUpdate: false, needsUpdate: false },
+      render() {},
+    };
+    const v = createVillageScene({
+      renderer: null,
+      quality: { tier: 'high', choice: 'high', source: 'test' },
+      overlayParent: null,
+      loadProps: false,
+    });
+    const spawn = layout.spawn;
+    v.setPlayerPose({ x: spawn.x, z: spawn.z, facingY: spawn.facing ?? 0 });
+    for (let i = 0; i < 45; i += 1) {
+      target.shadowMap.needsUpdate = false;
+      v.update(1 / 60);
+      v.render(target);
+    }
+    expect(target.shadowMap.needsUpdate).toBe(false);
+    v.setPlayerState({
+      position: { x: spawn.x + 2.5, y: 0, z: spawn.z + 1.5 },
+      facing: 0.8,
+      moving: true,
+      speed: 2,
+      time: 1,
+    });
+    v.update(1 / 60);
+    v.render(target);
+    expect(target.shadowMap.needsUpdate).toBe(true);
+    v.dispose();
+  });
 });

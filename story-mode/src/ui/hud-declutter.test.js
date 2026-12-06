@@ -192,3 +192,53 @@ describe('desktop overlap fixes', () => {
     expect(binder).toMatch(/const desktop = \(window\.innerWidth \?\? 0\) >= 431 && \(window\.innerHeight \?\? 0\) >= 501/);
   });
 });
+
+describe('playtest follow-ups (toast, minimap title, yard return)', () => {
+  it('flags a visible toast that covers a tappable control', () => {
+    const place = (id, rect, style = '') => {
+      const el = document.createElement(id === 'toast' ? 'div' : 'div');
+      if (id === 'toast') {
+        el.className = 'toast-notification is-visible';
+        el.getBoundingClientRect = () => ({ left: rect[0], top: rect[1], right: rect[0] + rect[2], bottom: rect[1] + rect[3], width: rect[2], height: rect[3] });
+        document.body.appendChild(el);
+        return el;
+      }
+      el.id = id;
+      el.setAttribute('style', style);
+      el.getBoundingClientRect = () => ({ left: rect[0], top: rect[1], right: rect[0] + rect[2], bottom: rect[1] + rect[3], width: rect[2], height: rect[3] });
+      document.body.appendChild(el);
+      return el;
+    };
+    place('hud-minimap', [260, 520, 140, 40]);
+    place('season-calendar', [10, 76, 150, 60]);
+    const cleanToast = document.createElement('div');
+    cleanToast.className = 'toast-notification is-visible';
+    cleanToast.getBoundingClientRect = () => ({ left: 20, top: 300, right: 200, bottom: 360, width: 180, height: 60 });
+    document.body.appendChild(cleanToast);
+    const clean = auditHudLayout();
+    expect(clean.toastOverlaps).toEqual([]);
+    cleanToast.remove();
+    const dirtyToast = document.createElement('div');
+    dirtyToast.className = 'toast-notification is-visible';
+    dirtyToast.getBoundingClientRect = () => ({ left: 240, top: 510, right: 380, bottom: 600, width: 140, height: 90 });
+    document.body.appendChild(dirtyToast);
+    const dirty = auditHudLayout();
+    expect(dirty.toastOverlaps.map((o) => o.control)).toContain('minimap');
+  });
+
+  it('lifts phone-portrait toasts above the minimap and lets the collapsed title fit', () => {
+    expect(css).toMatch(/\.hud-minimap\.is-collapsed \{[^}]*width: auto;/s);
+    expect(css).toMatch(/\.hud-minimap\.is-collapsed \.hud-minimap__title \{[^}]*flex: 0 0 auto;/s);
+    expect(css).toMatch(/#toast-container,[\s\S]*bottom: calc\(222px \+ 48px \+ 12px/);
+  });
+
+  it('recomputes Back to village from the zone just entered', () => {
+    const session = readFileSync(join(here, 'village-session.js'), 'utf8');
+    expect(session).toMatch(/if \(zone === GARDEN_ZONE_ID\) router\.enteredYard\(\)/);
+    expect(session).toMatch(/else if \(!travelling && router\.isInsidePlot\(\)\) router\.leftPlot\(\)/);
+    const check = readFileSync(join(here, '../../tests/hud-layout-check.mjs'), 'utf8');
+    expect(check).toMatch(/yard-return/);
+    expect(check).toMatch(/cottage_interior/);
+    expect(check).toMatch(/toastOverlaps/);
+  });
+});

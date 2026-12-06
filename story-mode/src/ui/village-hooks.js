@@ -154,6 +154,11 @@ export function createVillageUiPorts(deps) {
       backButton?.remove();
       backButton = null;
     },
+    ensureBackButton: ({ onExit } = {}) => {
+      if (backButton?.isConnected) return;
+      backButton?.remove();
+      backButton = createBackToVillageButton(container, onExit);
+    },
     toast: (message) => showToast(message),
     describeNeighbourPlot: (plotId) => {
       const campaign = store.getState()?.campaign ?? {};

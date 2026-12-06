@@ -77,7 +77,8 @@ export function overlapArea(a, b) {
 /**
  * Audit the HUD in `doc`. Returns
  * { viewport, persistent: [names], contextual: [names], items: [{name, kind, rect}],
- *   overlaps: [{a, b, area}], labelOverlaps: [{label, hud}] }.
+ *   overlaps: [{a, b, area}], labelOverlaps: [{label, hud}],
+ *   toastOverlaps: [{toast, control, area}] }.
  * `labels` (optional) are world name tag rects [{ id, rect, dodged }]; a tag
  * under a persistent HUD item that was not faded counts as a label overlap.
  */
@@ -109,6 +110,17 @@ export function auditHudLayout({ doc = globalThis.document, win = globalThis.win
       if (overlapArea(label.rect, item.rect) >= minOverlap) labelOverlaps.push({ label: label.id, hud: item.name });
     }
   }
+  // Visible toasts are one-off (not in the persistent count) but must not
+  // cover a tappable HUD control (the Village enter toast sat on the minimap +).
+  const toastOverlaps = [];
+  for (const el of doc.querySelectorAll('.toast-notification.is-visible')) {
+    if (!isShown(el, win)) continue;
+    const rect = paintedRect(el, win);
+    for (const item of items) {
+      const area = overlapArea(rect, item.rect);
+      if (area >= minOverlap) toastOverlaps.push({ toast: 'toast', control: item.name, area: Math.round(area) });
+    }
+  }
   return {
     viewport: { width: win.innerWidth, height: win.innerHeight },
     persistent: items.filter((i) => i.kind === 'persistent').map((i) => i.name),
@@ -117,6 +129,7 @@ export function auditHudLayout({ doc = globalThis.document, win = globalThis.win
     items: items.map(({ name, kind, rect }) => ({ name, kind, rect: roundRect(rect) })),
     overlaps,
     labelOverlaps,
+    toastOverlaps,
   };
 }
 

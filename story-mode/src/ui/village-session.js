@@ -175,10 +175,13 @@ export function createVillageSession({
 
   const unsubscribe = store.subscribe((_next, action) => {
     if (action?.type !== Actions.ZONE_CHANGED) return;
-    // Out of the yard without the button (walked through the gate, or the
-    // map): "Back to village" no longer applies anywhere else.
+    // Recompute "Back to village" from the zone we just landed in, not the
+    // one we left. Walking out of the yard (gate or map) still drops the
+    // button; coming back from the cottage (or anywhere else) puts it back.
     bindActiveZone();
-    if (!travelling && router.isInsidePlot() && getCurrentZoneId() !== GARDEN_ZONE_ID) router.leftPlot();
+    const zone = getCurrentZoneId();
+    if (zone === GARDEN_ZONE_ID) router.enteredYard();
+    else if (!travelling && router.isInsidePlot()) router.leftPlot();
   });
 
   if (startZone === GARDEN_ZONE_ID || startZone === VILLAGE_ZONE_ID) {

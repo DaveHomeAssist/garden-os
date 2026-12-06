@@ -407,6 +407,7 @@ export function createVillageScene({
         propsMesh.castShadow = preset.shadows;
         propsMesh.receiveShadow = preset.shadows;
         scene.add(propsMesh);
+        invalidateShadows();
         Object.values(byName).forEach((g) => g.dispose());
       } catch (err) {
         assetErrors.push(String(err?.message ?? err));
@@ -442,6 +443,64 @@ export function createVillageScene({
     lineOfSight: (a, b) => hasLineOfSight(grid, a, b),
     replan: (pos, goal) => findPath(grid, pos, goal),
   });
+
+  // The shared game renderer keeps shadowMap.autoUpdate off (garden-scene /
+  // yard-art). Village must flag needsUpdate when a caster or the sun moves,
+  // or the gardener's shadow freezes on the first frame.
+  const SHADOW_POS_EPS = 0.05;
+  const SHADOW_ROT_EPS = 0.03;
+  let shadowsNeedUpdate = Boolean(preset.shadows);
+  let lastShadowPose = null;
+
+  function invalidateShadows() {
+    if (preset.shadows) shadowsNeedUpdate = true;
+  }
+
+  function markMovingCasters() {
+    if (!preset.shadows) return;
+    const npcs = (residents.figures ?? []).map((f) => {
+      const pos = f.group.position;
+      return [pos.x, pos.z, f.group.rotation.y];
+    });
+    const pose = {
+      px: playerState.position.x,
+      pz: playerState.position.z,
+      pf: playerState.facing,
+      sx: sun.position.x,
+      sy: sun.position.y,
+      sz: sun.position.z,
+      tx: sun.target.position.x,
+      tz: sun.target.position.z,
+      npcs,
+    };
+    const prev = lastShadowPose;
+    let dirty = !prev;
+    if (prev) {
+      dirty = Math.abs(pose.px - prev.px) > SHADOW_POS_EPS
+        || Math.abs(pose.pz - prev.pz) > SHADOW_POS_EPS
+        || Math.abs(pose.pf - prev.pf) > SHADOW_ROT_EPS
+        || Math.abs(pose.sx - prev.sx) > SHADOW_POS_EPS
+        || Math.abs(pose.sy - prev.sy) > SHADOW_POS_EPS
+        || Math.abs(pose.sz - prev.sz) > SHADOW_POS_EPS
+        || Math.abs(pose.tx - prev.tx) > SHADOW_POS_EPS
+        || Math.abs(pose.tz - prev.tz) > SHADOW_POS_EPS
+        || pose.npcs.length !== prev.npcs.length;
+      if (!dirty) {
+        for (let i = 0; i < pose.npcs.length; i += 1) {
+          const a = pose.npcs[i];
+          const b = prev.npcs[i];
+          if (Math.hypot(a[0] - b[0], a[1] - b[1]) > SHADOW_POS_EPS || Math.abs(a[2] - b[2]) > SHADOW_ROT_EPS) {
+            dirty = true;
+            break;
+          }
+        }
+      }
+    }
+    if (dirty) {
+      lastShadowPose = pose;
+      shadowsNeedUpdate = true;
+    }
+  }
 
   // ---- credits line (attribution only; the layout file carries the text)
   let creditsEl = null;
@@ -668,6 +727,7 @@ export function createVillageScene({
     updateTreeCuts(clamped);
     residents.update(clamped, playerState.position);
     triggers.update(playerState.position);
+    markMovingCasters();
   }
 
   function render(target = renderer) {
@@ -676,6 +736,10 @@ export function createVillageScene({
     target.toneMapping = THREE.NeutralToneMapping;
     target.toneMappingExposure = YARD_LIGHT.exposure;
     target.shadowMap.enabled = preset.shadows;
+    if (preset.shadows && target.shadowMap && shadowsNeedUpdate) {
+      target.shadowMap.needsUpdate = true;
+      shadowsNeedUpdate = false;
+    }
     target.render(scene, camera);
     target.toneMapping = saved.tm;
     target.toneMappingExposure = saved.ex;
@@ -692,6 +756,7 @@ export function createVillageScene({
     groundMat.color.set(pal.grassMid);
     paintSkyGradient(skyGeo, pal, skyRadius);
     skyMat.uniforms.uSunGlow.value.set(pal.sunGlow);
+    invalidateShadows();
   }
   setSeason(season);
 
