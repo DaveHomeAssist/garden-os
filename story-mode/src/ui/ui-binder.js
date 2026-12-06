@@ -25,6 +25,7 @@ import { createInteractionPrompt } from './interaction-prompt.js';
 import { createWorldContextMenu } from './context-menu.js';
 import { createWalkAutopilot, nearestPointOutsideBlockers } from '../game/walk-autopilot.js';
 import { createWorldGuides, raycastGroundPlane } from '../scene/world-guides.js';
+import { cameraRelativeInput } from '../scene/village/follow-camera.js';
 import { createWayfindingChip } from './wayfinding-hud.js';
 import { pointerPoint, siteForRequirement, zoneDisplayName } from './wayfinding.js';
 import { planWalkRoute } from '../game/walk-route.js';
@@ -952,6 +953,8 @@ function bindUI({
 
     const activeZone = shouldRenderActiveZone() ? zoneManager.getActiveZoneInstance?.() : null;
     if (x === 0 && z === 0) {
+      // Release the held-move yaw latch (village heading follow).
+      activeZone?.getCameraInputAzimuth?.(false);
       // Zones with their own pathing (village tap-to-move) steer first.
       if (activeZone?.hasWalkTarget?.()) return activeZone.getMovementVector(dt);
       return walkAutopilot.getVector(dt);
@@ -962,19 +965,26 @@ function bindUI({
     // Make movement camera-relative: rotate the raw input by the camera's
     // orbit angle so "up" always walks the way the camera faces, not fixed
     // world-north. At the default view (azimuth 0) this is the identity, so
-    // the standard camera is unchanged.
-    const azimuth = activeZone?.getCameraAzimuth
-      ? activeZone.getCameraAzimuth()
-      : (scene.getCameraAzimuth?.() ?? 0);
-    if (azimuth !== 0 && (x !== 0 || z !== 0)) {
-      const cos = Math.cos(azimuth);
-      const sin = Math.sin(azimuth);
-      const worldX = x * cos + z * sin;
-      const worldZ = -x * sin + z * cos;
-      return { x: worldX, z: worldZ };
-    }
+    // the standard camera is unchanged. The village camera turns to follow
+    // the gardener, so it hands back the yaw from when this move started
+    // (held keys walk a straight line while the view swings round).
+    const azimuth = activeZone?.getCameraInputAzimuth
+      ? activeZone.getCameraInputAzimuth(true)
+      : activeZone?.getCameraAzimuth
+        ? activeZone.getCameraAzimuth()
+        : (scene.getCameraAzimuth?.() ?? 0);
+    return cameraRelativeInput(x, z, azimuth);
+  }
 
-    return { x, z };
+  // Village camera orbit keys (Z / X by default). Half a turn every two seconds.
+  const CAMERA_ORBIT_KEY_RATE = Math.PI / 2;
+  function updateCameraOrbitKeys(dt, enabled) {
+    const activeZone = shouldRenderActiveZone() ? zoneManager.getActiveZoneInstance?.() : null;
+    activeZone?.setCameraOrbitEnabled?.(enabled);
+    if (!enabled || !activeZone?.orbitCamera) return;
+    const held = (id) => keymap.getKeys(id).some((key) => inputManager.isKeyHeld(key));
+    const dir = (held('camera_left') ? 1 : 0) - (held('camera_right') ? 1 : 0);
+    if (dir) activeZone.orbitCamera(dir * CAMERA_ORBIT_KEY_RATE * Math.min(0.1, Math.max(0, dt)));
   }
 
   function getCellInteractionLabel(cellIndex) {
@@ -3213,6 +3223,7 @@ function bindUI({
       inputManager.update(dt);
       const movementEnabled = canMovePlayer();
       touchStick.setEnabled(movementEnabled);
+      updateCameraOrbitKeys(dt, movementEnabled);
       playerController.setEnabled(movementEnabled);
       simulationWorker.setEnabled(movementEnabled);
       const movementVector = movementEnabled ? getMovementVector(dt) : null;

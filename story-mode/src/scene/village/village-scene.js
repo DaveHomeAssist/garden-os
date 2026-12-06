@@ -168,6 +168,19 @@ export function buildRibbonGeometry(paths, widthOf, y) {
 
 function colorHex(hex) { return new THREE.Color(hex); }
 
+/**
+ * Heading follow is on unless the player asked for reduced motion or the page
+ * has ?camera=fixed (the old fixed-yaw camera, for comparison and comfort).
+ */
+export function headingFollowWanted(env = globalThis) {
+  try {
+    if (env.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return false;
+    const search = env.location?.search ?? '';
+    if (new URLSearchParams(search).get('camera') === 'fixed') return false;
+  } catch { /* no window: tests */ }
+  return true;
+}
+
 export function createVillageScene({
   renderer = null,
   layout = getVillageLayout(),
@@ -412,7 +425,7 @@ export function createVillageScene({
   let spawnPoint = { ...layout.spawn };
 
   // ---- camera rig + triggers + path
-  const rig = createFollowRig();
+  const rig = createFollowRig({ headingFollow: headingFollowWanted() });
   rig.snap(playerState.position);
   rig.apply(camera);
   // Free Play keeps the plot gardeners. A story (and Keep Gardening, which
@@ -504,10 +517,43 @@ export function createVillageScene({
     walker.setPath(path);
     return path;
   }
-  const onPointerDown = (ev) => { if (ev.isPrimary !== false) pointerDown = { x: ev.clientX, y: ev.clientY, t: performance.now() }; };
+  // A horizontal drag on the view orbits the camera (Apple HIG: direct pan on
+  // the view, not a second stick; the move stick has its own element). Past
+  // ORBIT_SLOP px it is a drag, so it never also counts as a tap.
+  const ORBIT_SLOP = 10;
+  let orbitEnabled = true;
+  // One canvas gesture at a time, tracked by pointer id: while a thumb holds
+  // the move stick, the canvas finger is not the primary touch, and it must
+  // still be able to orbit. Only a primary pointer can tap-to-move.
+  const samePointer = (start, ev) => ev.pointerId == null || start.id == null || ev.pointerId === start.id;
+  const onPointerDown = (ev) => {
+    if (pointerDown && pointerDown.id !== ev.pointerId) return;
+    pointerDown = {
+      x: ev.clientX, y: ev.clientY, lastX: ev.clientX, t: performance.now(), orbiting: false, id: ev.pointerId, primary: ev.isPrimary !== false,
+    };
+  };
+  const onPointerMove = (ev) => {
+    const start = pointerDown;
+    if (!start || !orbitEnabled || !samePointer(start, ev)) return;
+    if (ev.pointerType === 'mouse' && !(ev.buttons & 1)) return;
+    if (!start.orbiting) {
+      if (Math.abs(ev.clientX - start.x) <= ORBIT_SLOP) return;
+      start.orbiting = true;
+      start.lastX = ev.clientX;
+      try { inputElement?.setPointerCapture?.(ev.pointerId); } catch { /* synthetic pointers */ }
+      return;
+    }
+    const width = inputElement?.getBoundingClientRect?.().width || 1;
+    const dx = ev.clientX - start.lastX;
+    start.lastX = ev.clientX;
+    // Grab the world: dragging right turns the scene right. A full-width drag is half a turn.
+    rig.orbit(-(dx / width) * Math.PI);
+  };
   const onPointerUp = (ev) => {
     const start = pointerDown;
+    if (start && !samePointer(start, ev)) return;
     pointerDown = null;
+    if (start?.orbiting || !start?.primary) return;
     if (!tapEnabled || !start || ev.button > 0) return;
     if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 10 || performance.now() - start.t > 450) return;
     const p = pickGround(ev.clientX, ev.clientY);
@@ -515,6 +561,9 @@ export function createVillageScene({
   };
   inputElement?.addEventListener?.('pointerdown', onPointerDown);
   inputElement?.addEventListener?.('pointerup', onPointerUp);
+  inputElement?.addEventListener?.('pointermove', onPointerMove);
+  const onPointerCancel = (ev) => { if (!pointerDown || samePointer(pointerDown, ev ?? {})) pointerDown = null; };
+  inputElement?.addEventListener?.('pointercancel', onPointerCancel);
 
   // ---- per-frame
   const tmpA = { x: 0, y: 0, z: 0 };
@@ -650,13 +699,16 @@ export function createVillageScene({
   function getPlayerPose() {
     return { x: playerState.position.x, z: playerState.position.z, facingY: playerState.facing };
   }
-  /** Snap player + camera to a pose (no fade, no easing) and re-seed triggers so nothing stale fires. */
-  function setPlayerPose(pose) {
+  /**
+   * Snap player + camera to a pose (no fade, no easing) and re-seed triggers so nothing stale fires.
+   * The camera keeps its yaw unless `opts.resetYaw` (spawns / zone entry) cuts it home.
+   */
+  function setPlayerPose(pose, opts = {}) {
     if (!pose || !Number.isFinite(pose.x) || !Number.isFinite(pose.z)) return;
     const facingY = Number.isFinite(pose.facingY) ? pose.facingY : playerState.facing;
     walker.clear();
     playerState = { ...playerState, position: { x: pose.x, y: 0, z: pose.z }, facing: facingY, moving: false, speed: 0 };
-    rig.snap(playerState.position);
+    rig.snap(playerState.position, { resetYaw: Boolean(opts.resetYaw) });
     rig.apply(camera);
     updateTreeCuts(1); // snap: no trees fading in/out after a teleport
     player.update(playerState);
@@ -685,7 +737,7 @@ export function createVillageScene({
     getPlayerPosition: () => ({ ...playerState.position }),
     setSpawnPoint(point) {
       spawnPoint = point ? { ...layout.spawn, ...point } : { ...layout.spawn };
-      setPlayerPose({ x: spawnPoint.x, z: spawnPoint.z, facingY: spawnPoint.facing ?? layout.spawn.facing });
+      setPlayerPose({ x: spawnPoint.x, z: spawnPoint.z, facingY: spawnPoint.facing ?? layout.spawn.facing }, { resetYaw: true });
     },
     getPlayerPose,
     setPlayerPose,
@@ -704,6 +756,12 @@ export function createVillageScene({
     getMovementBounds: () => ({ ...layout.bounds }),
     getMovementBlockers: () => layout.blockers.map((bl) => ({ ...bl })),
     getCameraAzimuth: () => rig.getAzimuth(),
+    /** Yaw to map held movement with (latched while a move is held; see follow-camera.js). */
+    getCameraInputAzimuth: (moving) => rig.getInputAzimuth(moving),
+    /** Manual orbit (keys / drag), radians. */
+    orbitCamera: (delta) => rig.orbit(delta),
+    setCameraOrbitEnabled(on) { orbitEnabled = Boolean(on); if (!on && pointerDown?.orbiting) pointerDown = null; },
+    setCameraHeadingFollow: (on) => rig.setHeadingFollow(on),
     /** Emit-only: listener(phase: 'enter'|'leave', trigger: { id, type, prompt, target?, exit?, radius, position }). Returns unsubscribe. */
     onTrigger: (listener) => triggers.onTrigger(listener),
     /**
@@ -737,6 +795,10 @@ export function createVillageScene({
         errors: [...assetErrors], cutaway: cutaways.filter((c) => c.cut > 0.5).length,
         treesCut: treeCuts.filter((c) => c.cut > 0.5).length,
         player: { ...playerState.position }, inside: triggers.getInside(),
+        camera: {
+          yaw: rig.getAzimuth(), yawRate: rig.getYawRate(), lead: rig.getLead(),
+          following: rig.isFollowing(), headingFollow: rig.config.headingFollow,
+        },
       };
     },
     dispose() {
@@ -744,6 +806,8 @@ export function createVillageScene({
       residents.dispose();
       inputElement?.removeEventListener?.('pointerdown', onPointerDown);
       inputElement?.removeEventListener?.('pointerup', onPointerUp);
+      inputElement?.removeEventListener?.('pointermove', onPointerMove);
+      inputElement?.removeEventListener?.('pointercancel', onPointerCancel);
       triggers.dispose();
       creditsEl?.remove();
       scene.traverse((o) => {

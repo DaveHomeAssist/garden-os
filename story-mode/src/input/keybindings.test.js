@@ -27,6 +27,15 @@ describe('keybindings registry', () => {
     expect(createKeymap().getKeys('toggle_world_map')).toEqual(['n']);
   });
 
+  it('a saved remap keeps its key when a later default (camera Z / X) wants it', () => {
+    localStorage.setItem(KEYBINDINGS_STORAGE_KEY, JSON.stringify({ move_up: 'z' }));
+    const km = createKeymap();
+    expect(km.getKeys('move_up')).toEqual(['z', 'ArrowUp']);
+    expect(km.getKeys('camera_left')).toEqual([]);
+    expect(km.getKeys('camera_right')).toEqual(['x']);
+    expect(km.matches('camera_left', { key: 'z' })).toBe(false);
+  });
+
   it('swaps when the new key belongs to another action', () => {
     const km = createKeymap();
     const r = km.setKey('toggle_world_map', 'b');
