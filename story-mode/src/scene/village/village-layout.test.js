@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import PLACEMENTS from '../../data/village-placements.json';
 import {
   MIN_PLOT_SIZE, TRIGGER_HYSTERESIS, TRIGGER_TYPES, VillageLayoutError, loadVillageLayout, pointInsideBlocker,
-  validateVillagePlacements, footprintIntersectsPath, pathRibbonHalfWidth, blockerFromEntry,
+  validateVillagePlacements, footprintIntersectsPath, pathRibbonHalfWidth, blockerFromEntry, distanceToPath,
 } from './village-layout.js';
 import { TOWN_STREET, TOWN_STREET_ORIGIN } from '../town-street.js';
+import { listAllNPCs } from '../../data/npcs.js';
+import { DEFAULT_VILLAGE_FALLBACK, getNeighborhoodSlot } from '../npc-presence.js';
 import WORLD_MAP from 'specs/WORLD_MAP.json';
 
 const clone = () => structuredClone(PLACEMENTS);
@@ -136,6 +138,30 @@ describe('village buildings stay off the streets', () => {
       expect(world.position.x).toBeCloseTo(local.position.x + TOWN_STREET_ORIGIN.x);
       expect(world.position.z).toBeCloseTo(local.position.z + TOWN_STREET_ORIGIN.z);
     }
+  });
+
+  it('keeps every NPC village schedule and fallback off the road and the sidewalk', () => {
+    const problems = [];
+    const check = (label, pos) => {
+      if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) {
+        problems.push(`${label} has no standing point`);
+        return;
+      }
+      for (const path of layout.paths) {
+        const clearance = distanceToPath(path, pos.x, pos.z) - pathRibbonHalfWidth(path, { includeSidewalk: true });
+        if (clearance <= 0) {
+          problems.push(`${label} at (${pos.x}, ${pos.z}) overlaps ${path.displayName}`);
+        }
+      }
+    };
+    check('default village fallback', DEFAULT_VILLAGE_FALLBACK);
+    for (const npc of listAllNPCs()) {
+      for (const [season, entry] of Object.entries(npc.schedule ?? {})) {
+        if (entry?.zone === 'village') check(`${npc.id} ${season}`, entry.position);
+      }
+      check(`${npc.id} fallback`, getNeighborhoodSlot(npc));
+    }
+    expect(problems).toEqual([]);
   });
 });
 

@@ -13,7 +13,7 @@ import { QUEST_SITES } from '../data/quest-sites.js';
 import { PLAYER_RADIUS } from '../engine/simulation-core.js';
 import { LOOT_TABLES, ZONE_SPOTS } from '../game/foraging.js';
 import { getItemDef } from '../game/inventory.js';
-import { townStreetToVillage } from '../scene/town-street.js';
+import { getNeighborhoodSlot } from '../scene/npc-presence.js';
 import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
 import { isNoticeBoardQuest } from '../ui/quest-text.js';
 import { getZoneMovementBlockers, getZoneMovementBounds } from '../ui/zone-travel.js';
@@ -324,10 +324,9 @@ function giverProblems(quest) {
   }
   const npc = getNPC(quest.npc);
   if (!npc) { problems.push(`giver ${quest.npc} does not exist`); return problems; }
-  // npc-presence falls back to the village street when the scheduled zone
+  // npc-presence falls back to a village yard when the scheduled zone
   // is locked, so that standing spot must be walkable.
-  const slot = Object.values(npc.schedule ?? {}).find((entry) => entry?.zone === 'village')?.position
-    ?? townStreetToVillage({ x: 0, z: 2 });
+  const slot = getNeighborhoodSlot(npc);
   if (!canStandNear('village', slot, NPC_TALK_RADIUS)) problems.push(`${quest.npc}'s village slot can't be walked up to`);
   return problems;
 }

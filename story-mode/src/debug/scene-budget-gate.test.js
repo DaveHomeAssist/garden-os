@@ -36,6 +36,13 @@ describe('scene budget gate', () => {
     expect(evaluateBudget(wide, config).join('\n')).toMatch(/high\/village: wideTriangles .* regressed/);
   });
 
+  it('ratchets the shadow-map pass on its own', () => {
+    expect(config.scenes.high.village.shadowCalls).toBeGreaterThan(0);
+    const shadows = measuredFromBaseline();
+    shadows.high.scenes.village.shadowCalls += config.tolerance.calls + 1;
+    expect(evaluateBudget(shadows, config).join('\n')).toMatch(/high\/village: shadowCalls .* regressed/);
+  });
+
   it('fails past the phone ceiling and past the seamless frame ceiling', () => {
     const over = measuredFromBaseline();
     over.low.scenes.village.calls = config.ceiling.low.calls + 1;
