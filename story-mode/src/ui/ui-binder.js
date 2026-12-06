@@ -55,6 +55,7 @@ import {
   applyZoneTravelState,
   getZoneMovementBounds,
   getZoneMovementBlockers,
+  resolveSavedSpawnPoint,
   resolveZoneSpawnPoint,
 } from './zone-travel.js';
 import { buildWorldMapModel, showWorldMapPanel } from './world-map.js';
@@ -294,8 +295,12 @@ function bindUI({
     saveSeasonState(nextState.season, slot);
   }
 
-  if (state.campaign.worldState?.lastSpawnPoint) {
-    const resetState = playerController.reset(state.campaign.worldState.lastSpawnPoint);
+  const savedSpawn = resolveSavedSpawnPoint(
+    state.campaign.worldState?.currentZone ?? 'player_plot',
+    state.campaign.worldState?.lastSpawnPoint,
+  );
+  if (savedSpawn) {
+    const resetState = playerController.reset(savedSpawn);
     simulationWorker.reset(resetState);
     syncPlayerMovementForZone();
   }
