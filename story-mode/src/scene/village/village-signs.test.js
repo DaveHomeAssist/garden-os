@@ -22,7 +22,8 @@ describe('village sign copy', () => {
   it('names the home plot and the street blades', () => {
     expect(plotSignName({ id: 'sign_plot_home' })).toBe('Your Garden');
     expect(plotSignName({ id: 'sign_np_1' })).toBe("Pat's Garden");
-    expect(streetSignNames({ labels: ['street_a', 'street_b'] })).toEqual(['Oak Lane', 'Garden Row']);
+    expect(streetSignNames({ labels: ['street_a', 'street_b'] })).toEqual(['Hollyhock Avenue', 'Bramble Lane']);
+    expect(streetSignNames({ labels: ['not_a_street'] })).toEqual(['not_a_street']);
   });
 
   it('names a locked riverside on the meadow gate', () => {
@@ -34,8 +35,9 @@ describe('village sign copy', () => {
   it('builds the gate posts and the shared label mesh', () => {
     const { group, captions } = buildVillageSigns(getVillageLayout(), { state: createGameState() });
     expect(captions).toContain('Your Garden');
+    expect(captions).toContain('Hollyhock Avenue');
     expect(captions.some((caption) => caption.includes('Riverside: Gus must trust you'))).toBe(true);
-    expect(group.children.map((child) => child.name).sort()).toEqual(['village-gate-signs', 'village-sign-labels']);
+    expect(group.children.map((child) => child.name)).toEqual(['village-sign-labels']);
     group.traverse((child) => {
       child.geometry?.dispose?.();
       child.material?.map?.dispose?.();

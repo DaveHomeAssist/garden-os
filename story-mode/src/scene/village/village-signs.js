@@ -1,27 +1,42 @@
 /**
- * Readable labels on the Village's blank plot and street signs, plus a gate
- * sign at each Village exit. Posts reuse the street-sign shape. Every label
- * shares one texture, so the whole set is two meshes.
+ * Readable labels on the Village's plot and street signs, plus a gate sign at
+ * each Village exit. The posts, boards, and labels are one unshadowed mesh, so
+ * the wide frame does not grow a color pass or a shadow pass for the lettering.
+ * Street names come from each path's displayName in village-placements.json.
  */
 import * as THREE from 'three';
 import WORLD_MAP from 'specs/WORLD_MAP.json';
+import VILLAGE_PLACEMENTS from '../../data/village-placements.json';
 import { getNPC } from '../../data/npcs.js';
 import { PLOT_GARDENER_IDS } from '../../game/village/village-residents.js';
 import { evaluateZoneAccess } from '../zone-manager.js';
 
-const STREET_NAMES = {
-  street_a: 'Oak Lane',
-  street_b: 'Garden Row',
-  street_c: 'Market Road',
-  street_d: 'Meadow Road',
-};
+const BOARD = 0;
+const POLE = 1;
+const SWATCHES = ['#c8b48c', '#5a5148'];
+
+function streetDisplayName(id, placements = VILLAGE_PLACEMENTS) {
+  const named = (placements.entries ?? []).find((entry) => entry.id === id);
+  const name = typeof named?.displayName === 'string' ? named.displayName.trim() : '';
+  return name || id;
+}
+
+function plotSignGeometry() {
+  const post = new THREE.BoxGeometry(0.08, 0.9, 0.08);
+  post.translate(0, 0.45, 0);
+  const board = new THREE.BoxGeometry(0.5, 0.32, 0.04);
+  board.translate(0, 0.86, 0.05);
+  return mergeParts([post, board]);
+}
 
 function streetSignGeometry() {
   const pole = new THREE.CylinderGeometry(0.04, 0.05, 2.5, 6);
   pole.translate(0, 1.25, 0);
-  const blade = new THREE.BoxGeometry(0.9, 0.22, 0.04);
-  blade.translate(0, 2.2, 0.04);
-  return mergeParts([pole, blade]);
+  const a = new THREE.BoxGeometry(0.9, 0.18, 0.03);
+  a.translate(0.35, 2.32, 0);
+  const b = new THREE.BoxGeometry(0.03, 0.18, 0.9);
+  b.translate(0, 2.1, 0.35);
+  return mergeParts([pole, a, b]);
 }
 
 function mergeParts(geometries, { uvs = false } = {}) {
@@ -49,19 +64,57 @@ function mergeParts(geometries, { uvs = false } = {}) {
   return merged;
 }
 
-function setPlaneUv(geo, index, cols, rows) {
+function atlasGrid(cellCount) {
+  const cols = 4;
+  const rows = Math.max(1, Math.ceil(cellCount / cols));
+  return { cols, rows };
+}
+
+function cellUv(index, cols, rows) {
   const col = index % cols;
   const row = Math.floor(index / cols);
-  const u0 = col / cols;
-  const v1 = 1 - row / rows;
-  const u1 = (col + 1) / cols;
-  const v0 = 1 - (row + 1) / rows;
+  return {
+    u0: col / cols,
+    u1: (col + 1) / cols,
+    v1: 1 - row / rows,
+    v0: 1 - (row + 1) / rows,
+  };
+}
+
+function setPlaneUv(geo, index, cols, rows) {
+  const { u0, u1, v0, v1 } = cellUv(index, cols, rows);
   const uv = geo.attributes.uv;
   if (!uv || uv.count < 4) return;
   uv.setXY(0, u0, v1);
   uv.setXY(1, u1, v1);
   uv.setXY(2, u0, v0);
   uv.setXY(3, u1, v0);
+}
+
+/** Every vertex of a post or board reads one solid atlas cell. */
+function assignSolidUv(geo, index, cols, rows) {
+  const spot = cellUv(index, cols, rows);
+  const u = (spot.u0 + spot.u1) / 2;
+  const v = (spot.v0 + spot.v1) / 2;
+  const count = geo.attributes.position.count;
+  const uv = new Float32Array(count * 2);
+  for (let i = 0; i < count; i += 1) {
+    uv[i * 2] = u;
+    uv[i * 2 + 1] = v;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
+function place(geo, x, z, rotY) {
+  geo.rotateY(rotY);
+  geo.translate(x, 0, z);
+  return geo;
+}
+
+function yawPoint(x, y, z, rot) {
+  const c = Math.cos(rot);
+  const s = Math.sin(rot);
+  return [x * c + z * s, y, -x * s + z * c];
 }
 
 export function plotSignName(entry) {
@@ -72,8 +125,8 @@ export function plotSignName(entry) {
   return name ? `${name}'s Garden` : 'Garden';
 }
 
-export function streetSignNames(entry) {
-  return (entry.labels ?? []).map((id) => STREET_NAMES[id] ?? String(id).replace(/_/g, ' '));
+export function streetSignNames(entry, placements = VILLAGE_PLACEMENTS) {
+  return (entry.labels ?? []).map((id) => streetDisplayName(id, placements));
 }
 
 function lockLine(zoneId, state) {
@@ -105,39 +158,45 @@ export function gateSignLines(exit, state) {
 function paintAtlas(captions) {
   const cellW = 256;
   const cellH = 64;
-  const cols = 4;
-  const rows = Math.max(1, Math.ceil(captions.length / cols));
+  const { cols, rows } = atlasGrid(SWATCHES.length + captions.length);
   const canvas = document.createElement('canvas');
   canvas.width = cols * cellW;
   canvas.height = rows * cellH;
   const ctx = canvas.getContext?.('2d');
   if (!ctx || typeof ctx.fillRect !== 'function' || typeof ctx.clearRect !== 'function') return null;
   try {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  captions.forEach((caption, index) => {
-    const col = index % cols;
-    const row = Math.floor(index / cols);
-    const x = col * cellW;
-    const y = row * cellH;
-    ctx.fillStyle = '#f4e7cf';
-    ctx.fillRect(x + 4, y + 4, cellW - 8, cellH - 8);
-    ctx.strokeStyle = '#5c3d1e';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(x + 6, y + 6, cellW - 12, cellH - 12);
-    ctx.fillStyle = '#1e110a';
-    ctx.font = '700 28px "DM Sans", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const lines = String(caption).split('\n');
-    lines.forEach((line, lineIndex) => {
-      const yy = y + cellH / 2 + (lineIndex - (lines.length - 1) / 2) * 30;
-      ctx.fillText(line, x + cellW / 2, yy, cellW - 28);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    SWATCHES.forEach((color, index) => {
+      const col = index % cols;
+      const row = Math.floor(index / cols);
+      ctx.fillStyle = color;
+      ctx.fillRect(col * cellW, row * cellH, cellW, cellH);
     });
-  });
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-  return { texture, cellW, cellH, cols, rows, canvas };
+    captions.forEach((caption, index) => {
+      const cell = index + SWATCHES.length;
+      const col = cell % cols;
+      const row = Math.floor(cell / cols);
+      const x = col * cellW;
+      const y = row * cellH;
+      ctx.fillStyle = '#f4e7cf';
+      ctx.fillRect(x, y, cellW, cellH);
+      ctx.strokeStyle = '#5c3d1e';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x + 6, y + 6, cellW - 12, cellH - 12);
+      ctx.fillStyle = '#1e110a';
+      ctx.font = '700 28px "DM Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const lines = String(caption).split('\n');
+      lines.forEach((line, lineIndex) => {
+        const yy = y + cellH / 2 + (lineIndex - (lines.length - 1) / 2) * 30;
+        ctx.fillText(line, x + cellW / 2, yy, cellW - 28);
+      });
+    });
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+    return { texture, cols, rows, canvas };
   } catch {
     return null;
   }
@@ -149,76 +208,72 @@ function paintAtlas(captions) {
 export function buildVillageSigns(layout, { state = null } = {}) {
   const captions = [];
   const planes = [];
-  const posts = [];
+  const solids = [];
 
   function addLabel(caption, x, y, z, rotY, width, height) {
     const index = captions.length;
     captions.push(caption);
     const plane = new THREE.PlaneGeometry(width, height);
-    plane.translate(0, 0, 0);
     plane.rotateY(rotY);
     plane.translate(x, y, z);
     planes.push({ geo: plane, index });
   }
 
   (layout?.entries ?? []).forEach((entry) => {
+    const rot = entry.rotation ?? 0;
     if (entry.asset === 'plot_sign_blank') {
-      const rot = entry.rotation ?? 0;
-      addLabel(plotSignName(entry), entry.x + Math.sin(rot) * 0.08, 0.86, entry.z + Math.cos(rot) * 0.08, rot, 0.46, 0.22);
+      solids.push({ geo: place(plotSignGeometry(), entry.x, entry.z, rot), cell: BOARD });
+      const [lx, ly, lz] = yawPoint(0, 0.86, 0.09, rot);
+      addLabel(plotSignName(entry), entry.x + lx, ly, entry.z + lz, rot, 0.46, 0.26);
     }
     if (entry.asset === 'street_sign') {
+      solids.push({ geo: place(streetSignGeometry(), entry.x, entry.z, rot), cell: POLE });
       const names = streetSignNames(entry);
-      const rot = entry.rotation ?? 0;
-      if (names[0]) addLabel(names[0], entry.x + Math.sin(rot) * 0.06, 2.32, entry.z + Math.cos(rot) * 0.06, rot, 0.82, 0.16);
-      if (names[1]) addLabel(names[1], entry.x + Math.cos(rot) * 0.06, 2.1, entry.z - Math.sin(rot) * 0.06, rot + Math.PI / 2, 0.82, 0.16);
+      if (names[0]) {
+        const [lx, ly, lz] = yawPoint(0.35, 2.32, 0.03, rot);
+        addLabel(names[0], entry.x + lx, ly, entry.z + lz, rot, 0.82, 0.16);
+      }
+      if (names[1]) {
+        const [lx, ly, lz] = yawPoint(0.03, 2.1, 0.35, rot);
+        addLabel(names[1], entry.x + lx, ly, entry.z + lz, rot + Math.PI / 2, 0.82, 0.16);
+      }
     }
   });
 
   const exits = WORLD_MAP.zones?.village?.exitPoints ?? [];
   exits.forEach((exit) => {
     const lines = gateSignLines(exit, state);
-    const caption = lines.join('\n');
-    posts.push({ x: exit.position.x, z: exit.position.z });
-    addLabel(caption, exit.position.x, 2.2, exit.position.z + 0.06, 0, 0.86, lines.length > 1 ? 0.34 : 0.18);
+    solids.push({ geo: place(streetSignGeometry(), exit.position.x, exit.position.z, 0), cell: POLE });
+    const [lx, ly, lz] = yawPoint(0.35, 2.32, 0.03, 0);
+    addLabel(lines.join('\n'), exit.position.x + lx, ly, exit.position.z + lz, 0, 0.86, lines.length > 1 ? 0.34 : 0.18);
   });
 
   const group = new THREE.Group();
   group.name = 'village-signs';
-
-  if (posts.length) {
-    const postGeo = streetSignGeometry();
-    const mergedPosts = mergeParts(posts.map((post) => {
-      const clone = postGeo.clone();
-      clone.translate(post.x, 0, post.z);
-      return clone;
-    }));
-    postGeo.dispose();
-    const postMesh = new THREE.Mesh(
-      mergedPosts,
-      new THREE.MeshStandardMaterial({ color: 0x8d8578, roughness: 0.9, metalness: 0 }),
-    );
-    postMesh.name = 'village-gate-signs';
-    postMesh.castShadow = true;
-    group.add(postMesh);
+  if (!solids.length && !planes.length) return { group, captions };
+  const { cols, rows } = atlasGrid(SWATCHES.length + captions.length);
+  const atlas = typeof document === 'undefined' ? null : paintAtlas(captions);
+  if (!atlas) {
+    planes.forEach((plane) => plane.geo.dispose());
+    solids.forEach((solid) => solid.geo.dispose());
+    return { group, captions };
   }
-
-  if (planes.length && typeof document !== 'undefined') {
-    const atlas = paintAtlas(captions);
-    if (atlas) {
-    const geos = planes.map((plane) => {
-      setPlaneUv(plane.geo, plane.index, atlas.cols, atlas.rows);
-      return plane.geo;
-    });
-    const merged = mergeParts(geos, { uvs: true });
-    const mesh = new THREE.Mesh(
-      merged,
-      new THREE.MeshBasicMaterial({ map: atlas.texture, transparent: true, depthWrite: false }),
-    );
-    mesh.name = 'village-sign-labels';
-    mesh.renderOrder = 2;
-    group.add(mesh);
-    }
-  }
-
+  const pieces = [];
+  solids.forEach((solid) => {
+    assignSolidUv(solid.geo, solid.cell, cols, rows);
+    pieces.push(solid.geo);
+  });
+  planes.forEach((plane) => {
+    setPlaneUv(plane.geo, plane.index + SWATCHES.length, cols, rows);
+    pieces.push(plane.geo);
+  });
+  const mesh = new THREE.Mesh(
+    mergeParts(pieces, { uvs: true }),
+    new THREE.MeshStandardMaterial({ map: atlas.texture, roughness: 0.9, metalness: 0 }),
+  );
+  mesh.name = 'village-sign-labels';
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  group.add(mesh);
   return { group, captions };
 }

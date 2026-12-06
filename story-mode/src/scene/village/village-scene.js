@@ -16,7 +16,8 @@
  *                                           to learn which triggers the new pose is inside
  *   getInsideTriggers() -> [{ id, type, ... }]   triggers the player is inside now, in enter order
  *
- * Draw-call shape: one InstancedMesh per graybox asset part, one road mesh,
+ * Draw-call shape: one InstancedMesh per graybox asset part (plot and street
+ * signs are the merged village-signs mesh instead), one road mesh,
  * one sidewalk mesh, one ground, one sky, one merged props_set1 mesh, the
  * treeline variants, one merged town-dressing mesh (the Neighborhood houses
  * and forage props) and the player rig. Nothing here opens UI.
@@ -256,6 +257,10 @@ export function createVillageScene({
   const cutaways = []; // { mesh, index, base matrix parts, box, cut }
   const dummy = new THREE.Object3D();
   for (const [asset, entries] of Object.entries(byAsset)) {
+    // The blank plot and street signs are rebuilt, with their labels and the
+    // gate posts, as one mesh in buildVillageSigns. Drawing the instances too
+    // would add a second color pass and a shadow pass.
+    if (asset === 'plot_sign_blank' || asset === 'street_sign') continue;
     for (const spec of ASSET_PARTS[asset]) {
       const geo = track(spec.edging ? edgingGeometry(entries[0].footprint.w, entries[0].footprint.d) : spec.geo());
       const mesh = new THREE.InstancedMesh(geo, grayMat, entries.length);
