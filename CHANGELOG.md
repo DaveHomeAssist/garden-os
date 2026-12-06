@@ -34,6 +34,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 - Added maskable app icons to the Garden OS and Story Mode manifests, so Android's adaptive launcher shows the whole tulip on a cream tile instead of cropping or letterboxing it.
 
 ### Fixed
+- Kept long Story Mode garden-bed labels inside their markers without moving the labels.
 - Returned players from the Neighborhood to a clear spot beside the raised bed and recovered saves that placed players inside the bed.
 - Fixed Free Play village NPC prompts (`Talk to Old Gus`, etc.) failing to open dialogue by preserving `npcId` and `plotId` in the village trigger adapter and ignoring duplicate `E` presses while a dialogue panel is open.
 - Hid the Free Play village prompt while NPC dialogue is open and disabled public production source maps by default in `story-mode/` (`VITE_SOURCEMAP=true` opts in).
