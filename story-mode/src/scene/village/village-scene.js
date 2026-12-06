@@ -29,6 +29,7 @@ import { getVillageLayout } from './village-layout.js';
 import { buildTownDressing, villageTownZoneDef } from '../props/town-props.js';
 import { TOWN_STREET, TOWN_STREET_DRESSING } from '../town-street.js';
 import { getQuestSitesForZone } from '../../data/quest-sites.js';
+import { buildVillageSigns } from './village-signs.js';
 import { makeQuestSiteMesh } from '../zones/zone-interactables.js';
 import { createTriggerTracker } from './village-triggers.js';
 import { createFollowRig, dampFactor, resolveFollowFrame, segmentHitsOrientedBox, treeInViewCorridor } from './follow-camera.js';
@@ -296,6 +297,16 @@ export function createVillageScene({
     scene.add(prop);
     prop.traverse((child) => { if (child.isMesh) townPick.push(child); });
   });
+  const signs = buildVillageSigns(layout, { state: store?.getState?.() ?? null });
+  signs.group.traverse((child) => {
+    if (child.isMesh) {
+      track(child.geometry);
+      track(child.material);
+      if (child.material?.map) track(child.material.map);
+    }
+  });
+  scene.add(signs.group);
+
   // Notice board and the big oak, on the same street, so the town quests have a place to stand.
   getQuestSitesForZone('village').forEach((site) => scene.add(makeQuestSiteMesh(site)));
   const townHouses = layout.entries.filter((entry) => entry.asset === 'town_kit' && entry.collides && entry.footprint);

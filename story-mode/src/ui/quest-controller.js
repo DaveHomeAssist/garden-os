@@ -51,6 +51,7 @@ import {
   getQuestGiverName,
   itemName,
 } from './quest-text.js';
+import { requirementTarget } from './wayfinding.js';
 
 const ACTIVE_STATES = new Set([QuestStates.ACCEPTED, QuestStates.IN_PROGRESS, QuestStates.READY_TO_TURN_IN]);
 
@@ -741,14 +742,15 @@ export function createQuestController({
       }
     }
     for (const quest of active) {
-      const line = progressLines(quest, state).find((entry) => !entry.met);
-      if (line) {
+      const step = questEngine.getQuestProgress(quest, state).find((entry) => !entry.met);
+      if (step) {
+        const line = progressLines(quest, state).find((entry) => !entry.met);
         return {
           kind: 'progress',
           questId: quest.id,
           npcId: null,
-          zone: null,
-          text: `${line.label} (${line.current}/${line.target})`,
+          zone: requirementTarget(step.requirement)?.zoneId ?? null,
+          text: `${line?.label ?? describeRequirement(step.requirement, quest)} (${Math.min(step.current, step.target)}/${step.target})`,
         };
       }
     }
