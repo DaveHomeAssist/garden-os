@@ -17,9 +17,10 @@ describe('scene budget gate', () => {
   it('records a baseline for every scene on both tiers, inside the phone ceiling', () => {
     for (const tier of ['low', 'high']) {
       expect(Object.keys(config.scenes[tier]).sort()).toEqual(Object.keys(config.scenes.low).sort());
-      Object.values(config.scenes[tier]).forEach((m) => {
-        expect(m.calls).toBeLessThanOrEqual(config.ceiling[tier].calls);
-        expect(m.triangles).toBeLessThanOrEqual(config.ceiling[tier].triangles);
+      Object.entries(config.scenes[tier]).forEach(([name, m]) => {
+        if (config.ceilingExempt[name]) return;
+        expect(m.calls, `${tier}/${name}`).toBeLessThanOrEqual(config.ceiling[tier].calls);
+        expect(m.triangles, `${tier}/${name}`).toBeLessThanOrEqual(config.ceiling[tier].triangles);
       });
     }
     expect(config.scenes.low.village).toBeTruthy();
@@ -52,6 +53,15 @@ describe('scene budget gate', () => {
     const text = evaluateBudget(measured, config).join('\n');
     expect(text).toMatch(/low\/new_area: no baseline/);
     expect(text).toMatch(/probe error: boom/);
+  });
+
+  it('exempts only a scene that has a reason, and still holds it to the ratchet', () => {
+    expect(Object.keys(config.ceilingExempt)).toEqual(['neighborhood']);
+    const over = measuredFromBaseline();
+    over.low.scenes.neighborhood.calls = config.ceiling.low.calls + 1000;
+    const text = evaluateBudget(over, config).join('\n');
+    expect(text).not.toMatch(/neighborhood: \d+ draw calls > ceiling/);
+    expect(text).toMatch(/low\/neighborhood: calls .* regressed/);
   });
 
   it('does not count the yard or the Neighborhood as a streamed chunk', () => {

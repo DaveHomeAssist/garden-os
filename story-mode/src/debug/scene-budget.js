@@ -89,17 +89,12 @@ async function measure(name, make) {
     instance.setSeason?.('spring');
     if (instance.layout?.spawn) {
       instance.setSpawnPoint?.(instance.layout.spawn);
-      instance.fitCamera?.(WIDTH / HEIGHT);
       instance.setPlayerState?.({
         position: { x: instance.layout.spawn.x, y: 0, z: instance.layout.spawn.z },
         facing: 0, moving: false, speed: 0, time: 0,
       });
     } else {
       instance.setSpawnPoint?.({ x: 0, z: 0 });
-    }
-    if (instance.camera) {
-      instance.camera.aspect = WIDTH / HEIGHT;
-      instance.camera.updateProjectionMatrix();
     }
     instance.setPlayerPose?.({ x: instance.layout?.spawn?.x ?? 0, z: instance.layout?.spawn?.z ?? 0, facingY: 0 });
     if (instance.ready) await instance.ready;
@@ -111,17 +106,22 @@ async function measure(name, make) {
       else renderer.render(instance.scene, instance.camera);
       return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     };
-    // Wide first (a desktop 16:9 window sees the most), then the phone portrait
-    // frame last, so the canvas a screenshot grabs is the phone one.
-    if (instance.camera) {
-      instance.camera.aspect = 16 / 9;
-      instance.camera.updateProjectionMatrix();
-    }
+    // Set the aspect the way the game does (ui-binder syncTownGuides): the camera's
+    // aspect, then fitCamera(aspect), which pulls an outer-zone camera back on a
+    // portrait screen to keep a minimum visible width. Wide first (a desktop 16:9
+    // window sees the most), then the phone frame last, so the canvas a screenshot
+    // grabs is the phone one.
+    const setAspect = (aspect) => {
+      if (instance.camera) {
+        instance.camera.aspect = aspect;
+        instance.camera.updateProjectionMatrix();
+      }
+      instance.fitCamera?.(aspect);
+      instance.update?.(1 / 60);
+    };
+    setAspect(16 / 9);
     const wide = renderOnce();
-    if (instance.camera) {
-      instance.camera.aspect = WIDTH / HEIGHT;
-      instance.camera.updateProjectionMatrix();
-    }
+    setAspect(WIDTH / HEIGHT);
     const phone = renderOnce();
     result.scenes[name] = {
       calls: phone.calls,

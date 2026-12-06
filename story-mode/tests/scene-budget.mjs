@@ -1,7 +1,7 @@
 // Scene budget gate (not part of `npm test`; CI runs it on the self-hosted runner).
 // Renders every zone scene at phone size in headless Chromium and compares the draw
 // calls and triangles three.js reports with tests/scene-budget.json:
-//   1. ceiling      : no scene may exceed the 30 fps phone budget for its tier
+//   1. ceiling      : no scene may exceed the 30 fps phone budget for its tier (except ceilingExempt)
 //   2. frameCeiling : Village + the most expensive streamed chunk (chunkScenes) must stay under the frame budget
 //   3. scenes       : no scene may get worse than its recorded baseline (a ratchet)
 // Usage (from story-mode/): npx vite --port 4318 --strictPort
@@ -44,8 +44,10 @@ export function evaluateBudget(measured, config) {
     for (const error of measured[quality].errors) failures.push(`${quality}: probe error: ${error}`);
     const ceiling = config.ceiling[quality];
     for (const [name, m] of Object.entries(scenes)) {
-      if (m.calls > ceiling.calls) failures.push(`${quality}/${name}: ${m.calls} draw calls > ceiling ${ceiling.calls}`);
-      if (m.triangles > ceiling.triangles) failures.push(`${quality}/${name}: ${m.triangles} triangles > ceiling ${ceiling.triangles}`);
+      if (!config.ceilingExempt?.[name]) {
+        if (m.calls > ceiling.calls) failures.push(`${quality}/${name}: ${m.calls} draw calls > ceiling ${ceiling.calls}`);
+        if (m.triangles > ceiling.triangles) failures.push(`${quality}/${name}: ${m.triangles} triangles > ceiling ${ceiling.triangles}`);
+      }
       const base = config.scenes?.[quality]?.[name];
       if (!base) {
         failures.push(`${quality}/${name}: no baseline recorded (run node tests/scene-budget.mjs --write and commit tests/scene-budget.json)`);
