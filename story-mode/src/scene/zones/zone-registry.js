@@ -54,6 +54,7 @@ export function registerVillageZone(zoneManager, { store = null, options = {} } 
   zoneManager.registerZone(VILLAGE_ZONE_ID, () => createVillageScene({
     renderer: zoneManager.renderer,
     profile: store?.getState?.()?.campaign?.playerProfile ?? null,
+    store,
     ...options,
   }));
   if (typeof zoneManager.addZoneExit === 'function') {

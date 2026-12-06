@@ -1,6 +1,8 @@
 // Engine interface used by the game layer (garden-os #77 village-trigger-adapter.js).
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { createGameState } from '../../game/state.js';
+import { resolveNpcPresence } from '../npc-presence.js';
 import { createVillageScene } from './village-scene.js';
 import { getVillageLayout } from './village-layout.js';
 
@@ -120,6 +122,27 @@ describe('village engine interface', () => {
     // standing inside a neighbour plot, tapping 2 m away on the same soil
     const np = layout.interactables.find((i) => i.type === 'neighbour_plot_reserved');
     check({ x: np.position.x + 1, z: np.position.z + 1 }, { x: np.position.x - 1, z: np.position.z + 2.5 });
+    v.dispose();
+  });
+
+  it('stands a story\'s Gus and Lila on their street spots, with a talk trigger', () => {
+    const state = createGameState();
+    const v = createVillageScene({
+      renderer: null,
+      quality: { tier: 'low', choice: 'low', source: 'test' },
+      overlayParent: null,
+      loadProps: false,
+      store: { getState: () => state },
+    });
+    for (const npcId of ['old_gus', 'lila']) {
+      const spot = resolveNpcPresence(npcId, state);
+      expect(spot.zone).toBe('village');
+      const figure = v.npcFigures.find((entry) => entry.npcId === npcId);
+      expect(figure.getPosition()).toMatchObject({ x: spot.position.x, z: spot.position.z });
+      v.setPlayerPose({ x: spot.position.x, z: spot.position.z, facingY: 0 });
+      const inside = v.getInsideTriggers().find((trigger) => trigger.npcId === npcId);
+      expect(inside).toMatchObject({ type: 'talk_npc', npcId });
+    }
     v.dispose();
   });
 });

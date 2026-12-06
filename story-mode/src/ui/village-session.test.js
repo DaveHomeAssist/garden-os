@@ -75,9 +75,9 @@ const homeTrigger = () => {
 };
 
 describe('village session (yard <-> village travel)', () => {
-  it('is Free Play only', () => {
+  it('opens for a story save, so the street quests can be talked to', () => {
     const world = makeWorld(createGameState());
-    expect(start(world)).toBeNull();
+    expect(start(world)).not.toBeNull();
   });
 
   it('yard shows Back to village; it travels to the village on the home plot exit', async () => {
@@ -229,9 +229,9 @@ describe('story save in the village (one-world flag)', () => {
     setOneWorldEnabled(true);
   });
 
-  it('stays closed while the flag is off', () => {
+  it('still opens while the one-world flag is off', () => {
     setOneWorldEnabled(false);
-    expect(start(makeWorld(createGameState()))).toBeNull();
+    expect(start(makeWorld(createGameState()))).not.toBeNull();
   });
 
   it('travels to the village and back without free-play unlocks', async () => {

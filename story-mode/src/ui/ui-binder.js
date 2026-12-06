@@ -277,7 +277,7 @@ function bindUI({
   let state = store.getState();
   scene.setPlayerProfile?.(state.campaign.playerProfile);
   let interactionSystem = null;
-  // Village wiring (village-session.js). Story Mode stays null unless ?oneworld=1.
+  // Village wiring (village-session.js). Story and Free Play both get a session.
   let villageSession = null;
   const playerController = createPlayerController();
   const simulationWorker = createSimulationWorkerClient({

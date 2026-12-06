@@ -40,7 +40,7 @@ import { TREE_VARIANTS, buildTreeGeometry, instancePlacements } from '../yard-ar
 import { makeRng } from '../yard-art/yard-layout.js';
 import { propKitGeometriesFromGltf, mergePropPlacements, propKitBounds } from '../yard-art/prop-kit.js';
 import { createPlayerCharacter } from '../player-character.js';
-import { mountVillageResidents } from './village-residents-view.js';
+import { mountStoryNeighbours, mountVillageResidents } from './village-residents-view.js';
 
 // Wide-viewport vertical FOV policy lives in follow-camera.js (verticalFovForAspect).
 // Narrow aspects use resolveFollowFrame instead of opening the vertical FOV.
@@ -175,6 +175,7 @@ export function createVillageScene({
   overlayParent = typeof document !== 'undefined' ? document.body : null,
   loadProps = true,
   inputElement = renderer?.domElement ?? null,
+  store = null,
 } = {}) {
   const preset = getArtQualityPreset(quality.tier);
   let pal = YARD_PALETTE[season] ?? YARD_PALETTE.spring;
@@ -398,7 +399,13 @@ export function createVillageScene({
   const rig = createFollowRig();
   rig.snap(playerState.position);
   rig.apply(camera);
-  const residents = mountVillageResidents({ scene, layout });
+  // Free Play keeps the plot gardeners. A story (and Keep Gardening, which
+  // stays on story schedules) stands the neighbours on the street.
+  const campaign = store?.getState?.()?.campaign ?? null;
+  const storyTown = Boolean(campaign) && !(campaign.sandbox === true && campaign.postCampaign !== true);
+  const residents = storyTown
+    ? mountStoryNeighbours({ scene, state: store.getState() })
+    : mountVillageResidents({ scene, layout });
   const triggers = createTriggerTracker([...layout.interactables, ...residents.interactables]);
   const grid = buildWalkGrid({ bounds: layout.bounds, blockers: layout.blockers });
   const walker = createPathWalker({
