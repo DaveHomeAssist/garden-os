@@ -3,6 +3,7 @@
  * A target in another area resolves to the first gate or seam on the way.
  */
 import WORLD_MAP from 'specs/WORLD_MAP.json';
+import { QUEST_SITES } from '../data/quest-sites.js';
 import { ZONE_SPOTS } from '../game/foraging.js';
 import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
 
@@ -50,22 +51,23 @@ export function routeToZone(fromZone, targetZone, worldMap = WORLD_MAP) {
   return null;
 }
 
-function seamMidpoint(from, to, worldMap) {
-  const seam = (worldMap.world?.seams ?? []).find((entry) => (
-    (entry.from === from && entry.to === to) || (entry.from === to && entry.to === from)
-  ));
-  if (!seam) return null;
-  const world = seam.axis === 'x'
-    ? { x: seam.at, z: seam.center }
-    : { x: seam.center, z: seam.at };
-  if (from === 'village') return world;
-  const offset = worldMap.world?.chunks?.[from]?.offset ?? { x: 0, z: 0 };
-  return { x: world.x - (offset.x ?? 0), z: world.z - (offset.z ?? 0) };
+/**
+ * The quest site in this zone that satisfies the requirement, when one exists.
+ * An item find matches the site that holds that item, not the first site in the zone.
+ */
+export function siteForRequirement(requirement, zoneId) {
+  if (!requirement || !zoneId) return null;
+  return QUEST_SITES.find((site) => {
+    if (site.zoneId !== zoneId) return false;
+    if (requirement.type === 'item_found' && site.itemId === requirement.id) return true;
+    if ((requirement.type === 'crop_planted' || requirement.type === 'crop_harvested') && site.zoneId === requirement.zone) return true;
+    return false;
+  }) ?? null;
 }
 
 /**
- * Point to stand toward. Same zone: the local spot. Otherwise the seam on
- * the first hop, or that hop's gate.
+ * Point to stand toward. Same zone: the local spot. Another zone: the
+ * authored exit on the first hop. The seamless-world seam is not a gate yet.
  */
 export function pointerPoint({ fromZone, targetZone, localPoint = null, worldMap = WORLD_MAP } = {}) {
   if (!targetZone) return localPoint ? { x: localPoint.x, z: localPoint.z, via: 'here', destination: fromZone } : null;
@@ -74,20 +76,26 @@ export function pointerPoint({ fromZone, targetZone, localPoint = null, worldMap
   }
   const hop = routeToZone(fromZone, targetZone, worldMap);
   if (!hop) return null;
-  const seam = seamMidpoint(hop.from, hop.to, worldMap);
-  const point = seam ?? hop.exit.position;
   return {
-    x: point.x,
-    z: point.z,
-    via: seam ? 'seam' : 'gate',
+    x: hop.exit.position.x,
+    z: hop.exit.position.z,
+    via: 'gate',
     viaZone: hop.to,
     destination: targetZone,
   };
 }
 
-/** Radians, 0 = up the screen when the camera looks down -z (yaw 0). */
+/**
+ * Radians, 0 = up the screen. Yaw is the camera orbit used by walking:
+ * screen-up at yaw 0 is world -z, and a positive yaw turns that forward
+ * toward -x, the same rotation as getMovementVector.
+ */
 export function screenBearing(dx, dz, yaw = 0) {
-  return Math.atan2(dx, -dz) - yaw;
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const screenRight = dx * cos - dz * sin;
+  const screenUp = -dx * sin - dz * cos;
+  return Math.atan2(screenRight, screenUp);
 }
 
 export function formatPointerLabel(pointer, destinationName) {

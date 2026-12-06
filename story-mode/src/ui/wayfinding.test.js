@@ -6,6 +6,7 @@ import {
   requirementTarget,
   routeToZone,
   screenBearing,
+  siteForRequirement,
 } from './wayfinding.js';
 
 describe('wayfinding', () => {
@@ -15,11 +16,17 @@ describe('wayfinding', () => {
     expect(requirementTarget({ type: 'crop_harvested', id: 'basil', count: 3 })).toEqual({ zoneId: 'player_plot' });
   });
 
-  it('points a village player at the meadow seam on the way to Riverside', () => {
+  it('points a village player at the meadow gate on the way to Riverside', () => {
     const hop = routeToZone('village', 'riverside');
     expect(hop.to).toBe('meadow');
     const point = pointerPoint({ fromZone: 'village', targetZone: 'riverside' });
-    expect(point).toMatchObject({ via: 'seam', viaZone: 'meadow', destination: 'riverside', x: 41 });
+    expect(point).toMatchObject({ via: 'gate', viaZone: 'meadow', destination: 'riverside', x: -5.5, z: 5.4 });
+  });
+
+  it('sends the Old River Map to the big oak, not the notice board', () => {
+    const site = siteForRequirement({ type: 'item_found', id: 'old_map', zone: 'village' }, 'village');
+    expect(site.id).toBe('big_oak_hollow');
+    expect(site.position).toMatchObject({ x: -7, z: 2.8 });
   });
 
   it('points the home plot at its gate to the village', () => {
@@ -38,8 +45,10 @@ describe('wayfinding', () => {
     expect(point).toMatchObject({ via: 'here', x: -7, z: 2.8 });
   });
 
-  it('aims the arrow up the screen when the target is straight ahead', () => {
+  it('aims the arrow up the screen when the target is straight ahead of the camera', () => {
     expect(screenBearing(0, -8, 0)).toBeCloseTo(0);
+    // A quarter turn of the garden camera looks toward -x. A target there is still "ahead".
+    expect(screenBearing(-8, 0, Math.PI / 2)).toBeCloseTo(0);
     expect(formatPointerLabel({ via: 'gate', viaZone: 'meadow', destination: 'riverside', distance: 24.2 }, 'Riverside')).toBe('24 m to Riverside');
   });
 });

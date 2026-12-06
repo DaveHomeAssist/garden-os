@@ -750,6 +750,7 @@ export function createQuestController({
           questId: quest.id,
           npcId: null,
           zone: requirementTarget(step.requirement)?.zoneId ?? null,
+          requirement: step.requirement,
           text: `${line?.label ?? describeRequirement(step.requirement, quest)} (${Math.min(step.current, step.target)}/${step.target})`,
         };
       }

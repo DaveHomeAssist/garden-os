@@ -26,7 +26,7 @@ import { createWorldContextMenu } from './context-menu.js';
 import { createWalkAutopilot, nearestPointOutsideBlockers } from '../game/walk-autopilot.js';
 import { createWorldGuides, raycastGroundPlane } from '../scene/world-guides.js';
 import { createWayfindingChip } from './wayfinding-hud.js';
-import { pointerPoint, zoneDisplayName } from './wayfinding.js';
+import { pointerPoint, siteForRequirement, zoneDisplayName } from './wayfinding.js';
 import { planWalkRoute } from '../game/walk-route.js';
 import { ToolHUD } from './tool-hud.js';
 import { createTouchStick } from './touch-stick.js';
@@ -3117,10 +3117,8 @@ function bindUI({
         if (board) return { x: board.position.x, z: board.position.z, height: 1.9 };
       }
     }
-    const site = questController.getSiteInteractables(zoneId)[0];
-    if (objective.kind === 'progress' && site && objective.zone === zoneId) {
-      return { x: site.position.x, z: site.position.z, height: 1.6 };
-    }
+    const site = siteForRequirement(objective.requirement, zoneId);
+    if (site) return { x: site.position.x, z: site.position.z, height: 1.6 };
     return null;
   }
 
@@ -3188,7 +3186,7 @@ function bindUI({
     const playerPos = playerState?.position ?? null;
     const dx = objectiveTarget && playerPos ? objectiveTarget.x - playerPos.x : 0;
     const dz = objectiveTarget && playerPos ? objectiveTarget.z - playerPos.z : 0;
-    const yaw = activeZone?.getCameraAzimuth?.() ?? 0;
+    const yaw = activeZone?.getCameraAzimuth?.() ?? scene.getCameraAzimuth?.() ?? 0;
     wayfindingChip.update({
       pointer: objectiveTarget ? { ...objectiveTarget, distance: Math.hypot(dx, dz) } : null,
       destinationName: zoneDisplayName(wayfindingDestination),
