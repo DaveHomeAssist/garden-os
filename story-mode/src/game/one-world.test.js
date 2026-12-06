@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createGameState, createSandboxState } from './state.js';
+import { resetSafeStorageForTests } from './safe-storage.js';
 import {
   ONE_WORLD_STORAGE_KEY,
   campaignMayUseVillage,
@@ -13,7 +14,17 @@ import {
 afterEach(() => {
   setOneWorldEnabled(undefined);
   localStorage.clear();
+  resetSafeStorageForTests();
 });
+
+function blockedWindow(search = '') {
+  return {
+    location: { search },
+    get localStorage() {
+      throw new DOMException('The operation is insecure.', 'SecurityError');
+    },
+  };
+}
 
 function fakeWindow({ search = '', stored = null } = {}) {
   const jar = new Map();
@@ -51,6 +62,29 @@ describe('one-world flag', () => {
     expect(isOneWorldEnabled()).toBe(true);
     setOneWorldEnabled(undefined);
     expect(isOneWorldEnabled()).toBe(false);
+  });
+
+  it('does not throw when reading localStorage itself is blocked', () => {
+    expect(readOneWorldFlag(blockedWindow())).toBe(false);
+    expect(readOneWorldFlag(blockedWindow('?oneworld=1'))).toBe(true);
+    expect(readOneWorldFlag(blockedWindow('?oneworld=0'))).toBe(false);
+  });
+
+  it('does not throw on startup when the page localStorage getter throws', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('The operation is insecure.', 'SecurityError');
+      },
+    });
+    try {
+      expect(isOneWorldEnabled()).toBe(false);
+      expect(readOneWorldFlag()).toBe(false);
+    } finally {
+      if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
+      else delete globalThis.localStorage;
+    }
   });
 
   it('opens the village to story saves only while the flag is on', () => {

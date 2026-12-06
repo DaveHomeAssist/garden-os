@@ -1,3 +1,5 @@
+import { asSafeStorage, safeLocalStorage } from './safe-storage.js';
+
 /**
  * One-world flag (plan slices S0–S1). Off by default, so Story Mode stays
  * exactly as it ships today.
@@ -34,17 +36,33 @@ function writeStoredFlag(storage, on) {
 }
 
 /**
+ * Reading `window.localStorage` itself throws a SecurityError when third-party
+ * storage is blocked. That access has to sit inside a guard. The page uses
+ * the shared safe store, which keeps the flag in memory for this tab when
+ * the real store is blocked. A caller-supplied window is wrapped the same way.
+ */
+function flagStorage(env) {
+  if (env === globalThis) return safeLocalStorage;
+  try {
+    return asSafeStorage(env?.localStorage);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * @param {object} [env] defaults to globalThis so tests can pass a fake window
  */
 export function readOneWorldFlag(env = globalThis) {
   const params = new URLSearchParams(env?.location?.search ?? '');
+  const storage = flagStorage(env);
   if (params.has(ONE_WORLD_QUERY)) {
     const raw = params.get(ONE_WORLD_QUERY);
     const on = raw === '1' || raw === 'true';
-    writeStoredFlag(env?.localStorage, on);
+    writeStoredFlag(storage, on);
     return on;
   }
-  return readStoredFlag(env?.localStorage);
+  return readStoredFlag(storage);
 }
 
 /** Test hook. Pass undefined to follow the URL and localStorage again. */
