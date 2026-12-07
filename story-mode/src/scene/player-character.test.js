@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildCharacterModel, createPlayerCharacter, HAT_TILT, CHARACTER_TEMPLATE } from './player-character.js';
-import { getPlayerProfilePalette } from '../data/player-profile.js';
+import { getPlayerProfilePalette, PLAYER_PROFILE_OPTIONS } from '../data/player-profile.js';
 import { YARD_PALETTE } from './yard-art/yard-palette.js';
 
 const triangles = (root) => {
@@ -122,6 +122,25 @@ describe('gardener model (one mesh per joint)', () => {
     const shirt = getPlayerProfilePalette({}).shirt;
     expect(shirt).toBe(CHARACTER_TEMPLATE.palette.shirt);
     expect(contrast(shirt, YARD_PALETTE.spring.grassMid)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('Sun Shirt and Work Denim shirts also clear 3:1 on spring grass, and stay readable in the other seasons', () => {
+    // Same WCAG luminance method as the default-shirt check and the
+    // gardener-look contrast sweep (grassMid per season).
+    const sun = getPlayerProfilePalette({ outfit: 'sunShirt' }).shirt;
+    const denim = getPlayerProfilePalette({ outfit: 'workDenim' }).shirt;
+    expect(sun).toBe(0x623608);
+    expect(denim).toBe(0x1e3a5c);
+    expect(PLAYER_PROFILE_OPTIONS.outfit.find((o) => o.id === 'sunShirt').shirtColor).toBe('#623608');
+    expect(PLAYER_PROFILE_OPTIONS.outfit.find((o) => o.id === 'workDenim').shirtColor).toBe('#1e3a5c');
+    for (const shirt of [sun, denim]) {
+      expect(contrast(shirt, YARD_PALETTE.spring.grassMid)).toBeGreaterThanOrEqual(3);
+      // Spring is the gate (3:1, like the default brick shirt). The other
+      // seasons must not drop back to the old ~1.2–1.5 wash-out.
+      for (const season of ['summer', 'fall', 'winter']) {
+        expect(contrast(shirt, YARD_PALETTE[season].grassMid)).toBeGreaterThanOrEqual(2.5);
+      }
+    }
   });
 
   it('player character draws 8 gardener meshes plus the blob shadow', () => {

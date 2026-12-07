@@ -29,11 +29,14 @@ const PLAYER_PROFILE_OPTIONS = {
     {
       id: 'sunShirt',
       label: 'Sun Shirt',
-      shirtColor: '#d59046',
+      // Toasted gold: keeps the warm sun-yellow identity while reaching
+      // 3.36:1 WCAG contrast on spring grassMid (was #d59046 at 1.15:1).
+      // Other seasons: summer 2.70, fall 2.87, winter 2.90 (all up from ~1.3).
+      shirtColor: '#623608',
       apronColor: '#78955c',
       pantsColor: '#3c4f45',
       hatColor: '#b88a4a',
-      shirtValue: 0xd59046,
+      shirtValue: 0x623608,
       apronValue: 0x78955c,
       pantsValue: 0x3c4f45,
       hatValue: 0xb88a4a,
@@ -41,11 +44,14 @@ const PLAYER_PROFILE_OPTIONS = {
     {
       id: 'workDenim',
       label: 'Work Denim',
-      shirtColor: '#5d7894',
+      // Navy work denim: still clearly blue, 3.79:1 on spring grassMid
+      // (was #5d7894 at 1.50:1). Other seasons stay at or above 3:1
+      // (summer 3.05, fall 3.25, winter 3.28).
+      shirtColor: '#1e3a5c',
       apronColor: '#a36e45',
       pantsColor: '#253848',
       hatColor: '#7b6041',
-      shirtValue: 0x5d7894,
+      shirtValue: 0x1e3a5c,
       apronValue: 0xa36e45,
       pantsValue: 0x253848,
       hatValue: 0x7b6041,
