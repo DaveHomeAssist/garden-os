@@ -187,6 +187,16 @@ body[data-story-screen="play"] #phase-helper.is-dismissed {
   }
 }
 
+/* Portrait tablets (431-900px wide): the hint runs the full width under the
+   calendar, the same band the objective line takes, so the two drew on top
+   of each other at 820x1180. Hints go under the objective line, as on
+   phones. */
+@media (min-width: 431px) and (max-width: 900px) and (orientation: portrait) and (min-height: 501px) {
+  body[data-design-language="field-kit"][data-story-screen="play"] #phase-helper {
+    top: var(--hud-objective-bottom, calc(240px + env(safe-area-inset-top, 0px)));
+  }
+}
+
 /* Desktop (not phones): the 🦗 sat on the score in the top-right rail, and
    "Back to village" sat on the quest tracker (1280x720 layout check, Dec 6).
    These rules do not apply at the phone HUD breakpoints, so the phone

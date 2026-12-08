@@ -274,6 +274,36 @@ html[data-theme="dark"] .hud-minimap__legend {
     min-width: 26px;
     height: 26px;
   }
+
+  /* At 118px wide the M and - buttons left the zone name 40px, so "Village"
+     read "VILLA…" on the open minimap (portrait tablets). The name takes its
+     own row; the buttons sit under it. The collapsed phone pill sizes itself
+     to the name (hud-declutter.css), so it keeps one row. */
+  .hud-minimap:not(.is-collapsed) .hud-minimap__header {
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
+
+  .hud-minimap:not(.is-collapsed) .hud-minimap__title {
+    flex: 1 0 100%;
+  }
+
+  .hud-minimap:not(.is-collapsed) .hud-minimap__actions {
+    margin-left: auto;
+  }
+}
+
+/* Wide screens: the arrival toast is centred and up to 90vw wide, so a long
+   one ran under the minimap (bottom right, 176px + 16px). While the minimap
+   shows, keep toasts inside the band between the two minimap columns. */
+@media (min-width: 901px) {
+  body:has(#hud-minimap:not([hidden])) #toast-container {
+    max-width: calc(100vw - 2 * (176px + 16px + 8px));
+  }
+
+  body:has(#hud-minimap:not([hidden])) #toast-container .toast-notification {
+    max-width: 100%;
+  }
 }
 
 /* Yard object & Calvin inspect sheet */
