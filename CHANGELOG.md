@@ -52,6 +52,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 - Added maskable app icons to the Garden OS and Story Mode manifests, so Android's adaptive launcher shows the whole tulip on a cream tile instead of cropping or letterboxing it.
 
 ### Fixed
+- ARIA the calico cat is easier to find and pet. She now naps, grooms and loafs behind the bed where a phone can see her from the start, her sleep Zs are clear blue letters that rise from her head instead of tiny dots, and tapping her walks the gardener over to pet her even when she is just behind the bed.
 - Fixed three HUD overlaps on larger screens: the Village arrival toast no longer runs under the minimap on desktop and landscape tablets, the open minimap on portrait tablets shows the full zone name (it read "VILLA…"), and on portrait tablets the zone hint now sits under the objective line instead of on top of it.
 - Fixed the zone minimap: it no longer shows a wrong fixed North badge, draws trees as trees instead of houses, shows the foraging spots the objective counts, and has an Exit key.
 - Fixed walk-up prompts covering the gardener on tablets: the prompt now steps above the head (or below the feet near the top of the screen).

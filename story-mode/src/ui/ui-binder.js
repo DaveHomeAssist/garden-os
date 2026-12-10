@@ -891,6 +891,9 @@ function bindUI({
       radius: 1.1,
       label: () => 'Pet ARIA',
       onInteract: () => openInspectObject('aria'),
+      // She is about 0.35 m tall, so hit-test low; and a tap on her wins over
+      // the bed cell drawn behind her (she naps just behind the bed).
+      tap: { heights: [0.1, 0.25, 0.45], priority: true },
     });
   }
 
@@ -2369,6 +2372,11 @@ function bindUI({
   function handleViewportSelection(clientX, clientY) {
     const inZone = shouldRenderActiveZone();
     // Zone scenes hide the yard; never pick bed cells through them.
+    // A tap squarely on a priority figure (ARIA) beats the bed cell behind it.
+    if (!inZone && !interventionTargeting.isActive()) {
+      const priority = findTapTargets(clientX, clientY, TAP_PRIORITY_PX, (entry) => entry.tap?.priority);
+      if (priority && tryTapToWalk(clientX, clientY, priority)) return;
+    }
     const cellIndex = inZone ? -1 : scene.raycastCell(clientX, clientY);
     if (cellIndex >= 0 || interventionTargeting.isActive()) {
       handleCellInteraction(cellIndex, 'pointer');
@@ -2384,6 +2392,8 @@ function bindUI({
   // keep their tap-to-plant / tool behaviour, WASD and the stick cancel the
   // walk (getMovementVector), and a drag (camera orbit) never counts as a tap.
   const TAP_DRAG_TOLERANCE_PX = 10;
+  const TAP_PRIORITY_PX = 36;
+  const DEFAULT_TAP_HEIGHTS = [0.3, 1.0];
   let tapPointerDown = null;
 
   function handleTapPointerDown(event) {
@@ -2457,7 +2467,7 @@ function bindUI({
 
   // Hit-test interactables at foot and chest height, so tapping a figure's
   // body (not just its feet) picks it on a phone.
-  function findTapTargets(clientX, clientY, maxDistancePx = 46) {
+  function findTapTargets(clientX, clientY, maxDistancePx = 46, accept = null) {
     const host = viewport ?? document.getElementById('viewport');
     const rect = host?.getBoundingClientRect?.();
     if (!rect) return null;
@@ -2470,7 +2480,8 @@ function bindUI({
     let best = null;
     interactionSystem.listInteractables().forEach((entry) => {
       if (typeof entry.onInteract !== 'function' || !entry.position) return;
-      [0.3, 1.0].forEach((y) => {
+      if (accept && !accept(entry)) return;
+      (entry.tap?.heights ?? DEFAULT_TAP_HEIGHTS).forEach((y) => {
         const projected = project({ x: entry.position.x, y, z: entry.position.z });
         if (!projected?.visible) return;
         const distance = Math.hypot(projected.x - px, projected.y - py);
@@ -2500,11 +2511,11 @@ function bindUI({
     return nearest > thresholdPx;
   }
 
-  function tryTapToWalk(clientX, clientY) {
+  function tryTapToWalk(clientX, clientY, preferred = null) {
     if (!canMovePlayer()) return false;
     if (getCurrentZoneId() === VILLAGE_ZONE_ID) return false;
     if (wasDragGesture(clientX, clientY)) return true; // swallow: it was a camera drag
-    const near = findTapTargets(clientX, clientY);
+    const near = preferred ?? findTapTargets(clientX, clientY);
     const isDirectTarget = Boolean(near?.id?.startsWith?.('inspect:') || near?.id?.startsWith?.('cottage:'));
     if (near && (state.season.phase === PHASES.PLANNING || isDirectTarget)) {
       lastTapDebug = { clientX, clientY, target: near.id ?? near.npcId ?? near.type ?? 'entry' };

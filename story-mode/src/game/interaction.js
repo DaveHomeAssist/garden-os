@@ -87,6 +87,15 @@ function normalizeCustomInteractable(id, definition) {
       y: (definition.position?.y ?? 0) + 0.3,
       z: definition.position?.z ?? 0,
     },
+    // Optional tap hints for click / tap to walk: heights to hit-test at
+    // (small figures such as the cat) and whether a tap on it wins over the
+    // bed cell drawn behind it.
+    ...(definition.tap ? {
+      tap: {
+        heights: Array.isArray(definition.tap.heights) ? [...definition.tap.heights] : null,
+        priority: Boolean(definition.tap.priority),
+      },
+    } : {}),
   };
 }
 
