@@ -35,13 +35,25 @@ function lap(label) {
 // Chrome can answer Page.captureScreenshot with "Unable to capture screenshot"
 // when the GPU process is too busy to hand back a frame (seen once on the
 // shared runner). That is a capture hiccup, not a visual failure: try again.
+// A page.screenshot() also fails with "Timeout 30000ms exceeded" when the
+// software-rendered WebGL scene on a busy shared runner cannot hand back a
+// frame within Playwright's default 30 s (the season fall check on Windows,
+// Tests run 49531096034 attempt 1; desktop play + event on PR #134). Same
+// capture hiccup, so give each capture more time and retry a timed-out one
+// once. CSS animations are pinned to a fixed state so a retry matches.
+const captureTimeoutMs = Number(process.env.GOS_SCREENSHOT_CAPTURE_TIMEOUT_MS ?? 90000);
 async function capture(page, options) {
+  const shotOptions = { animations: 'disabled', timeout: captureTimeoutMs, ...options };
+  let timedOutRetries = 0;
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await page.screenshot(options);
+      return await page.screenshot(shotOptions);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (attempt >= 3 || !/Unable to capture screenshot/.test(message)) throw error;
+      const busy = /Unable to capture screenshot/.test(message);
+      const timedOut = error?.name === 'TimeoutError' && /page\.screenshot: Timeout/.test(message);
+      if (timedOut) timedOutRetries += 1;
+      if (attempt >= 3 || !(busy || timedOut) || (timedOut && timedOutRetries > 1)) throw error;
       console.warn(`[screens] screenshot retry ${attempt} (${options?.path ?? ''}): ${message}`);
       await page.waitForTimeout(500 * attempt);
     }
