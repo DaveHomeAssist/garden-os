@@ -115,7 +115,7 @@ export function createWorldMapGraph(model, { interactive = false, onSelect = nul
   const nodes = svg('g', { class: 'world-map-graph__nodes' });
   zones.forEach((zone) => {
     const status = zoneStatus(zone);
-    const canTravel = interactive && status === 'visited';
+    const canTravel = interactive && status === 'visited' && !zone.interior;
     const group = svg('g', {
       class: `world-map-graph__node is-${status}${zone.hub ? ' is-hub' : ''}${zone.id === model?.objectiveZoneId ? ' is-objective' : ''}`,
       transform: `translate(${zone.x} ${zone.y})`,

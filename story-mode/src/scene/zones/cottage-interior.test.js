@@ -6,6 +6,7 @@ import {
   COTTAGE_BLOCKERS,
   COTTAGE_BOUNDS,
   COTTAGE_OUTSIDE_DOOR,
+  COTTAGE_SEASON_AMBIANCE,
   COTTAGE_SPAWN,
   COTTAGE_STATIONS,
   COTTAGE_ZONE_ID,
@@ -86,5 +87,29 @@ describe('playable V1 Cottage Interior', () => {
     expect(mapData.exits.length).toBe(1);
 
     expect(buildObjectiveText({ zoneId: COTTAGE_ZONE_ID })).toContain('Inside your cottage');
+  });
+});
+
+describe('cottage ambiance follows the season', () => {
+  it('varies the hearth, sun and window sky by season, with spring as the original look', () => {
+    const state = createGameState();
+    const zone = createCottageInterior({ getState: () => state }, stubTracker());
+    const read = (season) => { zone.setSeason(season); return zone.getAmbiance(); };
+    const spring = read('spring');
+    const summer = read('summer');
+    const fall = read('fall');
+    const winter = read('winter');
+    expect(spring.hearth).toBe(1.35);
+    expect(spring.sun).toBeCloseTo(0.95, 5);
+    expect(summer.hearth).toBeLessThan(spring.hearth);
+    expect(fall.hearth).toBeGreaterThan(spring.hearth);
+    expect(winter.hearth).toBeGreaterThan(fall.hearth);
+    expect(summer.sun).toBeGreaterThan(winter.sun);
+    expect(new Set([spring.sky, summer.sky, fall.sky, winter.sky]).size).toBe(4);
+    expect(new Set([spring.sunColor, summer.sunColor, fall.sunColor, winter.sunColor]).size).toBe(4);
+    zone.update(0.05);
+    expect(Math.abs(zone.getAmbiance().hearthNow - winter.hearth)).toBeLessThan(0.3); // flicker rides on the base
+    expect(Object.keys(COTTAGE_SEASON_AMBIANCE)).toEqual(['spring', 'summer', 'fall', 'winter']);
+    zone.dispose();
   });
 });

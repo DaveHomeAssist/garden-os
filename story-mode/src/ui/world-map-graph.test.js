@@ -155,3 +155,31 @@ describe('data-driven layout (one-world plan: the Village can be the centre)', (
     expect(graph.querySelector('[data-map-node="player_plot"]').getAttribute('transform')).toBe(`translate(${WORLD_MAP_LAYOUT.player_plot.x} ${WORLD_MAP_LAYOUT.player_plot.y})`);
   });
 });
+
+describe('Your Cottage on the world map', () => {
+  it('shows the cottage beside the garden: "you are here" inside, never a fast-travel stop', () => {
+    const outside = buildWorldMapModel(state('player_plot', ['player_plot', 'cottage_interior']));
+    const cottage = outside.zones.find((zone) => zone.id === 'cottage_interior');
+    expect(cottage).toMatchObject({ name: 'Your Cottage', interior: true, allowed: true, visited: true, current: false });
+    expect(cottage.mapPosition).toEqual({ x: 200, y: 174 });
+    expect(outside.connections).toContainEqual(expect.objectContaining({ from: 'player_plot', to: 'cottage_interior' }));
+    // Path counts on real zones are unchanged.
+    expect(outside.zones.find((zone) => zone.id === 'player_plot').connectionCount).toBe(1);
+    // WORLD_MAP itself is not touched.
+    expect(WORLD_MAP.zones.cottage_interior).toBeUndefined();
+
+    const onTravel = vi.fn();
+    const panel = createWorldMapPanel(outside, onTravel);
+    document.body.appendChild(panel);
+    const button = panel.querySelector('[data-zone-card="cottage_interior"] button');
+    expect(button.disabled).toBe(true);
+    expect(button.textContent).toBe('Through your garden');
+    panel.querySelector('[data-map-node="cottage_interior"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onTravel).not.toHaveBeenCalled();
+
+    const inside = buildWorldMapModel(state('cottage_interior', ['player_plot', 'cottage_interior']));
+    expect(inside.zones.find((zone) => zone.id === 'cottage_interior').current).toBe(true);
+    const graph = createWorldMapGraph(inside);
+    expect(graph.querySelector('[data-map-node="cottage_interior"]').getAttribute('data-status')).toBe('current');
+  });
+});

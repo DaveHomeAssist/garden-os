@@ -18,6 +18,20 @@ export const HUB_NOTES = Object.freeze({
   }),
 });
 
+/**
+ * Your Cottage sits on the map beside your garden. It is an interior reached
+ * through the garden's back door, so it shows where you are when you are inside
+ * but is not a fast-travel stop. WORLD_MAP.json does not list it, so the card
+ * is added here (the world block of that file stays as it is).
+ */
+export const COTTAGE_MAP_ZONE = Object.freeze({
+  id: 'cottage_interior', // COTTAGE_ZONE_ID in scene/zones/cottage-interior.js
+  name: 'Your Cottage',
+  biome: 'interior',
+  description: 'Kitchen, keepsake shelf, garden journal, wardrobe and Calvin. Step in through your garden door.',
+  mapPosition: Object.freeze({ x: 200, y: 174 }),
+});
+
 export const VILLAGE_MAP_ZONE = Object.freeze({
   id: 'village',
   name: 'The Village',
@@ -98,6 +112,27 @@ function buildWorldMapModel(state, systems = {}, worldMap = WORLD_MAP, { include
     if (garden) garden.connectionCount += 1;
   }
 
+  const garden = zones.find((zone) => zone.id === 'player_plot');
+  if (garden && !worldMap.zones?.[COTTAGE_MAP_ZONE.id]) {
+    zones.push({
+      ...COTTAGE_MAP_ZONE,
+      mapPosition: { ...COTTAGE_MAP_ZONE.mapPosition },
+      current: currentZoneId === COTTAGE_MAP_ZONE.id,
+      visited: visited.has(COTTAGE_MAP_ZONE.id) || currentZoneId === COTTAGE_MAP_ZONE.id,
+      allowed: true,
+      blockers: [],
+      connectionCount: 1,
+      exitCount: 1,
+      biomeCropCount: 0,
+      wildCrops: null,
+      hub: false,
+      interior: true,
+      role: COTTAGE_MAP_ZONE.description,
+    });
+    // An interior is not a path out of the garden, so Your Garden's path count stays as it was.
+    connections.push({ from: 'player_plot', to: COTTAGE_MAP_ZONE.id, bidirectional: true });
+  }
+
   return {
     version: worldMap.version,
     currentZoneId,
@@ -132,10 +167,10 @@ function createWorldMapPanel(model, onTravel) {
   const panel = el('div', { className: 'panel-sheet is-open', attrs: { id: 'world-map-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'World map' } });
   const close = el('button', { className: 'palette-dismiss', text: '×', attrs: { type: 'button', 'data-close': 'true', 'aria-label': 'Close world map' } });
   const cards = model.zones.map((zone) => {
-    const canFastTravel = !zone.current && zone.allowed && zone.visited;
+    const canFastTravel = !zone.current && zone.allowed && zone.visited && !zone.interior;
     const lock = !zone.current && !zone.allowed ? describeLock(zone) : null;
     const button = el('button', {
-      text: zone.current ? 'Here' : canFastTravel ? 'Travel' : zone.allowed ? 'Not visited' : 'Locked',
+      text: zone.current ? 'Here' : canFastTravel ? 'Travel' : zone.interior ? 'Through your garden' : zone.allowed ? 'Not visited' : 'Locked',
       attrs: {
         type: 'button',
         'data-zone-id': zone.id,

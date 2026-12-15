@@ -95,6 +95,19 @@ const WINDOW_SKY_COLORS = {
   winter: 0xdbe6f0,
 };
 
+/**
+ * The room follows the year outside: a barely-lit hearth and bright sun in
+ * summer, a roaring fire and a low gold sun in fall, a fire-lit room under pale
+ * light in winter. Spring is the original look (hearth 1.35, sun 0.95).
+ * `sun`/`hemi` are light colours, `patch` the sunlit floor patch.
+ */
+export const COTTAGE_SEASON_AMBIANCE = Object.freeze({
+  spring: Object.freeze({ hearth: 1.35, sun: 0xfff1cc, sunPower: 0.95, hemi: 0xfff4df, hemiPower: 1.15, patch: 0xfff5cf, patchOpacity: 0.14 }),
+  summer: Object.freeze({ hearth: 0.8, sun: 0xfff6d0, sunPower: 1.2, hemi: 0xfffbe8, hemiPower: 1.28, patch: 0xfff8d8, patchOpacity: 0.2 }),
+  fall: Object.freeze({ hearth: 1.65, sun: 0xffd59a, sunPower: 0.8, hemi: 0xffe3bd, hemiPower: 1.05, patch: 0xffd9a0, patchOpacity: 0.12 }),
+  winter: Object.freeze({ hearth: 2.0, sun: 0xdbe8ff, sunPower: 0.6, hemi: 0xe6eeff, hemiPower: 0.95, patch: 0xdce8f8, patchOpacity: 0.08 }),
+});
+
 const PLAYER_SCALE = 1.25;
 
 function box(w, h, d, color, { roughness = 0.88, metalness = 0, emissive = null, emissiveIntensity = 0 } = {}) {
@@ -457,6 +470,23 @@ export function createCottageInterior(store, tracker) {
 
   tracker?.track?.(root);
 
+  // Season ambiance: window sky (WINDOW_SKY_COLORS) plus the hearth, sun and
+  // floor patch. The hearth's flicker rides on top of its seasonal base.
+  let hearthBase = COTTAGE_SEASON_AMBIANCE.spring.hearth;
+  function applyAmbiance(season) {
+    const a = COTTAGE_SEASON_AMBIANCE[season] ?? COTTAGE_SEASON_AMBIANCE.spring;
+    windowSkyMat.color.setHex(WINDOW_SKY_COLORS[season] ?? WINDOW_SKY_COLORS.spring);
+    windowSun.color.setHex(a.sun);
+    windowSun.intensity = a.sunPower;
+    hemi.color.setHex(a.hemi);
+    hemi.intensity = a.hemiPower;
+    sunPatch.material.color.setHex(a.patch);
+    sunPatch.material.opacity = a.patchOpacity;
+    hearthBase = a.hearth;
+    hearthLight.intensity = hearthBase;
+  }
+  applyAmbiance(initialSeason);
+
   let time = 0;
   let petTimerMs = 0;
   let spawnPoint = { ...COTTAGE_SPAWN };
@@ -523,8 +553,18 @@ export function createCottageInterior(store, tracker) {
       };
     },
     setSeason(season) {
-      const s = season || 'spring';
-      windowSkyMat.color.setHex(WINDOW_SKY_COLORS[s] ?? WINDOW_SKY_COLORS.spring);
+      applyAmbiance(season || 'spring');
+    },
+    getAmbiance() {
+      return {
+        hearth: hearthBase,
+        hearthNow: hearthLight.intensity,
+        sun: windowSun.intensity,
+        sunColor: windowSun.color.getHex(),
+        hemi: hemi.intensity,
+        sky: windowSkyMat.color.getHex(),
+        patchOpacity: sunPatch.material.opacity,
+      };
     },
     update(dt = 1 / 60) {
       time += dt;
@@ -535,8 +575,8 @@ export function createCottageInterior(store, tracker) {
       }
       // Gentle hearth glow flicker
       const flicker = Math.sin(time * 5.2) * 0.14 + Math.cos(time * 8.7) * 0.08;
-      hearthLight.intensity = 1.35 + flicker;
-      emberMat.emissiveIntensity = 1.05 + flicker * 0.9;
+      hearthLight.intensity = hearthBase + flicker;
+      emberMat.emissiveIntensity = (1.05 * (hearthBase / 1.35)) + flicker * 0.9;
 
       // Indoor Calvin breathing & joyful pet wag
       const petting = petTimerMs > 0;

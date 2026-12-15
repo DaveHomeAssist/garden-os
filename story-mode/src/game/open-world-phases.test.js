@@ -71,7 +71,9 @@ describe('open world phases 5 to 8', () => {
     const state = createUnlockedState();
     const model = buildWorldMapModel(state);
     const storyZones = Object.keys(WORLD_MAP.zones).sort();
-    expect(model.zones.map((zone) => zone.id).sort()).toEqual(storyZones);
+    // Your Cottage is an interior card added by the map itself (not a WORLD_MAP zone).
+    expect(model.zones.filter((zone) => !zone.interior).map((zone) => zone.id).sort()).toEqual(storyZones);
+    expect(model.zones.find((zone) => zone.id === 'cottage_interior')).toMatchObject({ name: 'Your Cottage', interior: true });
     expect(model.zones.some((zone) => zone.id === 'village')).toBe(true);
 
     const walkConnections = WORLD_MAP.connections.filter((connection) => (
