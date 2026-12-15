@@ -94,3 +94,67 @@ describe('Old Gus enhanced procedural figure', () => {
     robin.dispose();
   });
 });
+
+describe('Stylised Village neighbours (baked vertex-colour rig)', () => {
+  const NEIGHBOURS = ['maya', 'lila', 'neighbor_pat', 'neighbor_sam', 'neighbor_jo', 'neighbor_robin'];
+
+  it('puts all six neighbours on the jointed rig with one shared vertex-coloured material', () => {
+    const materials = new Set();
+    const looks = new Set();
+    NEIGHBOURS.forEach((id) => {
+      const figure = createNpcFigure({ id, name: id }, { x: 0, z: 0 });
+      ['neighbour-body', 'neighbour-torso', 'neighbour-head', 'neighbour-arm-left', 'neighbour-arm-right', 'neighbour-leg-left', 'neighbour-leg-right']
+        .forEach((name) => expect(figure.group.getObjectByName(name), id + ' ' + name).toBeTruthy());
+      let baked = 0;
+      let tris = 0;
+      figure.group.getObjectByName('neighbour-body').traverse((obj) => {
+        if (!obj.isMesh) return;
+        baked += 1;
+        materials.add(obj.material);
+        expect(obj.material.vertexColors).toBe(true);
+        expect(obj.geometry.attributes.color).toBeTruthy();
+        tris += obj.geometry.attributes.position.count / 3;
+      });
+      // One draw per joint: torso, head, two arms, two legs.
+      expect(baked).toBe(6);
+      expect(tris).toBeLessThan(1000);
+      const bounds = new THREE.Box3().setFromObject(figure.group.getObjectByName('neighbour-body'));
+      expect(bounds.min.y).toBeGreaterThan(-0.05);
+      expect(bounds.max.y).toBeGreaterThan(1.0);
+      const tag = figure.group.children.find((child) => child.isSprite && child.center?.y === 0);
+      expect(tag.position.y).toBeGreaterThan(bounds.max.y - 0.02);
+      looks.add(NPC_LOOKS[id].role + ':' + NPC_LOOKS[id].hat);
+      figure.dispose();
+    });
+    expect(materials.size).toBe(1);
+    expect(looks.size).toBe(6);
+  });
+
+  it('keeps the walk, idle and face-the-player animation on the neighbour joints', () => {
+    const figure = createNpcFigure({ id: 'neighbor_pat', name: 'Pat' }, { x: 0, z: 0 }, { wander: [{ x: 1.5, z: 0 }], scale: 1.0 });
+    const legLeft = figure.group.getObjectByName('neighbour-leg-left');
+    const legRight = figure.group.getObjectByName('neighbour-leg-right');
+    let sawStride = false;
+    for (let i = 0; i < 600; i += 1) {
+      figure.update(0.05, null);
+      if (Math.abs(legLeft.rotation.x) > 0.1) {
+        expect(legLeft.rotation.x).toBeCloseTo(-legRight.rotation.x, 5);
+        sawStride = true;
+        break;
+      }
+    }
+    expect(sawStride).toBe(true);
+    figure.update(0.05, figure.getPosition());
+    expect(legLeft.rotation.x).toBe(0);
+    figure.setMarker('offer');
+    expect(figure.getMarker()).toBe('offer');
+    figure.dispose();
+  });
+
+  it('falls back to the primitive builder for an NPC without a look', () => {
+    const stranger = createNpcFigure({ id: 'someone_new', name: 'Stranger' }, { x: 0, z: 0 });
+    expect(stranger.group.getObjectByName('neighbour-body')).toBeUndefined();
+    stranger.update(0.05, null);
+    stranger.dispose();
+  });
+});
