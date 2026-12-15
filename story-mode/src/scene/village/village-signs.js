@@ -13,7 +13,8 @@ import { evaluateZoneAccess } from '../zone-manager.js';
 
 const BOARD = 0;
 const POLE = 1;
-const SWATCHES = ['#c8b48c', '#5a5148'];
+const RING = 2;
+const SWATCHES = ['#c8b48c', '#5a5148', '#e8c44a'];
 
 function streetDisplayName(id, placements = VILLAGE_PLACEMENTS) {
   const named = (placements.entries ?? []).find((entry) => entry.id === id);
@@ -27,6 +28,23 @@ function plotSignGeometry() {
   const board = new THREE.BoxGeometry(0.5, 0.32, 0.04);
   board.translate(0, 0.86, 0.05);
   return mergeParts([post, board]);
+}
+
+/** A wider board for the utility stations, so a two-word caption stays readable. */
+function stationSignGeometry() {
+  const post = new THREE.BoxGeometry(0.08, 1.0, 0.08);
+  post.translate(0, 0.5, 0);
+  const board = new THREE.BoxGeometry(0.96, 0.24, 0.04);
+  board.translate(0, 0.98, 0.05);
+  return mergeParts([post, board]);
+}
+
+/** A flat ring on the ground, facing up. */
+function groundRingGeometry(inner, outer, y = 0.04) {
+  const ring = new THREE.RingGeometry(inner, outer, 32);
+  ring.rotateX(-Math.PI / 2);
+  ring.translate(0, y, 0);
+  return ring;
 }
 
 function streetSignGeometry() {
@@ -123,6 +141,18 @@ export function plotSignName(entry) {
   const npcId = PLOT_GARDENER_IDS[plotId];
   const name = npcId ? getNPC(npcId)?.name : null;
   return name ? `${name}'s Garden` : 'Garden';
+}
+
+/** Caption for each utility station, by its trigger type. */
+const STATION_SIGN_NAMES = Object.freeze({
+  open_shop: 'Seed Stand',
+  open_seeds: 'Seed Box',
+  open_tools: 'Tool Shed',
+  open_compost: 'Compost Bin',
+});
+
+export function stationSignName(entry) {
+  return STATION_SIGN_NAMES[entry?.trigger?.type] ?? null;
 }
 
 export function streetSignNames(entry, placements = VILLAGE_PLACEMENTS) {
@@ -253,6 +283,27 @@ export function buildVillageSigns(layout, { state = null } = {}) {
         const [lx, ly, lz] = yawPoint(0.03, 2.1, 0.35, rot);
         addLabel(names[1], entry.x + lx, ly, entry.z + lz, rot + Math.PI / 2, 0.82, 0.16, backAt(entry, [-0.03, 2.1, 0.35], rot));
       }
+    }
+  });
+
+  // The four utility stations (Seed Stand, Seed Box, Tool Shed, Compost Bin):
+  // a lettered sign beside each and a ring on the ground where its E prompt
+  // opens. Same merged mesh and atlas as the signs above, so no draw call is added.
+  (layout?.entries ?? []).forEach((entry) => {
+    const name = stationSignName(entry);
+    if (!name || !entry.footprint) return;
+    const rot = entry.rotation ?? 0;
+    const [ox, , oz] = yawPoint((entry.footprint.w / 2) + 0.6, 0, (entry.footprint.d / 2) + 0.25, rot);
+    const sx = entry.x + ox;
+    const sz = entry.z + oz;
+    solids.push({ geo: place(stationSignGeometry(), sx, sz, rot), cell: BOARD });
+    const [fx, fy, fz] = yawPoint(0, 0.98, 0.076, rot);
+    const [bx, by, bz] = yawPoint(0, 0.98, 0.024, rot);
+    addLabel(name, sx + fx, fy, sz + fz, rot, 0.9, 0.2, [sx + bx, by, sz + bz]);
+    const trigger = (layout.interactables ?? []).find((item) => item.id === entry.id);
+    if (trigger?.position) {
+      const outer = Math.min(trigger.radius ?? 1.2, 1.4) * 0.78;
+      solids.push({ geo: place(groundRingGeometry(outer - 0.12, outer), trigger.position.x, trigger.position.z, 0), cell: RING });
     }
   });
 
