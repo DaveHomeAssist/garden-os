@@ -1,3 +1,14 @@
+# Project instructions
+
+Read [the project guide](CLAUDE.md) before editing. It owns project architecture, development commands and applicable checks. Run story-mode tests and build from `story-mode/` for runtime changes. On Mickey, also read `~/Code/ops-hub/90-governance/WORKSPACE_OPERATING_RULES.md` for authorization, checkout ownership, tested fast-forward delivery and closeout.
+
+## Historical instructions
+
+The following snapshot is retained for project history. Use the linked project guide for current work.
+
+<details>
+<summary>Archived Garden OS instructions</summary>
+
 > **DEPRECATED** — This file is superseded by `CLAUDE.md`. New issues go in `docs/UI_ISSUES_TABLE.html`. Session log entries go in `95-docs-personal/today.csv`. This file is retained as a historical archive only.
 
 # AGENTS.md
@@ -70,3 +81,5 @@ Follow [Status Naming](https://github.com/DaveHomeAssist/skills/blob/master/stat
 `emoji | Project/Category | Phase | Title | MM-DD`
 
 Phase is Research, Design, Build, Audit or Scheduled. MM-DD is the session's creation date in America/New_York and never changes. Status, traffic lights and "→ state" clauses never go in the title, and a status change never triggers a rename. Preserve Dave's manual titles and protected or uncertain sessions. Local instructions extend this rule only through a named, purposeful exception; they do not maintain a competing format.
+
+</details>
