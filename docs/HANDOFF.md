@@ -360,6 +360,8 @@ No backward transitions after COMMIT. All state persisted to localStorage.
 
 **Source:** `/specs/NARRATIVE_SPEC.md` + `/docs/CAMPAIGN_DESIGN.md`
 
+**Setting (decided 2026-12-06):** Oaklyn, New Jersey, not Philadelphia. The Phillies lines stay. The proposed world layout toward Oaklyn Public School and downtown Collingswood is in `docs/let-it-grow/40-world-narrative/oaklyn-world-plan.md`.
+
 **Year 1 — Learning:** First Light (Spring, target 4.0) → Vertical Law (Summer, 5.5) → Good Neighbors (Fall, 6.0) → Dormant (Winter, retrospective)
 
 **Year 2 — Understanding:** Quick Harvest (Spring, 6.5) → Critter Pressure (Summer, 7.0) → Rotation and Rest (Fall, 7.5) → Long Reflection (Winter, comparison)

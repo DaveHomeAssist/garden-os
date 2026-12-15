@@ -17,7 +17,7 @@ Artifact Class: Spec
 **Year 1 — Spring | Score Target: 4.0 | Mechanic: Basic Placement**
 
 ### OPENING
-The bed is under a blue tarp. Rain has pooled in the center fold. The player pulls the tarp back and sees 32 empty cells of cedar and soil. For the default profile, Mom is back at the bed she built; for a customized profile, this is the household bed they are claiming as their own. No music. Ambient neighborhood noise: a screen door, a distant radio, traffic on Broad Street.
+The bed is under a blue tarp. Rain has pooled in the center fold. The player pulls the tarp back and sees 32 empty cells of cedar and soil. For the default profile, Mom is back at the bed she built; for a customized profile, this is the household bed they are claiming as their own. No music. Ambient neighborhood noise: a screen door, a distant radio, traffic on the White Horse Pike.
 
 ### MECHANIC INTRODUCTION
 GURL: "This bed has good bones. Let us see if you do."
@@ -95,7 +95,7 @@ Vegeman exits. He does not announce it. He is just gone. Summer heat lingers in 
 **Year 1 — Fall | Score Target: 6.0 | Mechanic: Companion Planting and Adjacency**
 
 ### OPENING
-The light is lower. The yard has that Philadelphia October quality where everything looks sharper because the haze is gone. Onion Man is leaning on the fence. He has been thinking about neighbors.
+The light is lower. The yard has that South Jersey October quality where everything looks sharper because the haze is gone. Onion Man is leaning on the fence. He has been thinking about neighbors.
 
 ### MECHANIC INTRODUCTION
 Onion Man: "You know what makes a block work? People who get along next to each other. Same thing in the bed. Some crops help their neighbors grow. Some start fights."
@@ -432,7 +432,7 @@ GURL: "Harvest inventory matches target recipe. Yield sufficient. Season objecti
 She says it like a compliance report. She does not explain what the recipe is. She does not name it.
 
 **Beat 5 — The Silence:**
-A beat of nothing. The list sits on screen. Five ingredients. All lit. The yard ambient sound continues. A screen door somewhere. The distant hum of Broad Street.
+A beat of nothing. The list sits on screen. Five ingredients. All lit. The yard ambient sound continues. A screen door somewhere. The distant hum of the White Horse Pike.
 
 **Beat 6 — Onion Man:**
 He does not speak immediately. When he does, he reads the list. Slowly. Not dramatically. Like he is checking it against something he remembers.

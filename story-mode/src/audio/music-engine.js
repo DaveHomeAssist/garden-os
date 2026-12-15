@@ -83,7 +83,7 @@ const TRACK_DATA = {
 
   summer_block: {
     id: 'summer_block',
-    title: 'South Philly Sun',
+    title: 'Oaklyn Sun',
     subtitle: 'Summer · Golden-hour lo-fi groove',
     bpm: 98,
     swing: 0.18,

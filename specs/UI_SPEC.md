@@ -1,7 +1,7 @@
 # Garden OS — UI Specification
 
 Version: 1.0 · Target: current root tool surface · Tech: browser UI, embedded CSS, localStorage today; stronger architecture allowed when product depth requires it
-Art Direction: Editorial Realism + Graphic Overlays. Philadelphia backyard. Dry humor. Earned sentiment.
+Art Direction: Editorial Realism + Graphic Overlays. Oaklyn, New Jersey backyard. Dry humor. Earned sentiment.
 
 ---
 

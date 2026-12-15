@@ -114,7 +114,7 @@ describe('procedural music engine', () => {
     ]);
     expect(Math.round(midiToHz(69))).toBe(440);
     expect(Math.round(midiToHz(81))).toBe(880);
-    expect(getMusicTrackMeta('summer_block')?.title).toBe('South Philly Sun');
+    expect(getMusicTrackMeta('summer_block')?.title).toBe('Oaklyn Sun');
   });
 
   it('resolves context tracks for seasons, village, harvest, and festivals', () => {
@@ -180,21 +180,21 @@ describe('procedural music engine', () => {
       closePanelSheets: vi.fn(),
       getMusicStatus: () => (mode === 'off'
         ? { mode: 'off', trackId: null, trackTitle: null, trackSubtitle: null }
-        : { mode, trackId: 'summer_block', trackTitle: 'South Philly Sun', trackSubtitle: 'Summer · Golden-hour lo-fi groove' }),
+        : { mode, trackId: 'summer_block', trackTitle: 'Oaklyn Sun', trackSubtitle: 'Summer · Golden-hour lo-fi groove' }),
       cycleMusicMode: () => {
         mode = mode === 'auto' ? 'summer_block' : mode === 'summer_block' ? 'off' : 'auto';
         return mode === 'off'
           ? { mode: 'off', trackId: null, trackTitle: null, trackSubtitle: null }
-          : { mode, trackId: 'summer_block', trackTitle: 'South Philly Sun', trackSubtitle: 'Summer · Golden-hour lo-fi groove' };
+          : { mode, trackId: 'summer_block', trackTitle: 'Oaklyn Sun', trackSubtitle: 'Summer · Golden-hour lo-fi groove' };
       },
     });
 
     controller.toggle();
-    expect(document.querySelector('[data-pause-music-title]').textContent).toBe('Music: Auto (South Philly Sun)');
+    expect(document.querySelector('[data-pause-music-title]').textContent).toBe('Music: Auto (Oaklyn Sun)');
 
     document.getElementById('pause-music').click();
-    expect(document.querySelector('[data-pause-music-title]').textContent).toBe('Track: South Philly Sun');
-    expect(showToast).toHaveBeenCalledWith('Now playing: South Philly Sun', 1800);
+    expect(document.querySelector('[data-pause-music-title]').textContent).toBe('Track: Oaklyn Sun');
+    expect(showToast).toHaveBeenCalledWith('Now playing: Oaklyn Sun', 1800);
 
     document.getElementById('pause-music').click();
     expect(document.querySelector('[data-pause-music-title]').textContent).toBe('Music: Off');
