@@ -785,8 +785,10 @@ function neighbourArmParts(look, side) {
 }
 
 function neighbourLegParts(look) {
-  const trouser = new THREE.CylinderGeometry(0.042, 0.038, 0.21, 6, 1, true);
-  trouser.translate(0, -0.1, 0);
+  // Trouser runs from the hip (+0.005) down into the boot top (-0.24) so the
+  // leg never shows a gap above the boot, standing or mid-stride.
+  const trouser = new THREE.CylinderGeometry(0.042, 0.036, 0.255, 6, 1, true);
+  trouser.translate(0, -0.1225, 0);
   const boot = openBottomBox(0.075, 0.06, 0.12);
   boot.translate(0, -0.27, 0.018);
   return [[trouser, look.pants], [boot, look.boots ?? 0x3a2a1e]];
