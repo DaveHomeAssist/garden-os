@@ -20,11 +20,74 @@
  */
 import { Actions } from '../game/store.js';
 import { normalizeVillageState } from '../game/village/village-state.js';
-import { getVillageLayout, pointInsideBlocker, VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
+import { getVillageLayout, pathRibbonHalfWidth, pointInsideBlocker, VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
 import { attachVillageHooks, createVillageEngineFacade } from './village-hooks.js';
+import { NPC_GREET_EVENT } from './npc-greet.js';
 
 export const GARDEN_ZONE_ID = 'player_plot';
 const PLAYER_RADIUS = 0.18;
+/** A saved spot farther than this (m) beyond a street's sidewalk edge counts as off-street. */
+export const OFF_STREET_MARGIN = 2.5;
+
+/** Nearest point on a path's centre line. */
+function nearestOnPath(path, x, z) {
+  const points = path?.points ?? [];
+  let best = null;
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const [ax, az] = points[i];
+    const [bx, bz] = points[i + 1];
+    const abx = bx - ax;
+    const abz = bz - az;
+    const ab2 = (abx * abx) + (abz * abz);
+    const t = ab2 === 0 ? 0 : Math.max(0, Math.min(1, (((x - ax) * abx) + ((z - az) * abz)) / ab2));
+    const cx = ax + (t * abx);
+    const cz = az + (t * abz);
+    const dist = Math.hypot(x - cx, z - cz);
+    if (!best || dist < best.dist) best = { cx, cz, dist };
+  }
+  return best;
+}
+
+function isOpenGround(layout, x, z) {
+  const { bounds } = layout;
+  const inBounds = x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
+  return inBounds && !layout.blockers.some((b) => pointInsideBlocker(x, z, b, PLAYER_RADIUS));
+}
+
+/**
+ * Continue should put you on the street, not in the middle of a lawn or a lot.
+ * A walkable spot within OFF_STREET_MARGIN of a street (asphalt plus sidewalks)
+ * is kept as saved. A spot farther out slides to the sidewalk beside the nearest
+ * street, then the road itself, and finally the home plot's exit.
+ * Returns { x, z, moved }.
+ */
+export function clampToStreet(x, z, layout = getVillageLayout()) {
+  const paths = (layout.paths ?? []).filter((p) => Array.isArray(p.points) && p.points.length >= 2);
+  let nearest = null;
+  paths.forEach((path) => {
+    const hit = nearestOnPath(path, x, z);
+    if (!hit) return;
+    const edge = pathRibbonHalfWidth(path, { includeSidewalk: true });
+    const gap = hit.dist - edge;
+    if (!nearest || gap < nearest.gap) nearest = { path, hit, edge, gap };
+  });
+  if (!nearest) return { x, z, moved: false };
+  if (nearest.gap <= OFF_STREET_MARGIN) return { x, z, moved: false };
+  const { path, hit } = nearest;
+  const half = pathRibbonHalfWidth(path);
+  const sidewalkMid = half + ((path.sidewalkWidth ?? 0) / 2);
+  const ux = (x - hit.cx) / (hit.dist || 1);
+  const uz = (z - hit.cz) / (hit.dist || 1);
+  const candidates = [
+    { x: hit.cx + (ux * sidewalkMid), z: hit.cz + (uz * sidewalkMid) },
+    { x: hit.cx + (ux * half), z: hit.cz + (uz * half) },
+    { x: hit.cx, z: hit.cz },
+  ];
+  const open = candidates.find((c) => isOpenGround(layout, c.x, c.z));
+  if (open) return { x: open.x, z: open.z, moved: true };
+  const exit = getHomePlotExit(layout);
+  return { x: exit.x, z: exit.z, moved: true };
+}
 
 /**
  * Where to put the player in the village for a saved state; invalid spots fall
@@ -45,6 +108,13 @@ export function resolveVillageRestorePose(village, layout = getVillageLayout(), 
     walkable = inBounds && !layout.blockers.some((b) => pointInsideBlocker(x, z, b, PLAYER_RADIUS));
   }
   if (!walkable) return { ...spawn, insidePlot: state.insidePlot };
+  // The default check accepts any open grass, so a pose saved far from the
+  // street used to resume mid-lawn. Slide it onto the street. A custom
+  // isWalkable (seamless walking) owns its own world and is left alone.
+  if (typeof isWalkable !== 'function' && !state.insidePlot) {
+    const onStreet = clampToStreet(x, z, layout);
+    if (onStreet.moved) return { x: onStreet.x, z: onStreet.z, facingY: state.facingY, insidePlot: state.insidePlot };
+  }
   return { x, z, facingY: state.facingY, insidePlot: state.insidePlot };
 }
 
@@ -149,6 +219,12 @@ export function createVillageSession({
   if (!hooks) return null;
   const { router } = hooks;
 
+  // Talking to a neighbour opens with a wave, from the empty hand.
+  const onGreet = () => {
+    try { zoneManager?.getActiveZoneInstance?.()?.playPlayerAction?.('wave'); } catch { /* cosmetic */ }
+  };
+  globalThis.document?.addEventListener?.(NPC_GREET_EVENT, onGreet);
+
   // The village instance is the one to bind, whatever zone id the player is
   // standing in: when the village hosts a seamless world, `currentZone` can
   // read "meadow" while the active instance is still the village. An instance
@@ -235,6 +311,7 @@ export function createVillageSession({
       if (interval) clearInterval(interval);
       globalThis.document?.removeEventListener?.('visibilitychange', onHidden);
       globalThis.removeEventListener?.('pagehide', onPageHide);
+      globalThis.document?.removeEventListener?.(NPC_GREET_EVENT, onGreet);
       unsubscribe?.();
       hooks.dispose();
       facade.dispose();

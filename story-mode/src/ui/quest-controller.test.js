@@ -222,3 +222,21 @@ describe('quest controller', () => {
     expect(store.getState().campaign.questLog.gus_river_path.state).toBe(QuestStates.READY_TO_TURN_IN);
   });
 });
+
+describe('talking opens with a greeting event', () => {
+  it('announces the NPC when a talk scene starts, and stays quiet for someone who is not there', async () => {
+    const { NPC_GREET_EVENT } = await import('./npc-greet.js');
+    harness = setup();
+    const heard = [];
+    const on = (event) => heard.push(event.detail.npcId);
+    document.addEventListener(NPC_GREET_EVENT, on);
+    try {
+      expect(harness.controller.talkTo('lila')).toBe(true);
+      expect(heard).toEqual(['lila']);
+      expect(harness.controller.talkTo('not_a_neighbor')).toBe(false);
+      expect(heard).toEqual(['lila']);
+    } finally {
+      document.removeEventListener(NPC_GREET_EVENT, on);
+    }
+  });
+});

@@ -656,9 +656,11 @@ export function createPlayerCharacter(tracker = null, initialProfile = null) {
         torsoPivot.position.y = 0.34 + 0.018 * pose.raise;
         torsoPivot.rotation.z = -0.07 * pose.raise + 0.04 * pose.wag;
         headPivot.rotation.z = 0.12 * pose.raise;
-        armPivots[1].rotation.x = -2.45 * pose.raise;
-        armPivots[1].rotation.z = armBaseZ[1] + 0.42 * pose.raise + 0.34 * pose.wag;
-        armPivots[0].rotation.z = armBaseZ[0] - 0.14 * pose.raise;
+        // The wave uses the empty hand (armPivots[0]); the tool rides on
+        // armPivots[1], so it stays down instead of being waved about.
+        armPivots[0].rotation.x = -2.45 * pose.raise;
+        armPivots[0].rotation.z = armBaseZ[0] - 0.42 * pose.raise - 0.34 * pose.wag;
+        armPivots[1].rotation.z = armBaseZ[1] + 0.14 * pose.raise;
         break;
       }
       case 'celebrate': {
@@ -793,5 +795,7 @@ export function createPlayerCharacter(tracker = null, initialProfile = null) {
     getActionKind: () => (plantAction.isActive() ? 'plant' : characterActions.getKind()),
     getActionPose: () => characterActions.getPose(),
     getPlantPose: () => plantAction.getPose(),
+    /** Arm joint rotations: [0] is the empty hand, [1] the tool hand (tests and playtest hooks). */
+    getArmPose: () => armPivots.map((arm) => ({ x: arm.rotation.x, z: arm.rotation.z })),
   };
 }

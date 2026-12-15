@@ -13,8 +13,9 @@ import { Inventory } from '../game/inventory.js';
 import { SkillSystem } from '../game/skills.js';
 import { CraftingSystem } from '../game/crafting.js';
 import { createMockTriggerEmitter } from '../game/village/village-trigger-adapter.js';
-import { getVillageLayout } from '../scene/village/village-layout.js';
-import { createVillageSession, getHomePlotExit, isGardenInputBlocked, resolveVillageRestorePose } from './village-session.js';
+import { distanceToPath, getVillageLayout, pathRibbonHalfWidth, pointInsideBlocker } from '../scene/village/village-layout.js';
+import { OFF_STREET_MARGIN, clampToStreet, createVillageSession, getHomePlotExit, isGardenInputBlocked, resolveVillageRestorePose } from './village-session.js';
+import { NPC_GREET_EVENT } from './npc-greet.js';
 
 const layout = getVillageLayout();
 const sessions = [];
@@ -347,5 +348,58 @@ describe('garden phase input in the village', () => {
     expect(isGardenInputBlocked('village')).toBe(true);
     expect(isGardenInputBlocked('player_plot')).toBe(false);
     expect(isGardenInputBlocked('neighborhood')).toBe(false);
+  });
+});
+
+describe('Continue lands on the street, not mid-lawn', () => {
+  const layout = getVillageLayout();
+  const street = layout.paths.find((p) => p.id === 'street_a');
+  const onRoad = { x: -20.5, z: 10.5 };
+
+  it('keeps a spot that is on a street or sidewalk, or just beside one', () => {
+    expect(clampToStreet(onRoad.x, onRoad.z, layout).moved).toBe(false);
+    const pose = resolveVillageRestorePose({ position: [onRoad.x, onRoad.z], facingY: 1.1 }, layout);
+    expect(pose).toMatchObject({ x: onRoad.x, z: onRoad.z, facingY: 1.1 });
+  });
+
+  it('slides a lawn spot far from any street onto the sidewalk beside the nearest one', () => {
+    // The open grass spot (no blocker) farthest from every sidewalk.
+    const gapAt = (x, z) => Math.min(...layout.paths.map((p) => distanceToPath(p, x, z) - pathRibbonHalfWidth(p, { includeSidewalk: true })));
+    let far = null;
+    for (let x = layout.bounds.minX + 1; x < layout.bounds.maxX; x += 1) {
+      for (let z = layout.bounds.minZ + 1; z < layout.bounds.maxZ; z += 1) {
+        if (layout.blockers.some((b) => pointInsideBlocker(x, z, b, 0.5))) continue;
+        const gap = gapAt(x, z);
+        if (!far || gap > far.gap) far = { x, z, gap };
+      }
+    }
+    expect(far.gap).toBeGreaterThan(OFF_STREET_MARGIN + 1);
+    const snapped = clampToStreet(far.x, far.z, layout);
+    expect(snapped.moved).toBe(true);
+    const gap = Math.min(...layout.paths.map((p) => distanceToPath(p, snapped.x, snapped.z) - pathRibbonHalfWidth(p, { includeSidewalk: true })));
+    expect(gap).toBeLessThanOrEqual(0.01); // on the sidewalk or road
+    expect(layout.blockers.some((b) => pointInsideBlocker(snapped.x, snapped.z, b, 0.18))).toBe(false);
+    const pose = resolveVillageRestorePose({ position: [far.x, far.z], facingY: 0.4 }, layout);
+    expect(pose).toMatchObject({ x: snapped.x, z: snapped.z, facingY: 0.4, insidePlot: false });
+  });
+
+  it('never moves a pose when a custom isWalkable (seamless walking) decides', () => {
+    const pose = resolveVillageRestorePose({ position: [-8, -14], facingY: 0 }, layout, { isWalkable: () => true });
+    expect(pose).toMatchObject({ x: -8, z: -14 });
+    expect(street).toBeTruthy();
+  });
+});
+
+describe('the gardener waves when a neighbour talk opens', () => {
+  it('plays wave on the live zone for the greet event, and stops listening on dispose', async () => {
+    const world = makeWorld(createSandboxState());
+    const playPlayerAction = vi.fn();
+    world.zoneManager.getActiveZoneInstance = () => ({ id: 'village', playPlayerAction });
+    const session = start(world);
+    document.dispatchEvent(new CustomEvent(NPC_GREET_EVENT, { detail: { npcId: 'maya' } }));
+    expect(playPlayerAction).toHaveBeenCalledWith('wave');
+    session.dispose();
+    document.dispatchEvent(new CustomEvent(NPC_GREET_EVENT, { detail: { npcId: 'maya' } }));
+    expect(playPlayerAction).toHaveBeenCalledTimes(1);
   });
 });

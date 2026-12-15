@@ -86,6 +86,16 @@ describe('refined gardener 3D model & live actions', () => {
     expect(pc.getActionKind()).toBe('pet');
     expect(rig.position.y).toBeLessThan(standY - 0.05);
 
+    // Wave: the empty hand goes up, the tool hand stays down
+    const water = pc.getArmPose();
+    expect(pc.playAction('wave').skipped).toBe(false);
+    for (let i = 0; i < 40; i += 1) pc.update(snap(1.5 + i / 60), 1 / 60);
+    const waving = pc.getArmPose();
+    expect(waving[0].x).toBeLessThan(-1.2); // empty hand raised overhead
+    expect(waving[1].x).toBeGreaterThan(-0.3); // tool hand stays low
+    expect(waving[1].x).toBeGreaterThan(waving[0].x + 1);
+    expect(water).toHaveLength(2);
+
     // Wave cancels immediately when walking
     expect(pc.playAction('wave').skipped).toBe(false);
     pc.update(snap(2), 1 / 60);

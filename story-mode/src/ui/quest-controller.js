@@ -52,6 +52,7 @@ import {
   itemName,
 } from './quest-text.js';
 import { requirementTarget } from './wayfinding.js';
+import { NPC_GREET_EVENT } from './npc-greet.js';
 
 const ACTIVE_STATES = new Set([QuestStates.ACCEPTED, QuestStates.IN_PROGRESS, QuestStates.READY_TO_TURN_IN]);
 
@@ -359,6 +360,14 @@ export function createQuestController({
     return true;
   }
 
+  function announceGreeting(npcId) {
+    try {
+      const doc = globalThis.document;
+      const EventCtor = globalThis.CustomEvent;
+      if (doc && typeof EventCtor === 'function') doc.dispatchEvent(new EventCtor(NPC_GREET_EVENT, { detail: { npcId } }));
+    } catch { /* a missing wave never blocks a conversation */ }
+  }
+
   function talkTo(npcId) {
     const npc = getNPC(npcId);
     if (!npc) return false;
@@ -368,12 +377,16 @@ export function createQuestController({
     // Choices made in other neighbors' quests come back around in greetings.
     const baseGreeting = getNPCGreeting(npcId, tier) || `${npc.name} looks up from the soil.`;
     const echo = getLatestChoiceEcho(npcId, state.campaign);
-    return startScene(buildTalkScene([npcId], {
+    const started = startScene(buildTalkScene([npcId], {
       sceneId: `quest_talk:${npcId}`,
       speaker: npcId,
       greeting: echo ? `${baseGreeting} ${echo.line}` : baseGreeting,
       farewell: getNPCFarewell(npcId, tier) || 'See you around.',
     }));
+    // The gardener waves as the talk opens: a listener on the Village session
+    // plays it in whichever zone is live. Nothing else depends on it.
+    if (started) announceGreeting(npcId);
+    return started;
   }
 
   function readNoticeBoard() {
