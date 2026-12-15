@@ -30,12 +30,12 @@ function plotSignGeometry() {
   return mergeParts([post, board]);
 }
 
-/** A wider board for the utility stations, so a two-word caption stays readable. */
+/** A taller board for the utility stations, so the name reads from the game camera. */
 function stationSignGeometry() {
-  const post = new THREE.BoxGeometry(0.08, 1.0, 0.08);
-  post.translate(0, 0.5, 0);
-  const board = new THREE.BoxGeometry(0.96, 0.24, 0.04);
-  board.translate(0, 0.98, 0.05);
+  const post = new THREE.BoxGeometry(0.08, 0.9, 0.08);
+  post.translate(0, 0.45, 0);
+  const board = new THREE.BoxGeometry(1.2, 0.46, 0.04);
+  board.translate(0, 1.0, 0.05);
   return mergeParts([post, board]);
 }
 
@@ -297,9 +297,9 @@ export function buildVillageSigns(layout, { state = null } = {}) {
     const sx = entry.x + ox;
     const sz = entry.z + oz;
     solids.push({ geo: place(stationSignGeometry(), sx, sz, rot), cell: BOARD });
-    const [fx, fy, fz] = yawPoint(0, 0.98, 0.076, rot);
-    const [bx, by, bz] = yawPoint(0, 0.98, 0.024, rot);
-    addLabel(name, sx + fx, fy, sz + fz, rot, 0.9, 0.2, [sx + bx, by, sz + bz]);
+    const [fx, fy, fz] = yawPoint(0, 1.0, 0.076, rot);
+    const [bx, by, bz] = yawPoint(0, 1.0, 0.024, rot);
+    addLabel(name, sx + fx, fy, sz + fz, rot, 1.12, 0.38, [sx + bx, by, sz + bz]);
     const trigger = (layout.interactables ?? []).find((item) => item.id === entry.id);
     if (trigger?.position) {
       const outer = Math.min(trigger.radius ?? 1.2, 1.4) * 0.78;
