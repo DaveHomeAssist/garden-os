@@ -185,6 +185,35 @@ body[data-zone="cottage_interior"] #hud-action {
   line-height: 0;
 }
 
+/* Hover name tag for a marker (mouse and pen only; see minimap.js). */
+.hud-minimap__tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  max-width: 220px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1.5px solid var(--hud-border, rgba(61, 47, 31, 0.24));
+  background: var(--hud-paper, rgba(247, 241, 224, 0.97));
+  color: var(--hud-ink, #231a12);
+  box-shadow: 0 4px 12px rgba(24, 20, 14, 0.2);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hud-minimap__tip[hidden] {
+  display: none;
+}
+
+html[data-theme="dark"] .hud-minimap__tip {
+  background: rgba(26, 30, 24, 0.96);
+  border-color: rgba(232, 200, 74, 0.28);
+  color: #cfc7b2;
+}
+
 .hud-minimap__canvas {
   display: block;
   width: 100%;

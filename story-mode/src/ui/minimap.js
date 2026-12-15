@@ -16,6 +16,7 @@ import {
   COTTAGE_ZONE_ID,
 } from '../scene/zones/cottage-interior.js';
 import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
+import { getNPC } from '../data/npcs.js';
 
 const DEFAULT_CANVAS_SIZE = 152;
 const VILLAGE_VIEW_HALF_SPAN = 26;
@@ -31,6 +32,22 @@ const DEFAULT_OUTER_BOUNDS = Object.freeze({
   maxX: 9.5,
   minZ: -9.5,
   maxZ: 9.5,
+});
+
+/** Letter and name drawn for each Village station (the diamond shows the letter). */
+const STATION_MARKS = Object.freeze({
+  open_shop: Object.freeze({ initial: 'S', name: 'Seed Stand' }),
+  open_seeds: Object.freeze({ initial: 'B', name: 'Seed Box' }),
+  open_tools: Object.freeze({ initial: 'T', name: 'Tool Shed' }),
+  open_compost: Object.freeze({ initial: 'C', name: 'Compost Bin' }),
+});
+
+const COTTAGE_MARKS = Object.freeze({
+  crafting: Object.freeze({ initial: 'K', name: 'Kitchen' }),
+  keepsakes: Object.freeze({ initial: 'S', name: 'Keepsake shelf' }),
+  calvin: Object.freeze({ initial: 'C', name: 'Calvin' }),
+  journal: Object.freeze({ initial: 'J', name: 'Garden journal' }),
+  profile: Object.freeze({ initial: 'W', name: 'Wardrobe' }),
 });
 
 function finiteNumber(value, fallback = 0) {
@@ -149,6 +166,8 @@ export function buildMinimapSceneData(zoneId, {
         id: item.id,
         label: item.prompt ?? item.id,
         kind: item.type,
+        name: STATION_MARKS[item.type]?.name ?? null,
+        initial: STATION_MARKS[item.type]?.initial ?? null,
         x: item.position.x,
         z: item.position.z,
       }));
@@ -164,6 +183,7 @@ export function buildMinimapSceneData(zoneId, {
       stations,
       exits: getZoneExitPoints(zoneId, worldMap).map((exit) => ({
         id: exit.id,
+        label: worldMap?.zones?.[exit.destination]?.name ?? exit.destination ?? null,
         x: exit.position.x,
         z: exit.position.z,
       })),
@@ -184,6 +204,8 @@ export function buildMinimapSceneData(zoneId, {
         id: entry.id,
         label: entry.label,
         kind: entry.kind,
+        name: COTTAGE_MARKS[entry.kind]?.name ?? entry.label,
+        initial: COTTAGE_MARKS[entry.kind]?.initial ?? String(entry.label ?? '?').trim().charAt(0).toUpperCase(),
         x: entry.position.x,
         z: entry.position.z,
       }));
@@ -321,6 +343,36 @@ function drawRotatedRect(ctx, cx, cy, w, h, rotation, fill, stroke = null) {
   ctx.restore();
 }
 
+/** A little house: roof over a body, drawn centred on (x, y). */
+function drawHouse(ctx, x, y, size, fill, stroke) {
+  const half = size / 2;
+  ctx.beginPath();
+  ctx.moveTo(x - half - 1, y - 0.5);
+  ctx.lineTo(x, y - half - 2.5);
+  ctx.lineTo(x + half + 1, y - 0.5);
+  ctx.lineTo(x + half - 0.5, y - 0.5);
+  ctx.lineTo(x + half - 0.5, y + half);
+  ctx.lineTo(x - half + 0.5, y + half);
+  ctx.lineTo(x - half + 0.5, y - 0.5);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.25;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
+/** A station diamond carrying its initial. */
+function drawLetterDiamond(ctx, x, y, radius, initial) {
+  drawDiamond(ctx, x, y, radius, '#e8c44a', '#4a3418');
+  ctx.fillStyle = '#2f200e';
+  ctx.font = '800 8px "DM Sans", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(initial, x, y + 0.5);
+}
+
 function drawDiamond(ctx, x, y, radius, fill, stroke) {
   ctx.beginPath();
   ctx.moveTo(x, y - radius);
@@ -429,7 +481,14 @@ export function createMinimap({
     '<span class="hud-minimap__key"><i class="hud-minimap__dot hud-minimap__dot--exit"></i>Exit</span>',
   ].join('');
 
-  root.append(header, canvasWrap, legend);
+  // Hover name tag (pointer devices only): sits above the panel so the canvas
+  // wrap's clipping never cuts it, and never takes a tap or click.
+  const tipEl = document.createElement('div');
+  tipEl.className = 'hud-minimap__tip';
+  tipEl.setAttribute('aria-hidden', 'true');
+  tipEl.hidden = true;
+
+  root.append(header, canvasWrap, legend, tipEl);
   container.appendChild(root);
 
   let collapsed = false;
@@ -439,6 +498,8 @@ export function createMinimap({
   let lastPoseKey = '';
   let lastNpcCount = 0;
   let lastForageCount = 0;
+  let marks = [];
+  const wrapTitle = canvasWrap.title;
 
   function setCollapsed(next) {
     collapsed = Boolean(next);
@@ -460,8 +521,34 @@ export function createMinimap({
   };
   setCollapsed(initialMinimapCollapsed());
 
+  function hideTip() {
+    tipEl.hidden = true;
+    canvasWrap.title = wrapTitle;
+  }
+  // Mouse and pen only: a finger has no hover, and a tap must open the World Map.
+  const handleTipMove = (event) => {
+    if (event.pointerType === 'touch' || !marks.length) { hideTip(); return; }
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width) { hideTip(); return; }
+    const px = ((event.clientX - rect.left) / rect.width) * DEFAULT_CANVAS_SIZE;
+    const py = ((event.clientY - rect.top) / rect.height) * DEFAULT_CANVAS_SIZE;
+    let hit = null;
+    marks.forEach((mark) => {
+      const d = Math.hypot(mark.x - px, mark.y - py);
+      if (d <= mark.r && (!hit || d < hit.d)) hit = { d, mark };
+    });
+    if (!hit) { hideTip(); return; }
+    tipEl.textContent = hit.mark.text;
+    tipEl.hidden = false;
+    // The native "Open World Map" title would stack on top of the name tag.
+    canvasWrap.title = '';
+  };
+  const handleTipLeave = () => hideTip();
+
   worldMapBtn.addEventListener('click', handleOpenMap);
   canvasWrap.addEventListener('click', handleOpenMap);
+  canvasWrap.addEventListener('pointermove', handleTipMove);
+  canvasWrap.addEventListener('pointerleave', handleTipLeave);
   toggleBtn.addEventListener('click', handleToggle);
 
   function renderCanvas(sceneData, playerState, npcs, objectiveTarget, forage = []) {
@@ -478,6 +565,7 @@ export function createMinimap({
 
     ctx.save();
     ctx.scale(dpr, dpr);
+    const nextMarks = [];
 
     const size = DEFAULT_CANVAS_SIZE;
     const viewport = resolveMinimapViewport(sceneData.bounds, playerState?.position);
@@ -515,6 +603,12 @@ export function createMinimap({
         plot.isHome ? 'rgba(61, 122, 79, 0.72)' : 'rgba(130, 166, 98, 0.45)',
         plot.isHome ? '#f7f1de' : 'rgba(54, 78, 42, 0.35)',
       );
+      if (plot.isHome) {
+        drawHouse(ctx, p.x, p.y, 7, '#fff5dc', '#3b2a16');
+        nextMarks.push({ x: p.x, y: p.y, r: 10, text: 'Your garden (home)' });
+      } else {
+        nextMarks.push({ x: p.x, y: p.y, r: Math.max(6, Math.min(plot.w, plot.d) * p.scale * 0.4), text: "A neighbour's garden" });
+      }
     });
 
     // 3. Roads & paths
@@ -583,18 +677,26 @@ export function createMinimap({
       ctx.strokeStyle = '#fff9ec';
       ctx.lineWidth = 1.25;
       ctx.stroke();
+      nextMarks.push({ x: p.x, y: p.y, r: 7, text: exit.label ? `Exit: ${String(exit.label).replace(/_/g, ' ')}` : 'Exit' });
     });
 
     // 6. Stations / shops / forage spots
     sceneData.stations.forEach((station) => {
       const p = project(station.x, station.z);
-      drawDiamond(ctx, p.x, p.y, 4.4, '#e8c44a', '#4a3418');
+      if (station.initial) {
+        drawLetterDiamond(ctx, p.x, p.y, 6.2, station.initial);
+        nextMarks.push({ x: p.x, y: p.y, r: 9, text: station.name ?? station.label ?? 'Station' });
+      } else {
+        drawDiamond(ctx, p.x, p.y, 4.4, '#e8c44a', '#4a3418');
+        nextMarks.push({ x: p.x, y: p.y, r: 8, text: station.label ?? 'Spot' });
+      }
     });
     // Live forage spots: the objective counts them, so the map shows them.
     // Spots on cooldown are drawn faded.
     forage.forEach((spot) => {
       const p = project(spot.x, spot.z);
       drawDiamond(ctx, p.x, p.y, 4.4, spot.available ? '#e8c44a' : 'rgba(232, 196, 74, 0.35)', '#4a3418');
+      nextMarks.push({ x: p.x, y: p.y, r: 8, text: spot.available ? 'Forage spot' : 'Forage spot (resting)' });
     });
 
     // 7. Objective pin. Off the window, it sits on the edge as an arrow.
@@ -633,6 +735,7 @@ export function createMinimap({
       ctx.lineWidth = isGus ? 1.5 : 1.1;
       ctx.stroke();
 
+      nextMarks.push({ x: p.x, y: p.y, r: 7, text: getNPC(npc.npcId)?.name ?? 'Neighbour' });
       if (npc.marker === 'offer' || npc.marker === 'ready') {
         ctx.beginPath();
         ctx.arc(p.x + 3.4, p.y - 3.4, 2.7, 0, Math.PI * 2);
@@ -664,6 +767,7 @@ export function createMinimap({
       ctx.strokeStyle = '#fffdf6';
       ctx.lineWidth = 1.75;
       ctx.stroke();
+      nextMarks.push({ x: p.x, y: p.y, r: 8, text: 'You' });
     }
 
     // No compass: the map is drawn as the camera sees the zone (+z toward
@@ -672,6 +776,7 @@ export function createMinimap({
     // are labelled by the world map instead.
 
     ctx.restore();
+    marks = nextMarks;
   }
 
   function update({
@@ -741,6 +846,8 @@ export function createMinimap({
     }),
     dispose() {
       worldMapBtn.removeEventListener('click', handleOpenMap);
+      canvasWrap.removeEventListener('pointermove', handleTipMove);
+      canvasWrap.removeEventListener('pointerleave', handleTipLeave);
       canvasWrap.removeEventListener('click', handleOpenMap);
       toggleBtn.removeEventListener('click', handleToggle);
       root.remove();

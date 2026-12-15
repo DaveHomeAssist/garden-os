@@ -126,3 +126,63 @@ describe('minimap matches the zone (backlog: minimap inconsistencies)', () => {
     host.remove();
   });
 });
+
+describe('minimap markers: station letters, home house, hover names', () => {
+  function stubCanvas() {
+    const ctx = new Proxy({}, { get: (target, key) => (key in target ? target[key] : () => {}), set: (target, key, value) => { target[key] = value; return true; } });
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = () => ctx;
+    return () => { HTMLCanvasElement.prototype.getContext = original; };
+  }
+
+  it('gives each Village station a letter and a name, and flags the home plot', () => {
+    const data = buildMinimapSceneData('village');
+    const byKind = Object.fromEntries(data.stations.map((s) => [s.kind, s]));
+    expect(byKind.open_shop).toMatchObject({ initial: 'S', name: 'Seed Stand' });
+    expect(byKind.open_seeds).toMatchObject({ initial: 'B', name: 'Seed Box' });
+    expect(byKind.open_tools).toMatchObject({ initial: 'T', name: 'Tool Shed' });
+    expect(byKind.open_compost).toMatchObject({ initial: 'C', name: 'Compost Bin' });
+    expect(data.plots.filter((p) => p.isHome)).toHaveLength(1);
+    expect(data.exits.every((exit) => typeof exit.label === 'string' && exit.label.length > 0)).toBe(true);
+    const cottage = buildMinimapSceneData('cottage_interior');
+    expect(cottage.stations.every((s) => s.initial && s.name)).toBe(true);
+  });
+
+  it('shows a name tag when a mouse hovers a marker, never for touch, and keeps tap-to-open', () => {
+    const restore = stubCanvas();
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const onOpenWorldMap = vi.fn();
+    const minimap = createMinimap({ container: host, onOpenWorldMap });
+    try {
+      minimap.update({ zoneId: 'village', zoneName: 'The Village', activeZone: { npcFigures: [] }, playerState: { position: { x: 0, z: 0 }, facing: 0 } });
+      const wrap = minimap.element.querySelector('.hud-minimap__canvas-wrap');
+      const tip = minimap.element.querySelector('.hud-minimap__tip');
+      const canvas = minimap.element.querySelector('canvas');
+      expect(tip.hidden).toBe(true);
+      canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 152, height: 152, right: 152, bottom: 152 });
+      // The player dot is drawn at the centre of the window around (0, 0).
+      const move = (type, x, y) => {
+        const event = new Event('pointermove', { bubbles: true });
+        Object.assign(event, { pointerType: type, clientX: x, clientY: y });
+        wrap.dispatchEvent(event);
+      };
+      move('mouse', 76, 76);
+      expect(tip.hidden).toBe(false);
+      expect(tip.textContent).toBe('You');
+      expect(wrap.title).toBe('');
+      move('touch', 76, 76);
+      expect(tip.hidden).toBe(true);
+      expect(wrap.title).toBe('Open World Map (M)');
+      move('mouse', 76, 76);
+      wrap.dispatchEvent(new Event('pointerleave'));
+      expect(tip.hidden).toBe(true);
+      wrap.click();
+      expect(onOpenWorldMap).toHaveBeenCalledTimes(1);
+    } finally {
+      minimap.dispose();
+      host.remove();
+      restore();
+    }
+  });
+});
