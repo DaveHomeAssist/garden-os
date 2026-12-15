@@ -1,0 +1,112 @@
+{
+  "checks": [
+    {
+      "name": "locked: gate up, chunk never built, walk held at the seam",
+      "pose": {
+        "x": 40.75,
+        "z": -0.7500000000000003,
+        "facingY": 1.4432867685796624
+      },
+      "prompt": "ENeed foraging 2 | E | Need foraging 2 | ESeed box: buy seed packets | E | Seed box: buy seed packets"
+    },
+    {
+      "name": "unlock without reload: gate opens, chunk streams in",
+      "world": {
+        "chunks": [
+          {
+            "zoneId": "meadow",
+            "state": "ready",
+            "allowed": true,
+            "loads": 1,
+            "failures": 0,
+            "buildMs": 3.900000000372529,
+            "prepareMs": 200.70000000018626
+          }
+        ],
+        "zone": "village",
+        "crossings": 0,
+        "lastCrossingMs": null
+      }
+    },
+    {
+      "name": "forage in the streamed Meadow through the normal prompt"
+    },
+    {
+      "name": "baseline with the chunk unloaded",
+      "calls": 48,
+      "triangles": 57530,
+      "geometries": 207,
+      "textures": 24,
+      "programs": 64
+    },
+    {
+      "name": "inside the Meadow",
+      "zone": "meadow",
+      "pose": {
+        "x": 51,
+        "z": -0.9999999999999998,
+        "facingY": 1.5707963267948966
+      }
+    },
+    {
+      "name": "round 1: Village -> Meadow -> Village, chunk freed, memory flat",
+      "geometries": 209,
+      "textures": 24
+    },
+    {
+      "name": "round 2: Village -> Meadow -> Village, chunk freed, memory flat",
+      "geometries": 211,
+      "textures": 24
+    },
+    {
+      "name": "round 3: Village -> Meadow -> Village, chunk freed, memory flat",
+      "geometries": 211,
+      "textures": 24
+    },
+    {
+      "name": "no fade, one ZONE_CHANGED per crossing",
+      "crossings": 6,
+      "lastCrossingMs": 3.6000000005587935,
+      "buildMs": 2.400000000372529,
+      "prepareMs": 369.29999999981374
+    },
+    {
+      "name": "reload inside the Meadow restores the pose",
+      "before": {
+        "x": 48,
+        "z": 1.5000000000000024,
+        "facingY": 1.5258266649426058
+      },
+      "after": {
+        "x": 48,
+        "z": 1.5000000000000024,
+        "facingY": 3.141592653589793
+      }
+    },
+    {
+      "name": "phone + desktop screenshots at the seam"
+    },
+    {
+      "name": "no page errors"
+    }
+  ],
+  "traces": {
+    "desktop": {
+      "frames": 97,
+      "median": 116.6,
+      "p95": 133.4,
+      "max": 166.7,
+      "crossingWindowMax": 150,
+      "longTasks": 98
+    },
+    "phone": {
+      "frames": 173,
+      "median": 66.6,
+      "p95": 83.3,
+      "max": 116.6,
+      "crossingWindowMax": 116.6,
+      "longTasks": 138
+    }
+  },
+  "errors": []
+}
