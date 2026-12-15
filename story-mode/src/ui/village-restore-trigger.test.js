@@ -14,6 +14,9 @@ import { getVillageLayout } from '../scene/village/village-layout.js';
 import { attachVillageHooks, createVillageEngineFacade } from './village-hooks.js';
 import { resolveVillageRestorePose } from './village-session.js';
 
+// Simulation-heavy (~0.5 s locally, ~9 s on the slowest self-hosted Windows runner).
+const SLOW_RUNNER_MS = 30_000;
+
 const QUALITY = { tier: 'low', choice: 'low', source: 'test' };
 const layout = getVillageLayout();
 const live = [];
@@ -55,7 +58,7 @@ function walkInto(scene, item) {
 
 describe('restoring a saved pose inside a station', () => {
   for (const [id, panel] of [['shop_stand', '#shop-panel'], ['compost_bin', '#compost-panel']]) {
-    it(`${id}: the prompt shows and E opens the station after a reload`, () => {
+    it(`${id}: the prompt shows and E opens the station after a reload`, { timeout: SLOW_RUNNER_MS }, () => {
       const item = trigger(id);
 
       // First session: walk in and open the station. Opening a panel saves the pose.
