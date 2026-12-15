@@ -21,6 +21,7 @@ import { createMarketSquare } from '../scene/zones/market-square.js';
 import { createFestivalGrounds } from '../scene/zones/festival-grounds.js';
 import { createPlayerPlot } from '../scene/zones/player-plot.js';
 import { createVillageScene } from '../scene/village/village-scene.js';
+import { createSeamlessWorldOptions } from '../scene/zones/zone-registry.js';
 import { resolveArtQuality } from '../scene/yard-art/art-quality.js';
 
 // Phone portrait by default; ?w=&h= only changes the screenshot, not the gate.
@@ -98,12 +99,16 @@ function countScene(scene) {
   return { meshes, materials: materials.size };
 }
 
-async function measure(name, make) {
+async function measure(name, make, { pose = null } = {}) {
   const tracker = new ResourceTracker();
   try {
     const instance = make(tracker);
     instance.setSeason?.('spring');
-    if (instance.layout?.spawn) {
+    if (pose) {
+      // Seamless frame: the pose inside the chunk builds it synchronously (restore path).
+      instance.setPlayerPose?.({ x: pose.x, z: pose.z, facingY: pose.facingY ?? 0 });
+      instance.setPlayerState?.({ position: { x: pose.x, y: 0, z: pose.z }, facing: pose.facingY ?? 0, moving: false, speed: 0, time: 0 });
+    } else if (instance.layout?.spawn) {
       instance.setSpawnPoint?.(instance.layout.spawn);
       instance.setPlayerState?.({
         position: { x: instance.layout.spawn.x, y: 0, z: instance.layout.spawn.z },
@@ -112,7 +117,7 @@ async function measure(name, make) {
     } else {
       instance.setSpawnPoint?.({ x: 0, z: 0 });
     }
-    instance.setPlayerPose?.({ x: instance.layout?.spawn?.x ?? 0, z: instance.layout?.spawn?.z ?? 0, facingY: 0 });
+    if (!pose) instance.setPlayerPose?.({ x: instance.layout?.spawn?.x ?? 0, z: instance.layout?.spawn?.z ?? 0, facingY: 0 });
     if (instance.ready) await instance.ready;
     await new Promise((resolve) => setTimeout(resolve, 1500));
     for (let i = 0; i < 3; i += 1) instance.update?.(1 / 60);
@@ -181,6 +186,21 @@ if (!only || only === 'village') {
     quality: resolveArtQuality({ search: `?quality=${quality}` }),
     profile: null,
   }));
+}
+
+// The real seamless frame (slice 1, ?seamless=1): the Village with the Meadow
+// chunk streamed in, the player just past the x=41 seam so both sides are drawn.
+if (!only || only === 'village_meadow') {
+  await measure('village_meadow', () => createVillageScene({
+    renderer,
+    quality: resolveArtQuality({ search: `?quality=${quality}` }),
+    profile: null,
+    store,
+    world: createSeamlessWorldOptions({ store, canEnter: () => true }),
+  }), { pose: { x: 41.8, z: -1, facingY: Math.PI / 2 } });
+  const seam = result.scenes.village_meadow;
+  const base = result.scenes.village;
+  if (seam && base && seam.meshes <= base.meshes) result.errors.push('village_meadow: the Meadow chunk was not drawn');
 }
 
 window.__sceneBudget = result;

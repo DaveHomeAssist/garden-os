@@ -44,7 +44,13 @@ export function evaluateBudget(measured, config) {
     for (const error of measured[quality].errors) failures.push(`${quality}: probe error: ${error}`);
     const ceiling = config.ceiling[quality];
     for (const [name, m] of Object.entries(scenes)) {
-      if (!config.ceilingExempt?.[name]) {
+      // A measured seamless frame (Village + chunk drawn together) answers to frameCeiling.
+      const isFrame = (config.frameScenes ?? []).includes(name);
+      if (isFrame) {
+        const frame = config.frameCeiling[quality];
+        if (m.calls > frame.calls) failures.push(`${quality}/${name}: ${m.calls} draw calls > frame ceiling ${frame.calls}`);
+        if (m.triangles > frame.triangles) failures.push(`${quality}/${name}: ${m.triangles} triangles > frame ceiling ${frame.triangles}`);
+      } else if (!config.ceilingExempt?.[name]) {
         if (m.calls > ceiling.calls) failures.push(`${quality}/${name}: ${m.calls} draw calls > ceiling ${ceiling.calls}`);
         if (m.triangles > ceiling.triangles) failures.push(`${quality}/${name}: ${m.triangles} triangles > ceiling ${ceiling.triangles}`);
       }

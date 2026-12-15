@@ -74,7 +74,7 @@ describe('quest dead-end guard', () => {
     }).map((quest) => quest.id);
     expect(walkedOut).toEqual([]);
     expect(report.completed.sort()).toEqual(questDeck.quests.map((quest) => quest.id).sort());
-  }, 120_000);
+  }, 300_000); // ~150 s on the slowest self-hosted Windows runner (walter-garden-os)
 
   it('keeps a finished timed quest turn-in-able after its season ends (gus_frost)', () => {
     const store = new Store(createGameState());

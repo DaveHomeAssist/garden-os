@@ -154,7 +154,53 @@ export class ZoneManager {
     this.transitioning = false;
     this.activeTransition = null;
     this.overlay = this.createOverlay();
+    // Seamless walking (zone-registry.js): which exits still fire, and where
+    // travel into a streamed zone really lands. Both are no-ops by default.
+    this.exitFilter = null;
+    this.travelRedirect = null;
     this.registerDefaultGates();
+  }
+
+  setExitFilter(filter) {
+    this.exitFilter = typeof filter === 'function' ? filter : null;
+  }
+
+  setTravelRedirect(redirect) {
+    this.travelRedirect = typeof redirect === 'function' ? redirect : null;
+  }
+
+  getActiveExits() {
+    const exits = this.zoneExits.get(this.activeZoneId) ?? [];
+    const own = this.exitFilter ? exits.filter((exit) => this.exitFilter(this.activeZoneId, exit)) : exits;
+    const hosted = this.getHostedExits();
+    return hosted.length ? [...own, ...hosted] : own;
+  }
+
+  /**
+   * Seamless walking: exits of the zones streamed into the active scene (the
+   * Meadow inside the Village), moved into the host frame by the chunk offset.
+   * The exit back across the seam is left out (walking over the seam is the way
+   * back). Travel through the others fades as it always did.
+   */
+  getHostedExits() {
+    const world = this.activeZoneInstance?.world;
+    if (!world?.getChunks || !world?.getHostedZone) return [];
+    const out = [];
+    world.getChunks().forEach((chunk) => {
+      const hosted = world.getHostedZone(chunk.zoneId);
+      if (!hosted) return;
+      const { x: ox, z: oz } = hosted.offset;
+      (this.zoneExits.get(chunk.zoneId) ?? []).forEach((exit) => {
+        if (exit.toZone === this.activeZoneId || exit.toZone === hosted.seam?.from) return;
+        const b = exit.triggerBounds;
+        out.push({
+          ...exit,
+          fromZone: chunk.zoneId,
+          triggerBounds: { ...b, minX: b.minX + ox, maxX: b.maxX + ox, minZ: b.minZ + oz, maxZ: b.maxZ + oz },
+        });
+      });
+    });
+    return out;
   }
 
   createOverlay() {
@@ -258,7 +304,7 @@ export class ZoneManager {
     return evaluateZoneAccess(zoneId, state, this.systems, gateMap);
   }
 
-  async transitionTo(zoneId, spawnPoint = null) {
+  async transitionTo(zoneId, spawnPoint = null, { redirect = true } = {}) {
     if (this.transitioning && this.activeTransition) {
       await this.activeTransition.catch(() => {});
     }
@@ -266,6 +312,12 @@ export class ZoneManager {
     const gateCheck = this.canEnterZone(zoneId);
     if (!gateCheck.allowed) {
       return { blocked: true, blockers: gateCheck.blockers };
+    }
+    // The gate above is the requested zone's; the redirect only changes where it is drawn.
+    const target = redirect ? this.travelRedirect?.(zoneId, spawnPoint, this.activeZoneId) : null;
+    if (target && this.factories.has(target.zoneId)) {
+      zoneId = target.zoneId;
+      spawnPoint = target.spawnPoint ?? spawnPoint;
     }
     this.transitioning = true;
     const activeTransition = this.runTransition(zoneId, spawnPoint);
@@ -327,7 +379,7 @@ export class ZoneManager {
   }
 
   checkTriggers(playerPosition) {
-    const exits = this.zoneExits.get(this.activeZoneId) ?? [];
+    const exits = this.getActiveExits();
     for (const exit of exits) {
       if (isInsideBounds(playerPosition, exit.triggerBounds)) {
         return this.transitionTo(exit.toZone, exit.spawnPoint);
@@ -337,7 +389,7 @@ export class ZoneManager {
   }
 
   isInsideAnyExit(playerPosition) {
-    const exits = this.zoneExits.get(this.activeZoneId) ?? [];
+    const exits = this.getActiveExits();
     return exits.some((exit) => isInsideBounds(playerPosition, exit.triggerBounds));
   }
 

@@ -79,6 +79,7 @@ import { isOneWorldEnabled } from '../game/one-world.js';
 import { isSandboxRules, isStoryActive } from '../game/play-rules.js';
 import { createVillageSession, isGardenInputBlocked } from './village-session.js';
 import { VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
+import { toChunkLocal, toChunkWorld } from '../scene/world/world-streamer.js';
 import {
   FACTION_BADGE_COLORS,
   FACTION_NAMES,
@@ -343,9 +344,59 @@ function bindUI({
     initialState: playerController.getState(),
   });
 
+  // ── Seamless walking (?seamless=1): the Village instance hosts streamed
+  // chunks (scene/world/world-streamer.js). While it does, the walk sim uses
+  // the world's bounds and blockers, and a zone drawn inside a chunk keeps its
+  // zone-local data (exits, forage, quest sites, minimap) moved by the chunk offset.
+  function seamlessWorld() {
+    const instance = zoneManager?.getActiveZoneInstance?.();
+    return instance?.id === VILLAGE_ZONE_ID ? (instance.world ?? null) : null;
+  }
+  /** The streamed chunk the zone is drawn in right now, or null (fade-travel zones, the Village itself). */
+  function hostedZone(zoneId = state.campaign.worldState?.currentZone ?? 'player_plot') {
+    if (zoneId === VILLAGE_ZONE_ID) return null;
+    return seamlessWorld()?.getHostedZone?.(zoneId) ?? null;
+  }
+  function worldMovementFor(zoneId) {
+    const world = seamlessWorld();
+    if (!world) return null;
+    if (zoneId !== VILLAGE_ZONE_ID && !world.getHostedZone(zoneId)) return null;
+    return world.getMovement();
+  }
+  function movementBoundsFor(zoneId) {
+    return worldMovementFor(zoneId)?.bounds ?? getZoneMovementBounds(zoneId);
+  }
+  function movementBlockersFor(zoneId) {
+    return worldMovementFor(zoneId)?.blockers ?? getZoneMovementBlockers(zoneId);
+  }
+  /** The walk sim point the seam crosses at, on its line (objective pointer). */
+  function seamPoint(seam) {
+    return seam.axis === 'x' ? { x: seam.at, z: seam.center } : { x: seam.center, z: seam.at };
+  }
+  let boundWorld = null;
+  let unbindWorld = null;
+  function bindSeamlessWorld() {
+    const world = seamlessWorld();
+    if (world === boundWorld) return;
+    unbindWorld?.();
+    unbindWorld = null;
+    boundWorld = world;
+    if (!world) return;
+    unbindWorld = world.on((event) => {
+      if (event.type === 'loaded' || event.type === 'unloaded') {
+        // Reconfigured on a frame boundary (inside the zone update), only when the loaded set changes.
+        syncPlayerMovementForZone(state.campaign.worldState?.currentZone ?? VILLAGE_ZONE_ID);
+      }
+      if (event.type === 'crossing' && !event.initial) {
+        showToast(ZONE_NAMES[event.to] ?? event.to, 1600, 'success');
+      }
+      if (interactionSystem && event.type !== 'crossing') syncWorldInteractables();
+    });
+  }
+
   function syncPlayerMovementForZone(zoneId = state.campaign.worldState?.currentZone ?? 'player_plot') {
-    const bounds = getZoneMovementBounds(zoneId);
-    const blockers = getZoneMovementBlockers(zoneId);
+    const bounds = movementBoundsFor(zoneId);
+    const blockers = movementBlockersFor(zoneId);
     playerController.setBounds(bounds);
     playerController.setBlockers(blockers);
     simulationWorker.configure({ bounds, blockers });
@@ -379,7 +430,10 @@ function bindUI({
     }
     if (action?.type === Actions.ZONE_CHANGED) {
       // A seamless crossing keeps the world's walk bounds (the streamer owns them).
-      if (!isSeamlessCrossing(action)) syncPlayerMovementForZone(nextState.campaign.worldState?.currentZone);
+      if (!isSeamlessCrossing(action)) {
+        bindSeamlessWorld();
+        syncPlayerMovementForZone(nextState.campaign.worldState?.currentZone);
+      }
       // Village engine setPlayerPose() (game layer restore / back to village) moves the walk sim.
       zoneManager?.getActiveZoneInstance?.()?.setPoseHandler?.((pose) => {
         const reset = playerController.reset({ x: pose.x, z: pose.z });
@@ -702,7 +756,7 @@ function bindUI({
     return blocker.message ?? 'Locked';
   }
 
-  async function travelToZone(zoneId, { spawnPoint: spawnOverride = null } = {}) {
+  async function travelToZone(zoneId, { spawnPoint: spawnOverride = null, redirect = true } = {}) {
     clearWalkTarget();
     const currentZone = getCurrentZoneId();
     const check = evaluateZoneAccess(zoneId, state, getWorldSystems());
@@ -712,7 +766,7 @@ function bindUI({
     }
     const spawnPoint = spawnOverride ?? resolveZoneSpawnPoint(currentZone, zoneId);
     if (zoneManager?.transitionTo) {
-      const result = await zoneManager.transitionTo(zoneId, spawnPoint);
+      const result = await zoneManager.transitionTo(zoneId, spawnPoint, { redirect });
       if (result?.blocked) {
         showToast(result.blockers?.[0]?.message ?? 'That area is still locked.', 2200, 'info');
         return false;
@@ -742,11 +796,19 @@ function bindUI({
 
     const currentZone = getCurrentZoneId();
     const systems = getWorldSystems();
-    const exits = WORLD_ZONE_INTERACTABLES[currentZone] ?? [];
+    const world = seamlessWorld();
+    const hosted = hostedZone(currentZone);
+    const place = (point) => (hosted ? toChunkWorld(point, hosted.offset) : point);
+    // Seamless: a zone across a seam is walked to, so its fade exit is not offered.
+    const acrossSeam = (zoneId) => Boolean(world) && (
+      (currentZone === VILLAGE_ZONE_ID && world.getChunks().some((c) => c.zoneId === zoneId))
+      || (hosted?.seam?.from === zoneId)
+    );
+    const exits = (WORLD_ZONE_INTERACTABLES[currentZone] ?? []).filter((entry) => !acrossSeam(entry.zoneId));
     exits.forEach((entry) => {
       const interactableId = `zone:${entry.id}`;
       interactionSystem.registerInteractable(interactableId, {
-        position: entry.position,
+        position: place(entry.position),
         radius: entry.radius ?? 1,
         label: (currentState) => {
           const check = evaluateZoneAccess(entry.zoneId, currentState, systems);
@@ -764,7 +826,7 @@ function bindUI({
     foragingSystem.getForagingSpots(currentZone).forEach((spot) => {
       const interactableId = `forage:${spot.id}`;
       interactionSystem.registerInteractable(interactableId, {
-        position: { ...spot.position, y: 0 },
+        position: place({ ...spot.position, y: 0 }),
         radius: 1,
         label: () => (
           spot.available
@@ -777,9 +839,50 @@ function bindUI({
     });
 
     questController.getSiteInteractables(currentZone).forEach((definition) => {
-      interactionSystem.registerInteractable(definition.id, definition);
+      interactionSystem.registerInteractable(definition.id, hosted ? { ...definition, position: place(definition.position) } : definition);
       registeredWorldInteractableIds.push(definition.id);
     });
+
+    // The chunk's own figures (NPCs scheduled there), already in world space.
+    // The ZoneManager registers these only for the active zone instance, which
+    // stays the Village while a chunk is walked into.
+    (hosted?.interactables ?? []).forEach((definition) => {
+      if (!definition?.position || definition.type === 'exit' || definition.type === 'forage' || definition.kind) return;
+      const interactableId = `active-zone:${currentZone}:${definition.id}`;
+      interactionSystem.registerInteractable(interactableId, questController.decorateNpcInteractable(definition));
+      registeredWorldInteractableIds.push(interactableId);
+    });
+
+    // A closed seam: the rail gate across the trail says why, and a chunk that
+    // failed to stream falls back to fade travel from the same spot.
+    if (world && currentZone === VILLAGE_ZONE_ID) {
+      const stats = world.getStats().chunks;
+      world.getChunks().forEach((chunk) => {
+        const failed = stats.find((entry) => entry.zoneId === chunk.zoneId)?.state === 'failed';
+        if (world.isOpen(chunk.zoneId) && !failed) return;
+        const { seam } = chunk;
+        const interactableId = `seam:${seam.id}`;
+        interactionSystem.registerInteractable(interactableId, {
+          position: seam.axis === 'x' ? { x: seam.at - 1.1, y: 0, z: seam.center } : { x: seam.center, y: 0, z: seam.at - 1.1 },
+          radius: 2.2,
+          label: (currentState) => {
+            const check = evaluateZoneAccess(chunk.zoneId, currentState, systems);
+            return check.allowed
+              ? `Travel: ${ZONE_NAMES[chunk.zoneId] ?? chunk.zoneId}`
+              : getZoneBlockerText(check.blockers[0]);
+          },
+          onInteract: () => {
+            const check = evaluateZoneAccess(chunk.zoneId, state, systems);
+            if (!check.allowed) {
+              showToast(check.blockers[0]?.message ?? 'That area is still locked.', 2200, 'info');
+              return;
+            }
+            void travelToZone(chunk.zoneId, { redirect: false });
+          },
+        });
+        registeredWorldInteractableIds.push(interactableId);
+      });
+    }
 
     if (currentZone === 'player_plot') {
       const cottageEnterId = 'cottage:enter';
@@ -2407,7 +2510,7 @@ function bindUI({
   }
 
   function clampToZoneBounds(point, zoneId = getCurrentZoneId()) {
-    const bounds = getZoneMovementBounds(zoneId);
+    const bounds = movementBoundsFor(zoneId);
     if (!bounds) return point;
     const margin = 0.3;
     return {
@@ -2433,9 +2536,9 @@ function bindUI({
     syncAriaInteractable(zoneId);
     const start = playerController.getState()?.position ?? null;
     const route = start
-      ? planWalkRoute(start, { x, z }, getZoneMovementBlockers(zoneId), {
+      ? planWalkRoute(start, { x, z }, movementBlockersFor(zoneId), {
         clearance: WALK_CLEARANCE,
-        bounds: getZoneMovementBounds(zoneId),
+        bounds: movementBoundsFor(zoneId),
       })
       : [{ x, z }];
     const marker = { x, z };
@@ -2557,7 +2660,7 @@ function bindUI({
   const BED_CELL_REACH = 2.75;
 
   function standableWalkPoint(x, z) {
-    return nearestPointOutsideBlockers(x, z, getZoneMovementBlockers(getCurrentZoneId()), WALK_CLEARANCE);
+    return nearestPointOutsideBlockers(x, z, movementBlockersFor(getCurrentZoneId()), WALK_CLEARANCE);
   }
 
   const worldContextMenu = isSandboxRules(state.campaign)
@@ -3224,8 +3327,26 @@ function bindUI({
       localPoint: local,
     });
     if (!point) return null;
-    const bounds = getZoneMovementBounds(zoneId);
-    const clamped = bounds ? clampToZoneBounds(point, zoneId) : point;
+    // Seamless: the first hop across a seam is the seam itself, not the old fade exit.
+    const world = seamlessWorld();
+    const hosted = hostedZone(zoneId);
+    const seamHop = world && point.via === 'gate'
+      ? (zoneId === VILLAGE_ZONE_ID
+        ? world.getChunks().find((c) => c.zoneId === point.viaZone && world.isOpen(c.zoneId))?.seam
+        : (hosted?.seam?.from === point.viaZone ? hosted.seam : null))
+      : null;
+    let clamped;
+    if (seamHop) {
+      clamped = seamPoint(seamHop);
+    } else {
+      const bounds = getZoneMovementBounds(zoneId);
+      const margin = 0.3;
+      const local2 = bounds ? {
+        x: Math.min(bounds.maxX - margin, Math.max(bounds.minX + margin, point.x)),
+        z: Math.min(bounds.maxZ - margin, Math.max(bounds.minZ + margin, point.z)),
+      } : point;
+      clamped = hosted ? toChunkWorld(local2, hosted.offset) : local2;
+    }
     return {
       x: clamped.x,
       z: clamped.z,
@@ -3357,7 +3478,15 @@ function bindUI({
     dodgeNameTags(activeZone);
     worldGuides.setObjectiveTarget(objectiveTarget);
     worldGuides.update(dt, playerPos);
-    minimap.update({
+    // A streamed chunk draws its own zone-local minimap: shift the player and the pointer into it.
+    const hostedNow = hostedZone(zoneId);
+    minimap.update(hostedNow ? {
+      zoneId,
+      zoneName: getCurrentZoneName(),
+      activeZone: { interactables: hostedNow.localInteractables },
+      playerState: playerState?.position ? { ...playerState, position: toChunkLocal(playerState.position, hostedNow.offset) } : playerState,
+      objectiveTarget: objectiveTarget ? toChunkLocal(objectiveTarget, hostedNow.offset) : objectiveTarget,
+    } : {
       zoneId,
       zoneName: getCurrentZoneName(),
       activeZone,
@@ -3536,25 +3665,35 @@ function bindUI({
       console.error('[village] session failed to start', err);
       villageSession = null;
     }
+  // The Village instance, also while it hosts a streamed chunk (seamless walking).
+  const activeVillage = () => {
+    const instance = zoneManager?.getActiveZoneInstance?.();
+    return instance?.id === VILLAGE_ZONE_ID ? instance : null;
+  };
   // Smoke / playtest hooks (read-only except walkTo, which uses the village's own tap-to-move path).
   window.gardenOS.village = villageSession ? {
     getDebugState: () => villageSession.getDebugState(),
-    getZoneDebug: () => (getCurrentZoneId() === VILLAGE_ZONE_ID
-      ? zoneManager?.getActiveZoneInstance?.()?.getDebugState?.() ?? null
-      : null),
+    getZoneDebug: () => activeVillage()?.getDebugState?.() ?? null,
+    /** Seamless walking: streamer state, derived zone and crossings, or null when off. */
+    getWorld: () => activeVillage()?.world?.getStats?.() ?? null,
     getInteractables: () => (zoneManager?.getActiveZoneInstance?.()?.layout?.interactables ?? []).map((t) => ({
       id: t.id, type: t.type, position: { ...t.position }, radius: t.radius, exit: t.exit ? { ...t.exit } : null,
     })),
-    project: (x, z) => (getCurrentZoneId() === VILLAGE_ZONE_ID ? zoneManager?.projectWorldPosition?.({ x, y: 0, z }) ?? null : null),
-    walkTo: (x, z) => Boolean(getCurrentZoneId() === VILLAGE_ZONE_ID
-      && zoneManager?.getActiveZoneInstance?.()?.walkTo?.({ x, z })),
+    project: (x, z) => (activeVillage() ? zoneManager?.projectWorldPosition?.({ x, y: 0, z }) ?? null : null),
+    walkTo: (x, z) => Boolean(activeVillage()?.walkTo?.({ x, z })),
     getCollision: () => {
-      const zone = getCurrentZoneId() === VILLAGE_ZONE_ID ? zoneManager?.getActiveZoneInstance?.() : null;
+      const zone = activeVillage();
       return zone ? { bounds: zone.getMovementBounds?.(), blockers: zone.getMovementBlockers?.() } : null;
     },
     getRenderInfo: () => {
-      const info = zoneManager?.renderer?.info?.render;
-      return info ? { calls: info.calls, triangles: info.triangles } : null;
+      const info = zoneManager?.renderer?.info;
+      return info?.render ? {
+        calls: info.render.calls,
+        triangles: info.render.triangles,
+        geometries: info.memory?.geometries ?? null,
+        textures: info.memory?.textures ?? null,
+        programs: info.programs?.length ?? null,
+      } : null;
     },
     savePosition: () => villageSession.savePosition({ force: true }),
     // Economy readout for the shop / compost checks (read-only).
@@ -3573,6 +3712,9 @@ function bindUI({
     if (cleanedUp) return;
     cleanedUp = true;
     sessionListeners.abort();
+    unbindWorld?.();
+    unbindWorld = null;
+    boundWorld = null;
     villageSession?.dispose();
     villageSession = null;
     worldGuides.dispose();

@@ -17,6 +17,9 @@ import { listAllNPCs } from '../data/npcs.js';
 import { resolveNpcPresence } from '../scene/npc-presence.js';
 import { getQuestSitesForZone } from '../data/quest-sites.js';
 
+// Simulation-heavy (~0.5 s locally, ~9 s on the slowest self-hosted Windows runner).
+const SLOW_RUNNER_MS = 30_000;
+
 // The Neighborhood street now sits in the Village, just south of the home plot.
 // These tests drive the real movement code in fixed steps: a grid planner finds
 // a route around the houses and the simulation has to follow it to every street
@@ -194,7 +197,7 @@ describe('village street reachability (scripted walk)', () => {
   });
 
   for (const { from, point } of arrivals()) {
-    it(`reaches every street target after arriving from ${from}`, () => {
+    it(`reaches every street target after arriving from ${from}`, { timeout: SLOW_RUNNER_MS }, () => {
       const failures = targets.map((target) => reach(point, target)).filter((r) => !r.ok);
       expect(failures).toEqual([]);
     });

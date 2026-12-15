@@ -4,6 +4,7 @@ import { PLAYER_RADIUS, circleIntersectsRect } from '../engine/simulation-core.j
 import { Actions } from '../game/store.js';
 import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
 import { VILLAGE_ZONE_ID, getVillageLayout } from '../scene/village/village-layout.js';
+import { getSeamlessChunks, toChunkLocal } from '../scene/world/world-streamer.js';
 import {
   COTTAGE_BLOCKERS,
   COTTAGE_BOUNDS,
@@ -131,7 +132,19 @@ function resolveZoneSpawnPoint(fromZone, toZone) {
 }
 
 function resolveSavedSpawnPoint(zoneId, position) {
-  if (zoneId !== 'player_plot' || !position) return position;
+  if (!position) return position;
+  // A seamless walk saves world coordinates (Village frame). Fade travel into
+  // the same zone (no ?seamless=1 on this load) needs the zone-local spot.
+  const chunk = getSeamlessChunks().find((entry) => entry.zoneId === zoneId);
+  if (chunk) {
+    const local = WORLD_MAP.zones?.[zoneId]?.bounds;
+    const { x, z } = position;
+    const inLocal = local && x >= local.minX && x <= local.maxX && z >= local.minZ && z <= local.maxZ;
+    const r = chunk.rect;
+    if (!inLocal && x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ) return toChunkLocal(position, chunk.offset);
+    return position;
+  }
+  if (zoneId !== 'player_plot') return position;
 
   const { x, z } = position;
   const bounds = getZoneMovementBounds(zoneId);
