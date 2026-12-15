@@ -8,6 +8,7 @@
  */
 import { createSandboxState } from '../game/state.js';
 import { addItemToInventoryState } from '../game/inventory.js';
+import { calculateSkillLevel } from '../game/skills.js';
 
 export const VILLAGE_FIXTURE_DEFAULTS = Object.freeze({
   // Coins in currency.balance (the shops and the market share it). Named
@@ -16,11 +17,17 @@ export const VILLAGE_FIXTURE_DEFAULTS = Object.freeze({
   driedLeaves: 4,
   plantMatter: 2,
   displayName: 'Village fixture',
+  // Foraging XP (100 = level 2 opens the Meadow gate; 0 keeps it locked).
+  foragingXp: 0,
 });
 
 export function createVillageFixtureState(options = {}) {
-  const { tokens, driedLeaves, plantMatter, displayName } = { ...VILLAGE_FIXTURE_DEFAULTS, ...options };
+  const { tokens, driedLeaves, plantMatter, displayName, foragingXp } = { ...VILLAGE_FIXTURE_DEFAULTS, ...options };
   const state = createSandboxState();
+  if (foragingXp > 0) {
+    state.campaign.skills = { ...state.campaign.skills, foraging: { xp: foragingXp, level: calculateSkillLevel(foragingXp) } };
+    state.campaign.skillXp = { ...(state.campaign.skillXp ?? {}), foraging: foragingXp };
+  }
   state.campaign.playerProfile.displayName = displayName;
   state.campaign.currency = { ...state.campaign.currency, balance: tokens };
   let inventory = state.campaign.inventory;

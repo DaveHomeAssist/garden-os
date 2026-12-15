@@ -369,3 +369,41 @@ describe('ZoneManager', () => {
     });
   });
 });
+
+describe('ZoneManager seamless hooks', () => {
+  it('filters exits and redirects travel only after the requested zone passes its gate', async () => {
+    const manager = new ZoneManager({ render: vi.fn() }, { dispatch: vi.fn() }, { disposeAll: vi.fn() });
+    manager.registerZone('village', () => ({ scene: {}, camera: { updateProjectionMatrix: vi.fn() } }));
+    manager.registerZone('meadow', () => ({ scene: {}, camera: { updateProjectionMatrix: vi.fn() } }));
+    manager.registerZone('riverside', () => ({ scene: {}, camera: { updateProjectionMatrix: vi.fn() } }));
+    let open = false;
+    manager.canEnterZone = (zoneId) => ({ allowed: zoneId !== 'meadow' || open, blockers: open ? [] : ['Need foraging 2'] });
+    const redirect = vi.fn((zoneId) => (zoneId === 'meadow' ? { zoneId: 'village', spawnPoint: { x: 59, y: 0, z: -1 } } : null));
+    manager.setTravelRedirect(redirect);
+
+    let transition = manager.transitionTo('riverside');
+    await vi.runAllTimersAsync();
+    await transition;
+    expect(manager.activeZoneId).toBe('riverside');
+
+    transition = manager.transitionTo('meadow');
+    await vi.runAllTimersAsync();
+    expect(await transition).toMatchObject({ blocked: true });
+    expect(redirect.mock.calls.map(([zoneId]) => zoneId)).toEqual(['riverside']);
+
+    open = true;
+    transition = manager.transitionTo('meadow');
+    await vi.runAllTimersAsync();
+    await transition;
+    expect(manager.activeZoneId).toBe('village');
+
+    manager.addZoneExit('village', { minX: 0, maxX: 1, minZ: 0, maxZ: 1 }, 'meadow', null);
+    manager.addZoneExit('village', { minX: 5, maxX: 6, minZ: 0, maxZ: 1 }, 'riverside', null);
+    manager.setExitFilter((zoneId, exit) => exit.toZone !== 'meadow');
+    expect(manager.getActiveExits().map((exit) => exit.toZone)).toEqual(['riverside']);
+    expect(manager.isInsideAnyExit({ x: 0.5, z: 0.5 })).toBe(false);
+    manager.setExitFilter(null);
+    expect(manager.isInsideAnyExit({ x: 0.5, z: 0.5 })).toBe(true);
+  });
+});
+

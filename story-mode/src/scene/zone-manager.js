@@ -154,7 +154,24 @@ export class ZoneManager {
     this.transitioning = false;
     this.activeTransition = null;
     this.overlay = this.createOverlay();
+    // Seamless walking (zone-registry.js): which exits still fire, and where
+    // travel into a streamed zone really lands. Both are no-ops by default.
+    this.exitFilter = null;
+    this.travelRedirect = null;
     this.registerDefaultGates();
+  }
+
+  setExitFilter(filter) {
+    this.exitFilter = typeof filter === 'function' ? filter : null;
+  }
+
+  setTravelRedirect(redirect) {
+    this.travelRedirect = typeof redirect === 'function' ? redirect : null;
+  }
+
+  getActiveExits() {
+    const exits = this.zoneExits.get(this.activeZoneId) ?? [];
+    return this.exitFilter ? exits.filter((exit) => this.exitFilter(this.activeZoneId, exit)) : exits;
   }
 
   createOverlay() {
@@ -258,7 +275,7 @@ export class ZoneManager {
     return evaluateZoneAccess(zoneId, state, this.systems, gateMap);
   }
 
-  async transitionTo(zoneId, spawnPoint = null) {
+  async transitionTo(zoneId, spawnPoint = null, { redirect = true } = {}) {
     if (this.transitioning && this.activeTransition) {
       await this.activeTransition.catch(() => {});
     }
@@ -266,6 +283,12 @@ export class ZoneManager {
     const gateCheck = this.canEnterZone(zoneId);
     if (!gateCheck.allowed) {
       return { blocked: true, blockers: gateCheck.blockers };
+    }
+    // The gate above is the requested zone's; the redirect only changes where it is drawn.
+    const target = redirect ? this.travelRedirect?.(zoneId, spawnPoint, this.activeZoneId) : null;
+    if (target && this.factories.has(target.zoneId)) {
+      zoneId = target.zoneId;
+      spawnPoint = target.spawnPoint ?? spawnPoint;
     }
     this.transitioning = true;
     const activeTransition = this.runTransition(zoneId, spawnPoint);
@@ -327,7 +350,7 @@ export class ZoneManager {
   }
 
   checkTriggers(playerPosition) {
-    const exits = this.zoneExits.get(this.activeZoneId) ?? [];
+    const exits = this.getActiveExits();
     for (const exit of exits) {
       if (isInsideBounds(playerPosition, exit.triggerBounds)) {
         return this.transitionTo(exit.toZone, exit.spawnPoint);
@@ -337,7 +360,7 @@ export class ZoneManager {
   }
 
   isInsideAnyExit(playerPosition) {
-    const exits = this.zoneExits.get(this.activeZoneId) ?? [];
+    const exits = this.getActiveExits();
     return exits.some((exit) => isInsideBounds(playerPosition, exit.triggerBounds));
   }
 
