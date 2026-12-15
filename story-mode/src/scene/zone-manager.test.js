@@ -407,3 +407,29 @@ describe('ZoneManager seamless hooks', () => {
   });
 });
 
+
+describe('ZoneManager hosted exits (seamless)', () => {
+  it('adds a streamed zone\'s exits in host coordinates, minus the way back across the seam', () => {
+    const manager = new ZoneManager({ render: vi.fn() }, { dispatch: vi.fn() }, { disposeAll: vi.fn() });
+    manager.addZoneExit('meadow', { minX: 9, maxX: 10, minZ: -1, maxZ: 1 }, 'riverside', { x: -6, z: 0 });
+    manager.addZoneExit('meadow', { minX: -10, maxX: -9, minZ: -1, maxZ: 1 }, 'village', null);
+    manager.addZoneExit('village', { minX: -6, maxX: -5, minZ: 5, maxZ: 6 }, 'meadow', null);
+    manager.setExitFilter((zoneId, exit) => exit.toZone !== 'meadow');
+    let loaded = false;
+    manager.activeZoneId = 'village';
+    manager.activeZoneInstance = {
+      world: {
+        getChunks: () => [{ zoneId: 'meadow' }],
+        getHostedZone: () => (loaded ? { zoneId: 'meadow', offset: { x: 51, z: -1 }, seam: { from: 'village' } } : null),
+      },
+    };
+    expect(manager.getActiveExits()).toEqual([]);
+    loaded = true;
+    const exits = manager.getActiveExits();
+    expect(exits.map((exit) => exit.toZone)).toEqual(['riverside']);
+    expect(exits[0].triggerBounds).toEqual({ minX: 60, maxX: 61, minZ: -2, maxZ: 0 });
+    expect(manager.isInsideAnyExit({ x: 60.5, z: -1 })).toBe(true);
+    expect(manager.isInsideAnyExit({ x: 41.5, z: -1 })).toBe(false);
+  });
+});
+

@@ -171,7 +171,36 @@ export class ZoneManager {
 
   getActiveExits() {
     const exits = this.zoneExits.get(this.activeZoneId) ?? [];
-    return this.exitFilter ? exits.filter((exit) => this.exitFilter(this.activeZoneId, exit)) : exits;
+    const own = this.exitFilter ? exits.filter((exit) => this.exitFilter(this.activeZoneId, exit)) : exits;
+    const hosted = this.getHostedExits();
+    return hosted.length ? [...own, ...hosted] : own;
+  }
+
+  /**
+   * Seamless walking: exits of the zones streamed into the active scene (the
+   * Meadow inside the Village), moved into the host frame by the chunk offset.
+   * The exit back across the seam is left out (walking over the seam is the way
+   * back). Travel through the others fades as it always did.
+   */
+  getHostedExits() {
+    const world = this.activeZoneInstance?.world;
+    if (!world?.getChunks || !world?.getHostedZone) return [];
+    const out = [];
+    world.getChunks().forEach((chunk) => {
+      const hosted = world.getHostedZone(chunk.zoneId);
+      if (!hosted) return;
+      const { x: ox, z: oz } = hosted.offset;
+      (this.zoneExits.get(chunk.zoneId) ?? []).forEach((exit) => {
+        if (exit.toZone === this.activeZoneId || exit.toZone === hosted.seam?.from) return;
+        const b = exit.triggerBounds;
+        out.push({
+          ...exit,
+          fromZone: chunk.zoneId,
+          triggerBounds: { ...b, minX: b.minX + ox, maxX: b.maxX + ox, minZ: b.minZ + oz, maxZ: b.maxZ + oz },
+        });
+      });
+    });
+    return out;
   }
 
   createOverlay() {
