@@ -94,6 +94,93 @@ export function pointInsideBlocker(x, z, blocker, radius = 0) {
   return radius > 0 ? (ox * ox) + (oz * oz) < radius * radius : (ox === 0 && oz === 0);
 }
 
+/** Shortest distance from a point to a path polyline. */
+export function distanceToPath(path, x, z) {
+  const points = path?.points ?? [];
+  let best = Infinity;
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const [ax, az] = points[i];
+    const [bx, bz] = points[i + 1];
+    const abx = bx - ax;
+    const abz = bz - az;
+    const apx = x - ax;
+    const apz = z - az;
+    const ab2 = (abx * abx) + (abz * abz);
+    const t = ab2 === 0 ? 0 : Math.max(0, Math.min(1, ((apx * abx) + (apz * abz)) / ab2));
+    const d = Math.hypot(x - (ax + t * abx), z - (az + t * abz));
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/** Half-width of the asphalt, or of the asphalt plus both sidewalks. */
+export function pathRibbonHalfWidth(path, { includeSidewalk = false } = {}) {
+  return (path.width / 2) + (includeSidewalk ? (path.sidewalkWidth ?? 0) : 0);
+}
+
+function footprintCorners(entry) {
+  const { w, d } = entry.footprint;
+  const centre = footprintCentre(entry);
+  const r = entry.rotation ?? 0;
+  const c = Math.cos(r);
+  const s = Math.sin(r);
+  // Same local-to-world rotation as footprintCentre and pointInsideBlocker.
+  return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([lx, lz]) => ({
+    x: centre.x + (lx * c) + (lz * s),
+    z: centre.z - (lx * s) + (lz * c),
+  }));
+}
+
+function polygonsOverlap(a, b) {
+  const axes = [];
+  for (const poly of [a, b]) {
+    for (let i = 0; i < poly.length; i += 1) {
+      const dx = poly[(i + 1) % poly.length].x - poly[i].x;
+      const dz = poly[(i + 1) % poly.length].z - poly[i].z;
+      const n = Math.hypot(-dz, dx) || 1;
+      axes.push({ x: -dz / n, z: dx / n });
+    }
+  }
+  for (const axis of axes) {
+    const proj = (poly) => {
+      const dots = poly.map((p) => (p.x * axis.x) + (p.z * axis.z));
+      return [Math.min(...dots), Math.max(...dots)];
+    };
+    const [a0, a1] = proj(a);
+    const [b0, b1] = proj(b);
+    if (a1 < b0 || b1 < a0) return false;
+  }
+  return true;
+}
+
+function pathSegmentRect(ax, az, bx, bz, half) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const len = Math.hypot(dx, dz) || 1;
+  const nx = (-dz / len) * half;
+  const nz = (dx / len) * half;
+  return [
+    { x: ax + nx, z: az + nz },
+    { x: bx + nx, z: bz + nz },
+    { x: bx - nx, z: bz - nz },
+    { x: ax - nx, z: az - nz },
+  ];
+}
+
+/** True when a footprint overlaps a path ribbon of the given half-width. */
+export function footprintIntersectsPath(entry, path, halfWidth) {
+  if (!entry?.footprint || !Array.isArray(path?.points) || path.points.length < 2) return false;
+  const half = halfWidth ?? (path.width / 2);
+  const corners = footprintCorners(entry);
+  for (let i = 0; i < path.points.length - 1; i += 1) {
+    const [ax, az] = path.points[i];
+    const [bx, bz] = path.points[i + 1];
+    if (polygonsOverlap(corners, pathSegmentRect(ax, az, bx, bz, half))) return true;
+  }
+  return false;
+}
+
+
 export function validateVillagePlacements(doc) {
   const problems = [];
   if (!doc || typeof doc !== 'object') return ['document is not an object'];
@@ -175,6 +262,15 @@ export function validateVillagePlacements(doc) {
       const a = triggerAnchor(t);
       const dist = Math.hypot(x - a.x, z - a.z);
       if (dist <= t.trigger.radius + TRIGGER_HYSTERESIS) problems.push(`${e.id}: exit sits inside the ${t.id} trigger (${dist.toFixed(2)} m)`);
+    });
+  });
+  // Buildings belong in yards, not on the asphalt or the sidewalk.
+  const paths = doc.entries.filter((e) => e.kind === 'path');
+  doc.entries.filter((e) => e.kind === 'building' && e.footprint).forEach((e) => {
+    paths.forEach((path) => {
+      if (footprintIntersectsPath(e, path, pathRibbonHalfWidth(path, { includeSidewalk: true }))) {
+        problems.push(`${e.id}: footprint overlaps ${path.displayName || path.id}`);
+      }
     });
   });
   return problems;

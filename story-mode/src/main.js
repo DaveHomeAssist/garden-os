@@ -5,6 +5,7 @@ import '../assets/css/village-overlays.css';
 import '../assets/css/mobile-a11y.css';
 import '../assets/css/phone-controls.css';
 import '../assets/css/phone-hud.css';
+import '../assets/css/hud-declutter.css';
 import '../../garden-theme.js';
 import '../../garden-pwa.js';
 import { initGame, showTitleScreen } from './game/game-init.js';
@@ -61,6 +62,8 @@ function loadRuntimeModules() {
       ZoneManager: zmModule.ZoneManager,
       registerAllZones: zrModule.registerAllZones,
       registerVillageZone: zrModule.registerVillageZone,
+      isSeamlessEnabled: zrModule.isSeamlessEnabled,
+      resolveSeamlessStart: zrModule.resolveSeamlessStart,
       ResourceTracker: rtModule.ResourceTracker,
       resolveSavedSpawnPoint: travelModule.resolveSavedSpawnPoint,
     }));
@@ -89,6 +92,7 @@ async function startSession({ initialState, slot, viewport, planner }) {
     const {
       InputManager, createGardenScene, bindUI, resolveSavedSpawnPoint,
       ZoneManager, registerAllZones, registerVillageZone, ResourceTracker,
+      isSeamlessEnabled, resolveSeamlessStart,
     } = await loadRuntimeModules();
     loading.setStage('scene');
 
@@ -142,7 +146,11 @@ async function startSession({ initialState, slot, viewport, planner }) {
       startZone,
       startZone === requestedZone ? packResult.state.campaign?.worldState?.lastSpawnPoint ?? null : null,
     );
-    zoneManager.transitionTo(startZone, startSpawn);
+    // Seamless walking: a save standing in a streamed chunk resumes in the
+    // Village scene at that world spot; the chunk loads before the first frame.
+    const seamlessStart = villageReady && isSeamlessEnabled() ? resolveSeamlessStart(packResult.state.campaign) : null;
+    if (seamlessStart) zoneManager.transitionTo('village', seamlessStart.spawn);
+    else zoneManager.transitionTo(startZone, startSpawn);
 
     bindUI({
       store,

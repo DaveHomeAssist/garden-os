@@ -47,10 +47,8 @@ describe('refined gardener 3D model & live actions', () => {
 
   it('includes tailored apron, collar, bow, and hat sprout details with derived palette tints', () => {
     const model = buildCharacterModel();
-    const names = [];
-    model.rig.traverse((obj) => {
-      if (obj.name) names.push(obj.name);
-    });
+    // Parts are baked into one mesh per joint; their names survive on the model.
+    const names = model.partNames;
 
     expect(names).toEqual(expect.arrayContaining([
       'gardener-collar',

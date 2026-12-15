@@ -95,6 +95,43 @@ describe('village session (yard <-> village travel)', () => {
     expect(session.getDebugState()).toMatchObject({ zone: 'village', bound: true, insidePlot: false });
   });
 
+  it('walking out of the yard (no button) drops Back to village in the Village', async () => {
+    // HUD declutter (Dec 2026): the 390x844 Village shot still showed the
+    // yard's "Back to village" after walking out through the gate.
+    const world = makeWorld(createSandboxState());
+    const session = start(world);
+    expect(document.getElementById('village-back')).not.toBeNull();
+    world.arrive('village', { x: 1, z: 2 });
+    await flush();
+    expect(document.getElementById('village-back')).toBeNull();
+    expect(session.getDebugState()).toMatchObject({ zone: 'village', insidePlot: false });
+    expect(world.store.getState().campaign.village.insidePlot).toBe(false);
+    // The gate still works afterwards.
+    world.current().enter(homeTrigger());
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+    await flush();
+    expect(session.getDebugState()).toMatchObject({ zone: 'player_plot', insidePlot: true });
+    expect(document.querySelectorAll('#village-back')).toHaveLength(1);
+  });
+
+  it('returning from the cottage to the yard shows Back to village again', async () => {
+    // Phone playtest (Grow Light, Dec 6): the button showed on the first yard
+    // load, then vanished after cottage → yard, because leaving the cottage
+    // also ran leftPlot and nothing put the button back.
+    const world = makeWorld(createSandboxState());
+    const session = start(world);
+    expect(document.getElementById('village-back')).not.toBeNull();
+    world.arrive('cottage_interior');
+    await flush();
+    expect(document.getElementById('village-back')).toBeNull();
+    expect(session.getDebugState()).toMatchObject({ zone: 'cottage_interior', insidePlot: false });
+    world.arrive('player_plot');
+    await flush();
+    expect(document.getElementById('village-back')).not.toBeNull();
+    expect(session.getDebugState()).toMatchObject({ zone: 'player_plot', insidePlot: true });
+    expect(world.store.getState().campaign.village.insidePlot).toBe(true);
+  });
+
   it('enter_plot in the village travels to the yard and back, 10 times, with no stale prompt', async () => {
     const world = makeWorld(createSandboxState());
     const session = start(world);

@@ -40,8 +40,12 @@ describe('viewport and page shell', () => {
     const imports = [...mainSrc.matchAll(/^import '(\.\.\/assets\/css\/[^']+)';/gm)].map((m) => m[1]);
     // Only the phone layout sheets may load after it: phone controls
     // (positions) and the phone HUD declutter (looks; its 44px / 12px floors
-    // are checked in phone-hud.test.js).
-    expect(imports.slice(imports.indexOf('../assets/css/mobile-a11y.css') + 1)).toEqual(['../assets/css/phone-controls.css', '../assets/css/phone-hud.css']);
+    // are checked in phone-hud.test.js), then the HUD declutter sheet
+    // (Dec 2026; its 44px objective line and 12px credit are checked below).
+    expect(imports.slice(imports.indexOf('../assets/css/mobile-a11y.css') + 1)).toEqual(['../assets/css/phone-controls.css', '../assets/css/phone-hud.css', '../assets/css/hud-declutter.css']);
+    const declutter = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../assets/css/hud-declutter.css'), 'utf8');
+    expect(declutter).toMatch(/#hud-objective\.wayfinding-chip \{[^}]*min-height: 44px;/);
+    expect(declutter).toMatch(/\.village-credits \{[^}]*font: 12px/);
     expect(mainSrc).toMatch(/installModalFocus\(\);/);
   });
 

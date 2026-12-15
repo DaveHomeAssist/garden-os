@@ -16,6 +16,8 @@ export const KEYBINDING_DEFS = [
   { id: 'move_left', label: 'Walk left', group: 'Move', primary: 'a', fixed: ['ArrowLeft'], remappable: true },
   { id: 'move_down', label: 'Walk back', group: 'Move', primary: 's', fixed: ['ArrowDown'], remappable: true },
   { id: 'move_right', label: 'Walk right', group: 'Move', primary: 'd', fixed: ['ArrowRight'], remappable: true },
+  { id: 'camera_left', label: 'Turn camera left (village)', group: 'Move', primary: 'z', fixed: [], remappable: true },
+  { id: 'camera_right', label: 'Turn camera right (village)', group: 'Move', primary: 'x', fixed: [], remappable: true },
   { id: 'interact', label: 'Talk / use what is in front of you', group: 'Act', primary: 'e', fixed: [], remappable: true },
   { id: 'emote_wave', label: 'Wave to neighbors', group: 'Act', primary: 'v', fixed: [], remappable: true },
   { id: 'emote_cheer', label: 'Cheer / celebrate', group: 'Act', primary: 'c', fixed: [], remappable: true },
@@ -108,7 +110,11 @@ export function createKeymap() {
   const primaryOf = (id) => {
     const def = DEF_BY_ID.get(id);
     if (!def) return null;
-    return overrides[id] ?? def.primary;
+    if (Object.prototype.hasOwnProperty.call(overrides, id)) return overrides[id] ?? null;
+    // A saved remap wins over a default added later (e.g. camera Z / X):
+    // the newer action starts unbound instead of sharing the player's key.
+    if (def.primary && Object.entries(overrides).some(([other, key]) => other !== id && key === def.primary)) return null;
+    return def.primary;
   };
 
   function getKeys(id) {

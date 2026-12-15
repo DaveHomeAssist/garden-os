@@ -80,7 +80,7 @@ jobs:
     # reaches the box.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ vars.GARDEN_OS_RUNNER || 'garden-os' }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -121,3 +121,13 @@ jobs:
         # zone scene at phone size and fails on a regression past
         # story-mode/tests/scene-budget.json or on the ~2020 phone 30 fps ceiling.
         run: flock /tmp/mixmash-browser-ci.lock bash scripts/scene-budget-ci.sh
+
+      - name: Seamless walking e2e (Village to Meadow across x=41, ?seamless=1)
+        working-directory: story-mode
+        env:
+          GOS_URL: http://localhost:4318/garden-os/story-mode/
+          GOS_OUT: ${{ runner.temp }}/gos-seamless-e2e
+          GOS_SEAMLESS_ROUNDS: '2'
+        # Same browser lock and runner. Locked gate, unlock, round trips with no fade,
+        # chunk freed with memory flat, reload in the Meadow, phone + desktop passes.
+        run: flock /tmp/mixmash-browser-ci.lock bash scripts/seamless-e2e-ci.sh

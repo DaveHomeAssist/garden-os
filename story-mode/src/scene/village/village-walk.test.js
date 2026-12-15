@@ -6,6 +6,9 @@ import { buildWalkGrid, findPath, createPathWalker, hasLineOfSight } from '../..
 import { nearestPointOutsideBlockers } from '../../game/walk-autopilot.js';
 import { loadVillageLayout } from './village-layout.js';
 
+// Simulation-heavy (~0.5 s locally, ~9 s on the slowest self-hosted Windows runner).
+const SLOW_RUNNER_MS = 30_000;
+
 const layout = loadVillageLayout();
 const config = { bounds: layout.bounds, blockers: layout.blockers };
 const grid = buildWalkGrid(config);
@@ -66,7 +69,7 @@ describe('village reachability (V6)', () => {
 });
 
 describe('village 60 s random walk (V4)', () => {
-  it('stays in bounds, never enters a blocker and never gets stuck', () => {
+  it('stays in bounds, never enters a blocker and never gets stuck', { timeout: SLOW_RUNNER_MS }, () => {
     let seed = 20261027;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     let state = createSimulationState({ ...config, initialPosition: layout.spawn });
@@ -100,7 +103,7 @@ describe('village 60 s random walk (V4)', () => {
     expect(travelled).toBeGreaterThan(40);
   });
 
-  it('tap-to-move reaches 40 random walkable targets', () => {
+  it('tap-to-move reaches 40 random walkable targets', { timeout: SLOW_RUNNER_MS }, () => {
     let seed = 7;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     let from = { ...layout.spawn };

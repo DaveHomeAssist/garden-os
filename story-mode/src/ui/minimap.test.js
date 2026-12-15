@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The collapse choice is remembered (HUD declutter); start each test fresh.
+beforeEach(() => { try { localStorage.removeItem('gos-minimap-collapsed'); } catch { /* no storage */ } });
 
 import {
   buildMinimapSceneData,
@@ -92,7 +95,7 @@ describe('createMinimap HUD widget', () => {
 describe('minimap matches the zone (backlog: minimap inconsistencies)', () => {
   it('draws trees as trees and leaves gate posts out of the building list', () => {
     const data = buildMinimapSceneData('village');
-    expect(data.buildings.some((building) => Math.hypot(building.x + 18.7, building.z - 8.8) < 0.2)).toBe(true);
+    expect(data.buildings.some((building) => Math.hypot(building.x + 26.0, building.z - 1.5) < 0.2)).toBe(true);
     expect(data.trees).toEqual([]);
   });
 

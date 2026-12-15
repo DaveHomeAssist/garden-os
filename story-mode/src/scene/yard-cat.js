@@ -15,16 +15,26 @@
  */
 import * as THREE from 'three';
 
-/** Favourite spots, visited in order. pose: walk-through spots have holdMs 0. */
+/**
+ * Favourite spots, visited in order. pose: walk-through spots have holdMs 0.
+ *
+ * The long holds (the two naps, grooming, the porch loaf) sit in the strip a
+ * phone camera sees from the gardener's start, behind the bed at |x| <= ~1.3,
+ * so she is on screen on a phone without the player hunting for her. The
+ * birdhouse and wheelbarrow visits take her round the wider yard that tablets
+ * and desktops show.
+ */
 export const ARIA_ROUTE = Object.freeze([
-  Object.freeze({ id: 'sun_patch', x: 2.75, z: -0.6, rot: -1.3, pose: 'nap', holdMs: 26000, label: 'Napping in the sun by the bed' }),
+  Object.freeze({ id: 'sun_patch', x: 1.0, z: -2.9, rot: -1.3, pose: 'nap', holdMs: 26000, label: 'Napping in the sun behind the bed' }),
   Object.freeze({ id: 'birdhouse', x: 3.0, z: -3.9, rot: 0.2, pose: 'sit', holdMs: 14000, label: 'Watching the birdhouse' }),
   Object.freeze({ id: 'rain_barrel', x: 0.4, z: -5.3, rot: 0.6, pose: 'groom', holdMs: 12000, label: 'Grooming by the rain barrel' }),
-  Object.freeze({ id: 'porch', x: -1.7, z: -5.2, rot: 0.0, pose: 'loaf', holdMs: 18000, label: 'Loafing on the porch step' }),
+  Object.freeze({ id: 'porch', x: -1.3, z: -5.2, rot: 0.0, pose: 'loaf', holdMs: 18000, label: 'Loafing on the porch step' }),
   Object.freeze({ id: 'wheelbarrow', x: -3.6, z: -2.9, rot: 1.0, pose: 'sit', holdMs: 12000, label: 'Supervising the wheelbarrow' }),
   Object.freeze({ id: 'behind_bed', x: -0.6, z: -2.2, rot: 0.0, pose: 'nap', holdMs: 20000, label: 'Curled up behind the bed' }),
-  Object.freeze({ id: 'corner', x: 2.6, z: -1.8, rot: 0.0, pose: 'walk', holdMs: 0, label: 'Strolling' }),
 ]);
+
+/** Phone-start view strip (see above): the holds that must stay in it. */
+export const ARIA_PHONE_STRIP = Object.freeze({ maxAbsX: 1.35, minZ: -5.6, maxZ: -1.9 });
 
 export const ARIA_WALK_SPEED = 0.5; // metres per second: an unhurried cat
 const PET_MS = 2600;
@@ -70,6 +80,21 @@ export function ariaPoseAt(timeMs, timeline = TIMELINE) {
   const z = segment.from.z + (segment.to.z - segment.from.z) * k;
   const rot = Math.atan2(segment.to.x - segment.from.x, segment.to.z - segment.from.z);
   return { x, z, rot, pose: 'walk', spotId: segment.to.id, label: `Heading to the ${segment.to.id.replace(/_/g, ' ')}`, walking: true };
+}
+
+/** Seconds for one sleep Z to rise from her head and fade out. */
+export const SLEEP_Z_CYCLE_S = 2.4;
+
+/** Where Z number i is in its rise, 0 (at her head) to 1 (gone). Staggered thirds. */
+export function sleepZPhase(seconds, index) {
+  const t = seconds / SLEEP_Z_CYCLE_S + index / 3;
+  return ((t % 1) + 1) % 1;
+}
+
+/** Fade in quickly, then fade out as the Z drifts up. */
+export function sleepZOpacity(phase) {
+  if (phase < 0.15) return (phase / 0.15) * 0.95;
+  return Math.max(0, (1 - phase) / 0.85) * 0.95;
 }
 
 function mat(color, extra = {}) {
@@ -191,17 +216,32 @@ function buildCatModel() {
   shadow.scale.set(0.8, 1.35, 1);
   root.add(shadow);
 
-  // Little "z z" sign for naps: three small cream blobs above her head.
+  // Sleep "Z"s for naps: three letter Zs that rise from her head, grow and
+  // fade, one after another. Each Z is three thin bars (top, diagonal,
+  // bottom), so it reads as a letter, not a dot, with no texture to load.
   const zzz = new THREE.Group();
   zzz.name = 'aria-zzz';
-  const zMat = new THREE.MeshBasicMaterial({ color: 0xf7f2ea, transparent: true, opacity: 0.85, depthWrite: false });
-  [0, 1, 2].forEach((i) => {
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.012 + i * 0.005, 8, 6), zMat);
-    dot.position.set(0.03 * i, 0.04 * i, 0);
-    zzz.add(dot);
-  });
-  zzz.position.set(0.05, 0.36, 0.15);
+  zzz.position.set(0, 0.24, 0.2); // just above her head in the nap pose
   zzz.visible = false;
+  const zGlyphs = [0, 1, 2].map((i) => {
+    const glyph = new THREE.Group();
+    glyph.name = `aria-z-${i}`;
+    const material = new THREE.MeshBasicMaterial({ color: 0x2f4f8a, transparent: true, opacity: 0, depthWrite: false });
+    const size = 0.1;
+    const thick = 0.022;
+    const bar = (w, x, y, rotZ = 0) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, thick, thick), material);
+      mesh.position.set(x, y, 0);
+      mesh.rotation.z = rotZ;
+      mesh.renderOrder = 2;
+      glyph.add(mesh);
+    };
+    bar(size, 0, size / 2);
+    bar(size, 0, -size / 2);
+    bar(Math.hypot(size, size) * 0.98, 0, 0, Math.PI / 4);
+    zzz.add(glyph);
+    return { glyph, material };
+  });
   root.add(zzz);
 
   // A small heart that pops up when she is petted.
@@ -210,7 +250,7 @@ function buildCatModel() {
   heart.visible = false;
   root.add(heart);
 
-  return { root, body, head, ears, legs, tail, tailParts, shadow, zzz, heart, torso };
+  return { root, body, head, ears, legs, tail, tailParts, shadow, zzz, zGlyphs, heart, torso };
 }
 
 /**
@@ -225,7 +265,27 @@ export function createYardCat(tracker = null, { startMs = 0 } = {}) {
   let petMs = 0;
   let petFacing = null;
   let suppressed = false;
+  let viewFrom = null;
   let current = ariaPoseAt(clockMs);
+
+  // Face the Zs to the camera (world +z, the yard's default view, when the
+  // scene does not pass one) whatever way her body points.
+  function faceZsToCamera() {
+    const yaw = viewFrom
+      ? Math.atan2(viewFrom.x - root.position.x, viewFrom.z - root.position.z)
+      : 0;
+    parts.zzz.rotation.y = yaw - root.rotation.y;
+  }
+
+  function animateSleepZs(seconds) {
+    faceZsToCamera();
+    parts.zGlyphs.forEach(({ glyph, material }, i) => {
+      const phase = sleepZPhase(seconds, i);
+      glyph.position.set(0.05 * phase + Math.sin(phase * Math.PI * 2) * 0.025, phase * 0.32, 0);
+      glyph.scale.setScalar(0.55 + phase * 0.75);
+      material.opacity = sleepZOpacity(phase);
+    });
+  }
 
   function applyPose(pose, seconds) {
     const { body, head, ears, legs, tailParts, zzz, heart, torso } = parts;
@@ -287,15 +347,17 @@ export function createYardCat(tracker = null, { startMs = 0 } = {}) {
       torso.scale.set(breath, 1, breath);
       tailParts.forEach((seg, i) => { seg.rotation.set(-1.55, 0, 0.9 + i * 0.45); });
       zzz.visible = true;
-      zzz.position.y = 0.3 + ((seconds * 0.12) % 0.08);
+      animateSleepZs(seconds);
     }
 
     heart.visible = petMs > 0;
     if (heart.visible) heart.position.y = 0.45 + (1 - petMs / PET_MS) * 0.12;
   }
 
-  function update(dt = 0, { cutsceneActive = false } = {}) {
+  function update(dt = 0, { cutsceneActive = false, camera = null } = {}) {
     const ms = Math.max(0, dt) * 1000;
+    const camPos = camera?.position;
+    viewFrom = camPos && Number.isFinite(camPos.x) && Number.isFinite(camPos.z) ? { x: camPos.x, z: camPos.z } : null;
     // She keeps to her loop between scenes; a cutscene or a pet holds her in
     // place, so scripted shots never have a cat wandering through them.
     if (!cutsceneActive && petMs <= 0) clockMs += ms;
@@ -336,6 +398,7 @@ export function createYardCat(tracker = null, { startMs = 0 } = {}) {
         pose: petMs > 0 && current.pose !== 'walk' ? 'sit' : current.pose,
         spotId: current.spotId,
         activity: current.label,
+        sleeping: parts.zzz.visible,
         position: { x: root.position.x, y: 0, z: root.position.z },
       };
     },

@@ -12,7 +12,12 @@
 # start.
 #
 # Env: GOS_URL (required, must use GOS_PORT), GOS_PORT (default 4318),
-# GOS_OUT (passed through to tests/village-e2e.mjs), RUNNER_TEMP (server log).
+# GOS_OUT (passed through to tests/village-e2e.mjs and tests/hud-layout-check.mjs),
+# RUNNER_TEMP (server log).
+#
+# The HUD layout check (Dec 2026) runs on the same server inside the same lock:
+# <= 5 persistent HUD items on a phone, no overlapping HUD boxes, at 390x844
+# and 1280x720.
 set -eo pipefail
 
 : "${GOS_URL:?GOS_URL must be set}"
@@ -41,3 +46,4 @@ if ! kill -0 "$VITE_PID" 2>/dev/null || ! curl -sf -o /dev/null "$GOS_URL"; then
 fi
 
 node tests/village-e2e.mjs
+node tests/hud-layout-check.mjs

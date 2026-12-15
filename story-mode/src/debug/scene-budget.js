@@ -2,7 +2,9 @@
  * Scene budget probe (dev only, served by the vite dev server as
  * /scene-budget.html?quality=low|high). Builds each zone scene the way the
  * ZoneManager does, renders one frame at phone size, and publishes the draw
- * calls and triangles three.js reports as window.__sceneBudget. The CI gate
+ * calls and triangles three.js reports as window.__sceneBudget. Those totals
+ * include the shadow-map pass (every shadow caster is drawn again into the
+ * shadow map); shadowCalls/shadowTriangles show that share on its own. The CI gate
  * (tests/scene-budget.mjs) compares them with tests/scene-budget.json.
  *
  * Draw calls and triangles do not depend on the GPU, so a software GL
@@ -19,6 +21,7 @@ import { createMarketSquare } from '../scene/zones/market-square.js';
 import { createFestivalGrounds } from '../scene/zones/festival-grounds.js';
 import { createPlayerPlot } from '../scene/zones/player-plot.js';
 import { createVillageScene } from '../scene/village/village-scene.js';
+import { createSeamlessWorldOptions } from '../scene/zones/zone-registry.js';
 import { resolveArtQuality } from '../scene/yard-art/art-quality.js';
 
 // Phone portrait by default; ?w=&h= only changes the screenshot, not the gate.
@@ -57,6 +60,22 @@ if (shot) {
 renderer.info.autoReset = false;
 document.getElementById('app').appendChild(renderer.domElement);
 
+// Shadow-pass draws. three.js draws every shadow caster again into the shadow
+// map inside renderer.render(), before the main pass. With info.autoReset on
+// (the game's setting) render() resets the counters after that pass, so
+// renderer.info.render.calls in the game never shows those draws. Here
+// autoReset is off and we reset before render(), so the totals include them;
+// wrapping shadowMap.render splits them out so the report can show both.
+let shadowPass = { calls: 0, triangles: 0 };
+const shadowRender = renderer.shadowMap.render.bind(renderer.shadowMap);
+renderer.shadowMap.render = (...args) => {
+  const calls0 = renderer.info.render.calls;
+  const tris0 = renderer.info.render.triangles;
+  shadowRender(...args);
+  shadowPass.calls += renderer.info.render.calls - calls0;
+  shadowPass.triangles += renderer.info.render.triangles - tris0;
+};
+
 const result = { quality, viewport: [WIDTH, HEIGHT], scenes: {}, errors: [] };
 
 const outerZones = {
@@ -80,12 +99,16 @@ function countScene(scene) {
   return { meshes, materials: materials.size };
 }
 
-async function measure(name, make) {
+async function measure(name, make, { pose = null } = {}) {
   const tracker = new ResourceTracker();
   try {
     const instance = make(tracker);
     instance.setSeason?.('spring');
-    if (instance.layout?.spawn) {
+    if (pose) {
+      // Seamless frame: the pose inside the chunk builds it synchronously (restore path).
+      instance.setPlayerPose?.({ x: pose.x, z: pose.z, facingY: pose.facingY ?? 0 });
+      instance.setPlayerState?.({ position: { x: pose.x, y: 0, z: pose.z }, facing: pose.facingY ?? 0, moving: false, speed: 0, time: 0 });
+    } else if (instance.layout?.spawn) {
       instance.setSpawnPoint?.(instance.layout.spawn);
       instance.setPlayerState?.({
         position: { x: instance.layout.spawn.x, y: 0, z: instance.layout.spawn.z },
@@ -94,15 +117,26 @@ async function measure(name, make) {
     } else {
       instance.setSpawnPoint?.({ x: 0, z: 0 });
     }
-    instance.setPlayerPose?.({ x: instance.layout?.spawn?.x ?? 0, z: instance.layout?.spawn?.z ?? 0, facingY: 0 });
+    if (!pose) instance.setPlayerPose?.({ x: instance.layout?.spawn?.x ?? 0, z: instance.layout?.spawn?.z ?? 0, facingY: 0 });
     if (instance.ready) await instance.ready;
     await new Promise((resolve) => setTimeout(resolve, 1500));
     for (let i = 0; i < 3; i += 1) instance.update?.(1 / 60);
+    // One frame that also refreshes the shadow map (the game refreshes it
+    // whenever a caster such as the gardener moves), so `calls`/`triangles`
+    // are the worst steady frame: main pass + shadow pass.
     const renderOnce = () => {
       renderer.info.reset();
+      shadowPass = { calls: 0, triangles: 0 };
+      renderer.shadowMap.needsUpdate = true;
       if (instance.render) instance.render(renderer);
       else renderer.render(instance.scene, instance.camera);
-      return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+      const { calls, triangles } = renderer.info.render;
+      return {
+        calls,
+        triangles,
+        shadowCalls: shadowPass.calls,
+        shadowTriangles: shadowPass.triangles,
+      };
     };
     // Set the aspect the way the game does (ui-binder syncTownGuides): the camera's
     // aspect, then fitCamera(aspect), which pulls an outer-zone camera back on a
@@ -126,6 +160,11 @@ async function measure(name, make) {
       triangles: phone.triangles,
       wideCalls: wide.calls,
       wideTriangles: wide.triangles,
+      // Breakdown only (already inside calls/triangles above): the shadow pass.
+      shadowCalls: phone.shadowCalls,
+      shadowTriangles: phone.shadowTriangles,
+      wideShadowCalls: wide.shadowCalls,
+      wideShadowTriangles: wide.shadowTriangles,
       ...countScene(instance.scene),
     };
     window.__lastScene = instance.scene;
@@ -147,6 +186,21 @@ if (!only || only === 'village') {
     quality: resolveArtQuality({ search: `?quality=${quality}` }),
     profile: null,
   }));
+}
+
+// The real seamless frame (slice 1, ?seamless=1): the Village with the Meadow
+// chunk streamed in, the player just past the x=41 seam so both sides are drawn.
+if (!only || only === 'village_meadow') {
+  await measure('village_meadow', () => createVillageScene({
+    renderer,
+    quality: resolveArtQuality({ search: `?quality=${quality}` }),
+    profile: null,
+    store,
+    world: createSeamlessWorldOptions({ store, canEnter: () => true }),
+  }), { pose: { x: 41.8, z: -1, facingY: Math.PI / 2 } });
+  const seam = result.scenes.village_meadow;
+  const base = result.scenes.village;
+  if (seam && base && seam.meshes <= base.meshes) result.errors.push('village_meadow: the Meadow chunk was not drawn');
 }
 
 window.__sceneBudget = result;

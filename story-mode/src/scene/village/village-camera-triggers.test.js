@@ -16,9 +16,10 @@ import { createVillageScene } from './village-scene.js';
 describe('follow camera', () => {
   it('damps independently of frame rate', () => {
     const run = (fps, seconds) => {
-      const rig = createFollowRig();
+      // Exact damping check: no dead-zone slack, and a step under the teleport snap distance.
+      const rig = createFollowRig({ deadZoneRelease: 0 });
       rig.snap({ x: 0, z: 0 });
-      for (let i = 0; i < fps * seconds; i += 1) rig.update({ x: 10, z: -4 }, 1 / fps);
+      for (let i = 0; i < fps * seconds; i += 1) rig.update({ x: 3, z: -1.2 }, 1 / fps);
       return rig.getTarget();
     };
     const a = run(30, 0.5);
@@ -27,7 +28,7 @@ describe('follow camera', () => {
     expect(a.x).toBeCloseTo(b.x, 6);
     expect(a.z).toBeCloseTo(c.z, 6);
     expect(a.x).toBeGreaterThan(0);
-    expect(a.x).toBeLessThan(10);
+    expect(a.x).toBeLessThan(3);
     expect(dampFactor(6, 0)).toBe(0);
   });
 

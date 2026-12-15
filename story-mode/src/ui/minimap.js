@@ -337,6 +337,24 @@ function drawDiamond(ctx, x, y, radius, fill, stroke) {
   }
 }
 
+// HUD declutter (Dec 2026): on phones the minimap starts collapsed to its
+// corner pill (zone name, M for the World Map, + to open). One tap on + opens
+// it; the choice is remembered. Larger screens start open as before.
+export const MINIMAP_COLLAPSED_KEY = 'gos-minimap-collapsed';
+export const MINIMAP_PHONE_QUERY = '(max-width: 430px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px)';
+
+/** Saved choice ('1' collapsed / '0' open) wins; otherwise collapsed on phones. */
+export function initialMinimapCollapsed({ storage = globalThis.localStorage, matchMedia = globalThis.matchMedia } = {}) {
+  try {
+    const saved = storage?.getItem?.(MINIMAP_COLLAPSED_KEY);
+    if (saved === '1') return true;
+    if (saved === '0') return false;
+  } catch { /* private mode */ }
+  try {
+    return Boolean(typeof matchMedia === 'function' && matchMedia(MINIMAP_PHONE_QUERY)?.matches);
+  } catch { return false; }
+}
+
 export function createMinimap({
   container = globalThis.document?.getElementById?.('app') ?? globalThis.document?.body,
   onOpenWorldMap = null,
@@ -434,7 +452,13 @@ export function createMinimap({
   const handleOpenMap = () => {
     if (typeof onOpenWorldMap === 'function') onOpenWorldMap();
   };
-  const handleToggle = () => setCollapsed(!collapsed);
+  const handleToggle = () => {
+    setCollapsed(!collapsed);
+    // Draw straight away on open rather than waiting for the player to move.
+    if (!collapsed) { lastPoseKey = ''; lastDrawAt = -Infinity; }
+    try { globalThis.localStorage?.setItem(MINIMAP_COLLAPSED_KEY, collapsed ? '1' : '0'); } catch { /* private mode */ }
+  };
+  setCollapsed(initialMinimapCollapsed());
 
   worldMapBtn.addEventListener('click', handleOpenMap);
   canvasWrap.addEventListener('click', handleOpenMap);
@@ -573,14 +597,27 @@ export function createMinimap({
       drawDiamond(ctx, p.x, p.y, 4.4, spot.available ? '#e8c44a' : 'rgba(232, 196, 74, 0.35)', '#4a3418');
     });
 
-    // 7. Objective target ring (when in this zone)
+    // 7. Objective pin. Off the window, it sits on the edge as an arrow.
     if (objectiveTarget && Number.isFinite(objectiveTarget.x) && Number.isFinite(objectiveTarget.z)) {
       const p = project(objectiveTarget.x, objectiveTarget.z);
+      const margin = 10;
+      const x = Math.min(size - margin, Math.max(margin, p.x));
+      const y = Math.min(size - margin, Math.max(margin, p.y));
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 7.5, 0, Math.PI * 2);
+      ctx.arc(x, y, 7.5, 0, Math.PI * 2);
       ctx.strokeStyle = '#d99b26';
       ctx.lineWidth = 1.75;
       ctx.stroke();
+      if (x !== p.x || y !== p.y) {
+        const angle = Math.atan2(p.y - y, p.x - x);
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(angle) * 11, y + Math.sin(angle) * 11);
+        ctx.lineTo(x + Math.cos(angle + 2.4) * 5, y + Math.sin(angle + 2.4) * 5);
+        ctx.lineTo(x + Math.cos(angle - 2.4) * 5, y + Math.sin(angle - 2.4) * 5);
+        ctx.closePath();
+        ctx.fillStyle = '#d99b26';
+        ctx.fill();
+      }
     }
 
     // 8. Live NPCs + quest badges

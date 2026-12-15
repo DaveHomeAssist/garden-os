@@ -3637,7 +3637,7 @@ function getGrowthScale(phase, season) {
         calvinIdleState.cooldownMs = 5000;
       }
       // ── End Calvin idle loiter ──────────────────────────────────────────
-      aria.update(dt, { cutsceneActive });
+      aria.update(dt, { cutsceneActive, camera });
 
       if (sheepdogHoldState.active) {
         sheepdogGroup.visible = true;

@@ -624,7 +624,7 @@
         }
       ],
       "prerequisites": {
-        "chapter_min": 4,
+        "chapter_min": 9,
         "season": "spring",
         "reputation": {},
         "quests_completed": []
@@ -1775,7 +1775,7 @@
         }
       ],
       "prerequisites": {
-        "chapter_min": 4,
+        "chapter_min": 9,
         "season": "spring",
         "reputation": {},
         "quests_completed": []

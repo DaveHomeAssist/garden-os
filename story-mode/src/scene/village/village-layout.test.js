@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import PLACEMENTS from '../../data/village-placements.json';
 import {
   MIN_PLOT_SIZE, TRIGGER_HYSTERESIS, TRIGGER_TYPES, VillageLayoutError, loadVillageLayout, pointInsideBlocker,
-  validateVillagePlacements,
+  validateVillagePlacements, footprintIntersectsPath, pathRibbonHalfWidth, blockerFromEntry, distanceToPath,
 } from './village-layout.js';
+import { TOWN_STREET, TOWN_STREET_ORIGIN } from '../town-street.js';
+import { listAllNPCs } from '../../data/npcs.js';
+import { DEFAULT_VILLAGE_FALLBACK, getNeighborhoodSlot } from '../npc-presence.js';
+import WORLD_MAP from 'specs/WORLD_MAP.json';
 
 const clone = () => structuredClone(PLACEMENTS);
 const FICTIONAL_STREETS = ['Bramble Lane', 'Clover Street', 'Creekside Way', 'Hollyhock Avenue'];
@@ -92,3 +96,90 @@ describe('village placements loader', () => {
     expect(() => loadVillageLayout(nocredit)).toThrow(VillageLayoutError);
   });
 });
+
+describe('village buildings stay off the streets', () => {
+  const layout = loadVillageLayout(PLACEMENTS);
+  const townHouses = {
+    house_west: 'gus_house',
+    house_east: 'maya_house',
+    cottage_south: 'lila_cottage',
+  };
+
+  it('keeps every building footprint off the road and the sidewalk', () => {
+    const problems = [];
+    for (const entry of layout.entries.filter((e) => e.kind === 'building' && e.footprint)) {
+      for (const path of layout.paths) {
+        if (footprintIntersectsPath(entry, path, pathRibbonHalfWidth(path, { includeSidewalk: true }))) {
+          problems.push(`${entry.id} overlaps ${path.displayName}`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+    expect(validateVillagePlacements(PLACEMENTS)).toEqual([]);
+  });
+
+  it('keeps the town-kit houses in sync with the street blockers', () => {
+    for (const [blockerId, entryId] of Object.entries(townHouses)) {
+      const blocker = TOWN_STREET.blockers.find((b) => b.id === blockerId);
+      const entry = layout.entries.find((e) => e.id === entryId);
+      expect(entry, entryId).toBeTruthy();
+      expect((blocker.minX + blocker.maxX) / 2 + TOWN_STREET_ORIGIN.x).toBeCloseTo(entry.x);
+      expect((blocker.minZ + blocker.maxZ) / 2 + TOWN_STREET_ORIGIN.z).toBeCloseTo(entry.z);
+      expect(blocker.maxX - blocker.minX).toBeCloseTo(entry.footprint.w);
+      expect(blocker.maxZ - blocker.minZ).toBeCloseTo(entry.footprint.d);
+    }
+  });
+
+  it('keeps village forage spots on the same coordinates as the street kit', () => {
+    const spots = WORLD_MAP.zones.village.foraging.spots;
+    for (const local of TOWN_STREET.foraging.spots) {
+      const world = spots.find((s) => s.id === local.id);
+      expect(world, local.id).toBeTruthy();
+      expect(world.position.x).toBeCloseTo(local.position.x + TOWN_STREET_ORIGIN.x);
+      expect(world.position.z).toBeCloseTo(local.position.z + TOWN_STREET_ORIGIN.z);
+    }
+  });
+
+  it('keeps every NPC village schedule and fallback off the road and the sidewalk', () => {
+    const problems = [];
+    const check = (label, pos) => {
+      if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) {
+        problems.push(`${label} has no standing point`);
+        return;
+      }
+      for (const path of layout.paths) {
+        const clearance = distanceToPath(path, pos.x, pos.z) - pathRibbonHalfWidth(path, { includeSidewalk: true });
+        if (clearance <= 0) {
+          problems.push(`${label} at (${pos.x}, ${pos.z}) overlaps ${path.displayName}`);
+        }
+      }
+    };
+    check('default village fallback', DEFAULT_VILLAGE_FALLBACK);
+    for (const npc of listAllNPCs()) {
+      for (const [season, entry] of Object.entries(npc.schedule ?? {})) {
+        if (entry?.zone === 'village') check(`${npc.id} ${season}`, entry.position);
+      }
+      check(`${npc.id} fallback`, getNeighborhoodSlot(npc));
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
+describe('footprint intersection uses the same rotation as collision', () => {
+  it('agrees with pointInsideBlocker on a rotated building', () => {
+    const entry = {
+      id: 'rotated',
+      kind: 'building',
+      x: 0,
+      z: 0,
+      rotation: Math.PI / 4,
+      footprint: { w: 4, d: 1 },
+      collides: true,
+    };
+    const blocker = blockerFromEntry(entry);
+    expect(pointInsideBlocker(1, -1, blocker, 0)).toBe(true);
+    const path = { id: 'cut', points: [[1, -1.3], [1, -0.7]], width: 0.2 };
+    expect(footprintIntersectsPath(entry, path, path.width / 2)).toBe(true);
+  });
+});
+

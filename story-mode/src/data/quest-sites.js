@@ -9,18 +9,18 @@ const QUEST_SITES = [
     id: 'neighborhood_notice_board',
     zoneId: 'village',
     kind: 'notice_board',
-    position: { x: -12.1, z: 2.3 },
+    position: { x: -18.5, z: 4.0 },
     radius: 1.0,
     label: 'Read the neighborhood notice board',
     npcIds: ['neighbor_pat', 'neighbor_sam', 'neighbor_jo', 'neighbor_robin'],
   },
   {
-    // gus_river_path: the big oak stood at street (6, -2). The village copy is
-    // that point plus the street origin (-14, 4).
+    // gus_river_path: the big oak stands in the yard west of Gus's house,
+    // off Hollyhock Avenue and Bramble Lane.
     id: 'big_oak_hollow',
     zoneId: 'village',
     kind: 'discovery',
-    position: { x: -7, z: 2.8 },
+    position: { x: -27.5, z: -0.5 },
     radius: 0.9,
     questId: 'gus_river_path',
     itemId: 'old_map',

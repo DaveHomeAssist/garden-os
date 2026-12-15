@@ -134,6 +134,21 @@ describe('InteractionSystem', () => {
     expect(interaction.listInteractables().map((entry) => entry.id)).toEqual(['stall']);
   });
 
+  it('keeps tap hints (hit heights, priority) only when given', () => {
+    const interaction = new InteractionSystem(null, null, createMovementController({ x: 0, y: 0, z: 0 }), []);
+    const heights = [0.1, 0.25];
+    interaction.registerInteractable('cat', {
+      position: { x: 1, y: 0, z: -2 },
+      onInteract: vi.fn(),
+      tap: { heights, priority: true },
+    });
+    interaction.registerInteractable('gate', { position: { x: 0, y: 0, z: 1 }, onInteract: vi.fn() });
+    heights.push(9);
+    const byId = Object.fromEntries(interaction.listInteractables().map((entry) => [entry.id, entry]));
+    expect(byId.cat.tap).toEqual({ heights: [0.1, 0.25], priority: true });
+    expect(byId.gate).not.toHaveProperty('tap');
+  });
+
   it('clears the highlight when disabled or when the player moves out of range', () => {
     const movementController = createMovementController({ x: 0, y: 0, z: 0.1 });
     const interaction = new InteractionSystem(

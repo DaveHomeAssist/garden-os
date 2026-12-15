@@ -89,7 +89,7 @@ describe('phone-hud.css', () => {
   });
 
   it('shows a new objective in full once, then settles it', () => {
-    expect(binder).toMatch(/markObjectiveFresh\(helperText\)/);
+    expect(binder).toMatch(/markObjectiveFresh\(helperText\b/);
     expect(binder).toMatch(/seenObjectives\.has\(text\)/);
   });
 });

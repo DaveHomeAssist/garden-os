@@ -44,7 +44,13 @@ export function evaluateBudget(measured, config) {
     for (const error of measured[quality].errors) failures.push(`${quality}: probe error: ${error}`);
     const ceiling = config.ceiling[quality];
     for (const [name, m] of Object.entries(scenes)) {
-      if (!config.ceilingExempt?.[name]) {
+      // A measured seamless frame (Village + chunk drawn together) answers to frameCeiling.
+      const isFrame = (config.frameScenes ?? []).includes(name);
+      if (isFrame) {
+        const frame = config.frameCeiling[quality];
+        if (m.calls > frame.calls) failures.push(`${quality}/${name}: ${m.calls} draw calls > frame ceiling ${frame.calls}`);
+        if (m.triangles > frame.triangles) failures.push(`${quality}/${name}: ${m.triangles} triangles > frame ceiling ${frame.triangles}`);
+      } else if (!config.ceilingExempt?.[name]) {
         if (m.calls > ceiling.calls) failures.push(`${quality}/${name}: ${m.calls} draw calls > ceiling ${ceiling.calls}`);
         if (m.triangles > ceiling.triangles) failures.push(`${quality}/${name}: ${m.triangles} triangles > ceiling ${ceiling.triangles}`);
       }
@@ -53,7 +59,9 @@ export function evaluateBudget(measured, config) {
         failures.push(`${quality}/${name}: no baseline recorded (run node tests/scene-budget.mjs --write and commit tests/scene-budget.json)`);
         continue;
       }
-      for (const [field, ratioField] of [['calls', null], ['wideCalls', null], ['triangles', 'tri'], ['wideTriangles', 'tri']]) {
+      for (const [field, ratioField] of [['calls', null], ['wideCalls', null], ['triangles', 'tri'], ['wideTriangles', 'tri'], ['shadowCalls', null]]) {
+        // Older baselines have no shadowCalls; the totals above still include them.
+        if (base[field] == null || m[field] == null) continue;
         const limit = ratioField
           ? Math.ceil(base[field] * (1 + tolerance.triangleRatio))
           : base[field] + tolerance.calls;
@@ -78,9 +86,9 @@ export function evaluateBudget(measured, config) {
 function table(measured) {
   const lines = [];
   for (const quality of ['low', 'high']) {
-    lines.push(`\n${quality} tier (phone frame calls/tris; 16:9 frame in brackets)`);
+    lines.push(`\n${quality} tier (phone frame calls/tris incl. shadow pass; 16:9 frame in brackets; shadow-pass share after "shadow")`);
     for (const [name, m] of Object.entries(measured[quality].scenes)) {
-      lines.push(`  ${name.padEnd(17)} ${String(m.calls).padStart(4)} / ${String(m.triangles).padStart(7)}   [${m.wideCalls} / ${m.wideTriangles}]   meshes ${m.meshes}, materials ${m.materials}`);
+      lines.push(`  ${name.padEnd(17)} ${String(m.calls).padStart(4)} / ${String(m.triangles).padStart(7)}   [${m.wideCalls} / ${m.wideTriangles}]   shadow ${m.shadowCalls ?? '?'} / ${m.shadowTriangles ?? '?'}   meshes ${m.meshes}, materials ${m.materials}`);
     }
   }
   return lines.join('\n');
@@ -102,6 +110,7 @@ if (isMain) {
     budget.scenes = Object.fromEntries(['low', 'high'].map((quality) => [quality, Object.fromEntries(
       Object.entries(measured[quality].scenes).map(([name, m]) => [name, {
         calls: m.calls, triangles: m.triangles, wideCalls: m.wideCalls, wideTriangles: m.wideTriangles,
+        shadowCalls: m.shadowCalls, shadowTriangles: m.shadowTriangles,
       }]),
     )]));
     writeFileSync(BUDGET_PATH, `${JSON.stringify(budget, null, 2)}\n`);

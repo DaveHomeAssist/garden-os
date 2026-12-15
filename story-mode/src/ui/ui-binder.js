@@ -25,8 +25,10 @@ import { createInteractionPrompt } from './interaction-prompt.js';
 import { createWorldContextMenu } from './context-menu.js';
 import { createWalkAutopilot, nearestPointOutsideBlockers } from '../game/walk-autopilot.js';
 import { createWorldGuides, raycastGroundPlane } from '../scene/world-guides.js';
+import { cameraRelativeInput } from '../scene/village/follow-camera.js';
+import { createWayfindingChip } from './wayfinding-hud.js';
+import { pointerPoint, siteForRequirement, zoneDisplayName } from './wayfinding.js';
 import { planWalkRoute } from '../game/walk-route.js';
-import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
 import { ToolHUD } from './tool-hud.js';
 import { createTouchStick } from './touch-stick.js';
 import { createTouchControls } from '../input/touch-controls.js';
@@ -62,6 +64,9 @@ import {
 import { buildWorldMapModel, describeZoneArrival, HUB_NOTES, showWorldMapPanel } from './world-map.js';
 import { createWorldMapGraph } from './world-map-graph.js';
 import { createMinimap } from './minimap.js';
+import { auditHudLayout, hudAvoidRects } from './hud-layout-audit.js';
+import { planTagDodges, spriteScreenRect } from './hud-label-dodge.js';
+import { buildShortGoalText } from './plain-text.js';
 import { showInspectSheet } from './inspect-sheet.js';
 import { YARD_INSPECTABLES, buildInspectPayload } from '../data/yard-inspectables.js';
 import {
@@ -74,6 +79,7 @@ import { isOneWorldEnabled } from '../game/one-world.js';
 import { isSandboxRules, isStoryActive } from '../game/play-rules.js';
 import { createVillageSession, isGardenInputBlocked } from './village-session.js';
 import { VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
+import { toChunkLocal, toChunkWorld } from '../scene/world/world-streamer.js';
 import {
   FACTION_BADGE_COLORS,
   FACTION_NAMES,
@@ -208,23 +214,77 @@ function bindUI({
   // Phones show a new objective in full once, then settle it to one line
   // (phone-hud.css); a tap still expands it. Objectives seen before in this
   // session come back already settled.
+  //
+  // HUD declutter (Dec 2026): zone guides ("Village: walk to the seed stand
+  // ... press E", "You're in the Meadow ...") are instructions, not a task, so
+  // they are a one-time hint per zone: shown in full, then gone after
+  // OBJECTIVE_FRESH_MS or the first input, remembered across sessions, and
+  // re-openable from the pause menu ("Show hint"). Step hints at home (plant,
+  // Start Season, Next, Continue) are the current task: they never go away
+  // while their step is open (Grow Light, Dec 6: keep tutorial steps up until
+  // each one is done); they only settle to one line on phones as before.
   const OBJECTIVE_FRESH_MS = 7000;
+  const HINT_MIN_SHOW_MS = 1200;
+  const HINTS_SEEN_KEY = 'gos-hud-hints-seen';
   const seenObjectives = new Set();
+  const seenGuideHints = new Set((() => {
+    try {
+      const raw = JSON.parse(globalThis.localStorage?.getItem(HINTS_SEEN_KEY) ?? '[]');
+      return Array.isArray(raw) ? raw.filter((entry) => typeof entry === 'string') : [];
+    } catch { return []; }
+  })());
+  function rememberGuideHint(text) {
+    seenGuideHints.add(text);
+    try { globalThis.localStorage?.setItem(HINTS_SEEN_KEY, JSON.stringify([...seenGuideHints].slice(-40))); } catch { /* private mode */ }
+  }
   let objectiveFreshTimer = 0;
-  function markObjectiveFresh(text) {
+  let objectiveFreshSince = 0;
+  let objectiveIsGuide = false;
+  let objectiveFallbackText = '';
+  function settleObjective() {
     if (!phaseHelper) return;
     clearTimeout(objectiveFreshTimer);
-    if (!text || seenObjectives.has(text)) {
+    phaseHelper.classList.remove('is-fresh');
+    if (objectiveIsGuide) phaseHelper.classList.add('is-dismissed');
+    scheduleObjectiveClampCheck();
+  }
+  function startObjectiveFresh() {
+    phaseHelper.classList.remove('is-dismissed');
+    phaseHelper.classList.add('is-fresh');
+    objectiveFreshSince = globalThis.performance?.now?.() ?? Date.now();
+    objectiveFreshTimer = setTimeout(settleObjective, OBJECTIVE_FRESH_MS);
+  }
+  function markObjectiveFresh(text, { guide = false } = {}) {
+    if (!phaseHelper) return;
+    clearTimeout(objectiveFreshTimer);
+    objectiveIsGuide = Boolean(guide && text);
+    phaseHelper.classList.remove('is-dismissed');
+    const seen = objectiveIsGuide ? seenGuideHints.has(text) : seenObjectives.has(text);
+    if (!text || seen) {
       phaseHelper.classList.remove('is-fresh');
+      if (objectiveIsGuide) phaseHelper.classList.add('is-dismissed');
       return;
     }
-    seenObjectives.add(text);
-    phaseHelper.classList.add('is-fresh');
-    objectiveFreshTimer = setTimeout(() => {
-      phaseHelper.classList.remove('is-fresh');
-      scheduleObjectiveClampCheck();
-    }, OBJECTIVE_FRESH_MS);
+    if (objectiveIsGuide) rememberGuideHint(text);
+    else seenObjectives.add(text);
+    startObjectiveFresh();
   }
+  /** Pause menu "Show hint": bring the current hint back for one more read. */
+  function showObjectiveHintAgain() {
+    if (!phaseHelper?.textContent) return;
+    clearTimeout(objectiveFreshTimer);
+    startObjectiveFresh();
+  }
+  // The first key or tap after a guide has been up a moment puts it away.
+  const onObjectiveFirstInput = (event) => {
+    if (!objectiveIsGuide || !phaseHelper?.classList.contains('is-fresh')) return;
+    if (event.target?.closest?.('#phase-helper, #pause-menu')) return;
+    const now = globalThis.performance?.now?.() ?? Date.now();
+    if (now - objectiveFreshSince < HINT_MIN_SHOW_MS) return;
+    settleObjective();
+  };
+  document.addEventListener('keydown', onObjectiveFirstInput, { signal: sessionListeners.signal, capture: true });
+  document.addEventListener('pointerdown', onObjectiveFirstInput, { signal: sessionListeners.signal, capture: true });
   sessionListeners.signal.addEventListener('abort', () => clearTimeout(objectiveFreshTimer));
   function setObjectiveExpanded(expanded) {
     if (!phaseHelper) return;
@@ -284,9 +344,59 @@ function bindUI({
     initialState: playerController.getState(),
   });
 
+  // ── Seamless walking (?seamless=1): the Village instance hosts streamed
+  // chunks (scene/world/world-streamer.js). While it does, the walk sim uses
+  // the world's bounds and blockers, and a zone drawn inside a chunk keeps its
+  // zone-local data (exits, forage, quest sites, minimap) moved by the chunk offset.
+  function seamlessWorld() {
+    const instance = zoneManager?.getActiveZoneInstance?.();
+    return instance?.id === VILLAGE_ZONE_ID ? (instance.world ?? null) : null;
+  }
+  /** The streamed chunk the zone is drawn in right now, or null (fade-travel zones, the Village itself). */
+  function hostedZone(zoneId = state.campaign.worldState?.currentZone ?? 'player_plot') {
+    if (zoneId === VILLAGE_ZONE_ID) return null;
+    return seamlessWorld()?.getHostedZone?.(zoneId) ?? null;
+  }
+  function worldMovementFor(zoneId) {
+    const world = seamlessWorld();
+    if (!world) return null;
+    if (zoneId !== VILLAGE_ZONE_ID && !world.getHostedZone(zoneId)) return null;
+    return world.getMovement();
+  }
+  function movementBoundsFor(zoneId) {
+    return worldMovementFor(zoneId)?.bounds ?? getZoneMovementBounds(zoneId);
+  }
+  function movementBlockersFor(zoneId) {
+    return worldMovementFor(zoneId)?.blockers ?? getZoneMovementBlockers(zoneId);
+  }
+  /** The walk sim point the seam crosses at, on its line (objective pointer). */
+  function seamPoint(seam) {
+    return seam.axis === 'x' ? { x: seam.at, z: seam.center } : { x: seam.center, z: seam.at };
+  }
+  let boundWorld = null;
+  let unbindWorld = null;
+  function bindSeamlessWorld() {
+    const world = seamlessWorld();
+    if (world === boundWorld) return;
+    unbindWorld?.();
+    unbindWorld = null;
+    boundWorld = world;
+    if (!world) return;
+    unbindWorld = world.on((event) => {
+      if (event.type === 'loaded' || event.type === 'unloaded') {
+        // Reconfigured on a frame boundary (inside the zone update), only when the loaded set changes.
+        syncPlayerMovementForZone(state.campaign.worldState?.currentZone ?? VILLAGE_ZONE_ID);
+      }
+      if (event.type === 'crossing' && !event.initial) {
+        showToast(ZONE_NAMES[event.to] ?? event.to, 1600, 'success');
+      }
+      if (interactionSystem && event.type !== 'crossing') syncWorldInteractables();
+    });
+  }
+
   function syncPlayerMovementForZone(zoneId = state.campaign.worldState?.currentZone ?? 'player_plot') {
-    const bounds = getZoneMovementBounds(zoneId);
-    const blockers = getZoneMovementBlockers(zoneId);
+    const bounds = movementBoundsFor(zoneId);
+    const blockers = movementBlockersFor(zoneId);
     playerController.setBounds(bounds);
     playerController.setBlockers(blockers);
     simulationWorker.configure({ bounds, blockers });
@@ -320,7 +430,10 @@ function bindUI({
     }
     if (action?.type === Actions.ZONE_CHANGED) {
       // A seamless crossing keeps the world's walk bounds (the streamer owns them).
-      if (!isSeamlessCrossing(action)) syncPlayerMovementForZone(nextState.campaign.worldState?.currentZone);
+      if (!isSeamlessCrossing(action)) {
+        bindSeamlessWorld();
+        syncPlayerMovementForZone(nextState.campaign.worldState?.currentZone);
+      }
       // Village engine setPlayerPose() (game layer restore / back to village) moves the walk sim.
       zoneManager?.getActiveZoneInstance?.()?.setPoseHandler?.((pose) => {
         const reset = playerController.reset({ x: pose.x, z: pose.z });
@@ -643,7 +756,7 @@ function bindUI({
     return blocker.message ?? 'Locked';
   }
 
-  async function travelToZone(zoneId, { spawnPoint: spawnOverride = null } = {}) {
+  async function travelToZone(zoneId, { spawnPoint: spawnOverride = null, redirect = true } = {}) {
     clearWalkTarget();
     const currentZone = getCurrentZoneId();
     const check = evaluateZoneAccess(zoneId, state, getWorldSystems());
@@ -653,7 +766,7 @@ function bindUI({
     }
     const spawnPoint = spawnOverride ?? resolveZoneSpawnPoint(currentZone, zoneId);
     if (zoneManager?.transitionTo) {
-      const result = await zoneManager.transitionTo(zoneId, spawnPoint);
+      const result = await zoneManager.transitionTo(zoneId, spawnPoint, { redirect });
       if (result?.blocked) {
         showToast(result.blockers?.[0]?.message ?? 'That area is still locked.', 2200, 'info');
         return false;
@@ -683,11 +796,19 @@ function bindUI({
 
     const currentZone = getCurrentZoneId();
     const systems = getWorldSystems();
-    const exits = WORLD_ZONE_INTERACTABLES[currentZone] ?? [];
+    const world = seamlessWorld();
+    const hosted = hostedZone(currentZone);
+    const place = (point) => (hosted ? toChunkWorld(point, hosted.offset) : point);
+    // Seamless: a zone across a seam is walked to, so its fade exit is not offered.
+    const acrossSeam = (zoneId) => Boolean(world) && (
+      (currentZone === VILLAGE_ZONE_ID && world.getChunks().some((c) => c.zoneId === zoneId))
+      || (hosted?.seam?.from === zoneId)
+    );
+    const exits = (WORLD_ZONE_INTERACTABLES[currentZone] ?? []).filter((entry) => !acrossSeam(entry.zoneId));
     exits.forEach((entry) => {
       const interactableId = `zone:${entry.id}`;
       interactionSystem.registerInteractable(interactableId, {
-        position: entry.position,
+        position: place(entry.position),
         radius: entry.radius ?? 1,
         label: (currentState) => {
           const check = evaluateZoneAccess(entry.zoneId, currentState, systems);
@@ -705,7 +826,7 @@ function bindUI({
     foragingSystem.getForagingSpots(currentZone).forEach((spot) => {
       const interactableId = `forage:${spot.id}`;
       interactionSystem.registerInteractable(interactableId, {
-        position: { ...spot.position, y: 0 },
+        position: place({ ...spot.position, y: 0 }),
         radius: 1,
         label: () => (
           spot.available
@@ -718,9 +839,50 @@ function bindUI({
     });
 
     questController.getSiteInteractables(currentZone).forEach((definition) => {
-      interactionSystem.registerInteractable(definition.id, definition);
+      interactionSystem.registerInteractable(definition.id, hosted ? { ...definition, position: place(definition.position) } : definition);
       registeredWorldInteractableIds.push(definition.id);
     });
+
+    // The chunk's own figures (NPCs scheduled there), already in world space.
+    // The ZoneManager registers these only for the active zone instance, which
+    // stays the Village while a chunk is walked into.
+    (hosted?.interactables ?? []).forEach((definition) => {
+      if (!definition?.position || definition.type === 'exit' || definition.type === 'forage' || definition.kind) return;
+      const interactableId = `active-zone:${currentZone}:${definition.id}`;
+      interactionSystem.registerInteractable(interactableId, questController.decorateNpcInteractable(definition));
+      registeredWorldInteractableIds.push(interactableId);
+    });
+
+    // A closed seam: the rail gate across the trail says why, and a chunk that
+    // failed to stream falls back to fade travel from the same spot.
+    if (world && currentZone === VILLAGE_ZONE_ID) {
+      const stats = world.getStats().chunks;
+      world.getChunks().forEach((chunk) => {
+        const failed = stats.find((entry) => entry.zoneId === chunk.zoneId)?.state === 'failed';
+        if (world.isOpen(chunk.zoneId) && !failed) return;
+        const { seam } = chunk;
+        const interactableId = `seam:${seam.id}`;
+        interactionSystem.registerInteractable(interactableId, {
+          position: seam.axis === 'x' ? { x: seam.at - 1.1, y: 0, z: seam.center } : { x: seam.center, y: 0, z: seam.at - 1.1 },
+          radius: 2.2,
+          label: (currentState) => {
+            const check = evaluateZoneAccess(chunk.zoneId, currentState, systems);
+            return check.allowed
+              ? `Travel: ${ZONE_NAMES[chunk.zoneId] ?? chunk.zoneId}`
+              : getZoneBlockerText(check.blockers[0]);
+          },
+          onInteract: () => {
+            const check = evaluateZoneAccess(chunk.zoneId, state, systems);
+            if (!check.allowed) {
+              showToast(check.blockers[0]?.message ?? 'That area is still locked.', 2200, 'info');
+              return;
+            }
+            void travelToZone(chunk.zoneId, { redirect: false });
+          },
+        });
+        registeredWorldInteractableIds.push(interactableId);
+      });
+    }
 
     if (currentZone === 'player_plot') {
       const cottageEnterId = 'cottage:enter';
@@ -832,6 +994,9 @@ function bindUI({
       radius: 1.1,
       label: () => 'Pet ARIA',
       onInteract: () => openInspectObject('aria'),
+      // She is about 0.35 m tall, so hit-test low; and a tap on her wins over
+      // the bed cell drawn behind her (she naps just behind the bed).
+      tap: { heights: [0.1, 0.25, 0.45], priority: true },
     });
   }
 
@@ -904,6 +1069,16 @@ function bindUI({
   // Town update (Nov 30): the ground ring under a click / tap walk target and
   // the "next thing to do" pointer, drawn into whichever scene is on screen.
   const worldGuides = createWorldGuides();
+  let wayfindingDestination = null;
+  let wayfindingPoint = null;
+  const wayfindingChip = createWayfindingChip({
+    onActivate: () => {
+      if (!wayfindingPoint) return;
+      queueRoutedWalk({ x: wayfindingPoint.x, z: wayfindingPoint.z, radius: 0.8, reachDistance: 1.2 });
+    },
+  });
+  document.body.appendChild(wayfindingChip.element);
+  sessionListeners.signal.addEventListener('abort', () => wayfindingChip.dispose(), { once: true });
   const minimap = createMinimap({
     container: document.getElementById('app') ?? document.body,
     onOpenWorldMap: () => toggleWorldMap(),
@@ -941,6 +1116,8 @@ function bindUI({
 
     const activeZone = shouldRenderActiveZone() ? zoneManager.getActiveZoneInstance?.() : null;
     if (x === 0 && z === 0) {
+      // Release the held-move yaw latch (village heading follow).
+      activeZone?.getCameraInputAzimuth?.(false);
       // Zones with their own pathing (village tap-to-move) steer first.
       if (activeZone?.hasWalkTarget?.()) return activeZone.getMovementVector(dt);
       return walkAutopilot.getVector(dt);
@@ -951,19 +1128,26 @@ function bindUI({
     // Make movement camera-relative: rotate the raw input by the camera's
     // orbit angle so "up" always walks the way the camera faces, not fixed
     // world-north. At the default view (azimuth 0) this is the identity, so
-    // the standard camera is unchanged.
-    const azimuth = activeZone?.getCameraAzimuth
-      ? activeZone.getCameraAzimuth()
-      : (scene.getCameraAzimuth?.() ?? 0);
-    if (azimuth !== 0 && (x !== 0 || z !== 0)) {
-      const cos = Math.cos(azimuth);
-      const sin = Math.sin(azimuth);
-      const worldX = x * cos + z * sin;
-      const worldZ = -x * sin + z * cos;
-      return { x: worldX, z: worldZ };
-    }
+    // the standard camera is unchanged. The village camera turns to follow
+    // the gardener, so it hands back the yaw from when this move started
+    // (held keys walk a straight line while the view swings round).
+    const azimuth = activeZone?.getCameraInputAzimuth
+      ? activeZone.getCameraInputAzimuth(true)
+      : activeZone?.getCameraAzimuth
+        ? activeZone.getCameraAzimuth()
+        : (scene.getCameraAzimuth?.() ?? 0);
+    return cameraRelativeInput(x, z, azimuth);
+  }
 
-    return { x, z };
+  // Village camera orbit keys (Z / X by default). Half a turn every two seconds.
+  const CAMERA_ORBIT_KEY_RATE = Math.PI / 2;
+  function updateCameraOrbitKeys(dt, enabled) {
+    const activeZone = shouldRenderActiveZone() ? zoneManager.getActiveZoneInstance?.() : null;
+    activeZone?.setCameraOrbitEnabled?.(enabled);
+    if (!enabled || !activeZone?.orbitCamera) return;
+    const held = (id) => keymap.getKeys(id).some((key) => inputManager.isKeyHeld(key));
+    const dir = (held('camera_left') ? 1 : 0) - (held('camera_right') ? 1 : 0);
+    if (dir) activeZone.orbitCamera(dir * CAMERA_ORBIT_KEY_RATE * Math.min(0.1, Math.max(0, dt)));
   }
 
   function getCellInteractionLabel(cellIndex) {
@@ -1671,6 +1855,7 @@ function bindUI({
     closePalette();
     closeBackpackPanel();
     const model = buildWorldMapModel(state, getWorldSystems(), undefined, { includeVillage: Boolean(villageSession) });
+    if (wayfindingDestination) model.objectiveZoneId = wayfindingDestination;
     showWorldMapPanel(panelContainer, model, (zoneId) => {
       closeWorldMap();
       // From the yard, the Village lands you on your plot's sidewalk exit,
@@ -2024,6 +2209,15 @@ function bindUI({
 
       const foraging = letItGrowInteractionMode ? getForagingSummary() : { available: 0 };
       const nextPhase = { EARLY_SEASON: PHASES.MID_SEASON, MID_SEASON: PHASES.LATE_SEASON, LATE_SEASON: PHASES.HARVEST }[state.season.phase];
+      const helperZoneId = (inVillage || letItGrowInteractionMode) ? getCurrentZoneId() : 'player_plot';
+      objectiveFallbackText = buildShortGoalText({
+        phase: state.season.phase,
+        season: state.season.season,
+        sandbox: isSandboxRules(state.campaign),
+        planted,
+        bedSize: state.season.grid.length,
+        nextPhaseLabel: nextPhase ? getPhaseLabel(nextPhase) : null,
+      });
       helperText = buildObjectiveText({
         phase: state.season.phase,
         season: state.season.season,
@@ -2031,7 +2225,7 @@ function bindUI({
         planted,
         bedSize: state.season.grid.length,
         winterReviewSeen: Boolean(state.season.winterReviewSeen),
-        zoneId: (inVillage || letItGrowInteractionMode) ? getCurrentZoneId() : 'player_plot',
+        zoneId: helperZoneId,
         zoneName: getCurrentZoneName(),
         forageAvailable: foraging.available ?? 0,
         nextPhaseLabel: nextPhase ? getPhaseLabel(nextPhase) : null,
@@ -2040,7 +2234,7 @@ function bindUI({
       if (phaseHelper.textContent !== helperText) {
         phaseHelper.textContent = helperText;
         setObjectiveExpanded(false);
-        markObjectiveFresh(helperText);
+        markObjectiveFresh(helperText, { guide: Boolean(helperZoneId) && helperZoneId !== 'player_plot' });
       }
       phaseHelper.classList.toggle('is-visible', Boolean(helperText) && gameInputEnabled && !cutsceneMachine.isActive());
       scheduleObjectiveClampCheck();
@@ -2281,6 +2475,11 @@ function bindUI({
   function handleViewportSelection(clientX, clientY) {
     const inZone = shouldRenderActiveZone();
     // Zone scenes hide the yard; never pick bed cells through them.
+    // A tap squarely on a priority figure (ARIA) beats the bed cell behind it.
+    if (!inZone && !interventionTargeting.isActive()) {
+      const priority = findTapTargets(clientX, clientY, TAP_PRIORITY_PX, (entry) => entry.tap?.priority);
+      if (priority && tryTapToWalk(clientX, clientY, priority)) return;
+    }
     const cellIndex = inZone ? -1 : scene.raycastCell(clientX, clientY);
     if (cellIndex >= 0 || interventionTargeting.isActive()) {
       handleCellInteraction(cellIndex, 'pointer');
@@ -2296,6 +2495,8 @@ function bindUI({
   // keep their tap-to-plant / tool behaviour, WASD and the stick cancel the
   // walk (getMovementVector), and a drag (camera orbit) never counts as a tap.
   const TAP_DRAG_TOLERANCE_PX = 10;
+  const TAP_PRIORITY_PX = 36;
+  const DEFAULT_TAP_HEIGHTS = [0.3, 1.0];
   let tapPointerDown = null;
 
   function handleTapPointerDown(event) {
@@ -2309,7 +2510,7 @@ function bindUI({
   }
 
   function clampToZoneBounds(point, zoneId = getCurrentZoneId()) {
-    const bounds = getZoneMovementBounds(zoneId);
+    const bounds = movementBoundsFor(zoneId);
     if (!bounds) return point;
     const margin = 0.3;
     return {
@@ -2335,9 +2536,9 @@ function bindUI({
     syncAriaInteractable(zoneId);
     const start = playerController.getState()?.position ?? null;
     const route = start
-      ? planWalkRoute(start, { x, z }, getZoneMovementBlockers(zoneId), {
+      ? planWalkRoute(start, { x, z }, movementBlockersFor(zoneId), {
         clearance: WALK_CLEARANCE,
-        bounds: getZoneMovementBounds(zoneId),
+        bounds: movementBoundsFor(zoneId),
       })
       : [{ x, z }];
     const marker = { x, z };
@@ -2369,7 +2570,7 @@ function bindUI({
 
   // Hit-test interactables at foot and chest height, so tapping a figure's
   // body (not just its feet) picks it on a phone.
-  function findTapTargets(clientX, clientY, maxDistancePx = 46) {
+  function findTapTargets(clientX, clientY, maxDistancePx = 46, accept = null) {
     const host = viewport ?? document.getElementById('viewport');
     const rect = host?.getBoundingClientRect?.();
     if (!rect) return null;
@@ -2382,7 +2583,8 @@ function bindUI({
     let best = null;
     interactionSystem.listInteractables().forEach((entry) => {
       if (typeof entry.onInteract !== 'function' || !entry.position) return;
-      [0.3, 1.0].forEach((y) => {
+      if (accept && !accept(entry)) return;
+      (entry.tap?.heights ?? DEFAULT_TAP_HEIGHTS).forEach((y) => {
         const projected = project({ x: entry.position.x, y, z: entry.position.z });
         if (!projected?.visible) return;
         const distance = Math.hypot(projected.x - px, projected.y - py);
@@ -2412,11 +2614,11 @@ function bindUI({
     return nearest > thresholdPx;
   }
 
-  function tryTapToWalk(clientX, clientY) {
+  function tryTapToWalk(clientX, clientY, preferred = null) {
     if (!canMovePlayer()) return false;
     if (getCurrentZoneId() === VILLAGE_ZONE_ID) return false;
     if (wasDragGesture(clientX, clientY)) return true; // swallow: it was a camera drag
-    const near = findTapTargets(clientX, clientY);
+    const near = preferred ?? findTapTargets(clientX, clientY);
     const isDirectTarget = Boolean(near?.id?.startsWith?.('inspect:') || near?.id?.startsWith?.('cottage:'));
     if (near && (state.season.phase === PHASES.PLANNING || isDirectTarget)) {
       lastTapDebug = { clientX, clientY, target: near.id ?? near.npcId ?? near.type ?? 'entry' };
@@ -2458,7 +2660,7 @@ function bindUI({
   const BED_CELL_REACH = 2.75;
 
   function standableWalkPoint(x, z) {
-    return nearestPointOutsideBlockers(x, z, getZoneMovementBlockers(getCurrentZoneId()), WALK_CLEARANCE);
+    return nearestPointOutsideBlockers(x, z, movementBlockersFor(getCurrentZoneId()), WALK_CLEARANCE);
   }
 
   const worldContextMenu = isSandboxRules(state.campaign)
@@ -2969,6 +3171,7 @@ function bindUI({
     const textEl = document.querySelector('[data-pause-map-text]');
     if (!slotEl) return;
     const model = buildWorldMapModel(state, getWorldSystems(), undefined, { includeVillage: Boolean(villageSession) });
+    if (wayfindingDestination) model.objectiveZoneId = wayfindingDestination;
     slotEl.replaceChildren(createWorldMapGraph(model, { compact: true }));
     if (textEl) {
       const here = model.zones.find((zone) => zone.current);
@@ -3000,6 +3203,12 @@ function bindUI({
     if (audioInitialized) audioManager.playSFX('ui_click');
     pauseController.close();
     keysHelp.open();
+  }, sessionSignal);
+  // One-time zone hints come back from here once they have faded.
+  document.getElementById('pause-hint')?.addEventListener('click', () => {
+    if (audioInitialized) audioManager.playSFX('ui_click');
+    pauseController.close();
+    showObjectiveHintAgain();
   }, sessionSignal);
   inputManager.on('toggle_help', (payload) => {
     if (cutsceneMachine.isActive()) return;
@@ -3093,28 +3302,119 @@ function bindUI({
   let townSyncTimer = 0;
   let cachedObjective = null;
 
-  function resolveObjectiveTarget(objective, zoneId) {
-    if (!objective?.zone || state.season.phase !== PHASES.PLANNING) return null;
-    if (objective.zone === zoneId) {
-      if (!objective.npcId) return null;
+  function localObjectivePoint(objective, zoneId) {
+    if (!objective) return null;
+    if (objective.npcId) {
       const zone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
       const figure = zone?.npcFigures?.find?.((entry) => entry.npcId === objective.npcId);
       if (figure) return { ...figure.getPosition(), height: 2.25 };
       if (String(objective.npcId).startsWith('neighbor_')) {
-        // Board quest givers without a figure in this zone: point at the board.
         const board = questController.getSiteInteractables(zoneId).find((entry) => entry.id.includes('notice_board'));
         if (board) return { x: board.position.x, z: board.position.z, height: 1.9 };
       }
-      return null;
     }
-    const exits = getZoneExitPoints(zoneId);
-    const exit = exits.find((entry) => entry.destination === objective.zone)
-      ?? exits.find((entry) => entry.destination === 'village')
-      ?? exits.find((entry) => entry.destination === 'player_plot');
-    if (!exit) return null;
-    const bounds = getZoneMovementBounds(zoneId);
-    const point = bounds ? clampToZoneBounds(exit.position, zoneId) : exit.position;
-    return { x: point.x, z: point.z, height: 1.4 };
+    const site = siteForRequirement(objective.requirement, zoneId);
+    if (site) return { x: site.position.x, z: site.position.z, height: 1.6 };
+    return null;
+  }
+
+  function resolveObjectiveTarget(objective, zoneId) {
+    if (!objective?.zone) return null;
+    const local = objective.zone === zoneId ? localObjectivePoint(objective, zoneId) : null;
+    const point = pointerPoint({
+      fromZone: zoneId,
+      targetZone: objective.zone,
+      localPoint: local,
+    });
+    if (!point) return null;
+    // Seamless: the first hop across a seam is the seam itself, not the old fade exit.
+    const world = seamlessWorld();
+    const hosted = hostedZone(zoneId);
+    const seamHop = world && point.via === 'gate'
+      ? (zoneId === VILLAGE_ZONE_ID
+        ? world.getChunks().find((c) => c.zoneId === point.viaZone && world.isOpen(c.zoneId))?.seam
+        : (hosted?.seam?.from === point.viaZone ? hosted.seam : null))
+      : null;
+    let clamped;
+    if (seamHop) {
+      clamped = seamPoint(seamHop);
+    } else {
+      const bounds = getZoneMovementBounds(zoneId);
+      const margin = 0.3;
+      const local2 = bounds ? {
+        x: Math.min(bounds.maxX - margin, Math.max(bounds.minX + margin, point.x)),
+        z: Math.min(bounds.maxZ - margin, Math.max(bounds.minZ + margin, point.z)),
+      } : point;
+      clamped = hosted ? toChunkWorld(local2, hosted.offset) : local2;
+    }
+    return {
+      x: clamped.x,
+      z: clamped.z,
+      height: point.via === 'here' ? (local?.height ?? 2.1) : 1.4,
+      via: point.via,
+      viaZone: point.viaZone ?? null,
+      destination: point.destination,
+    };
+  }
+
+  // HUD stack: the objective line sits under the season calendar and the hint
+  // under the objective line, whatever height the calendar has at this size.
+  let hudAvoidCache = [];
+  let lastTagDodges = [];
+  function setRootPx(name, value) {
+    const root = document.documentElement;
+    const next = Number.isFinite(value) ? `${Math.round(value)}px` : '';
+    if (root.style.getPropertyValue(name) === next) return;
+    if (next) root.style.setProperty(name, next);
+    else root.style.removeProperty(name);
+  }
+  function syncHudStack() {
+    const calendar = document.getElementById('season-calendar');
+    let calendarBottom = null;
+    if (calendar?.getClientRects().length && getComputedStyle(calendar).display !== 'none') {
+      const rect = calendar.getBoundingClientRect();
+      if (rect.height > 0) calendarBottom = rect.bottom + 6;
+    }
+    setRootPx('--hud-objective-top', calendarBottom);
+    const line = wayfindingChip.element;
+    const lineRect = !line.hidden ? line.getBoundingClientRect() : null;
+    setRootPx('--hud-objective-bottom', lineRect?.height ? lineRect.bottom + 6 : calendarBottom);
+    // Desktop: sit "Back to village" just under the quest tracker so they
+    // don't overlap (layout check at 1280x720). Phones keep the 88px default.
+    let backTop = null;
+    const desktop = (window.innerWidth ?? 0) >= 431 && (window.innerHeight ?? 0) >= 501;
+    const tracker = document.querySelector('.quest-tracker');
+    if (desktop && tracker && !tracker.hidden) {
+      const cs = getComputedStyle(tracker);
+      if (cs.display !== 'none' && cs.visibility !== 'hidden') {
+        const tr = tracker.getBoundingClientRect();
+        if (tr.height > 0) backTop = tr.bottom + 8;
+      }
+    }
+    setRootPx('--hud-back-top', backTop);
+    hudAvoidCache = hudAvoidRects();
+  }
+  // NPC name tags fade while they sit under a HUD box (hud-label-dodge.js).
+  function dodgeNameTags(zone) {
+    const figures = Array.isArray(zone?.npcFigures) ? zone.npcFigures : null;
+    const projY = zone?.camera?.projectionMatrix?.elements?.[5];
+    if (!figures?.length || !projY) {
+      lastTagDodges = [];
+      return;
+    }
+    const viewportHeight = zoneManager?.renderer?.domElement?.clientHeight || window.innerHeight;
+    const tags = figures.map((figure) => {
+      const info = figure.getTagInfo?.();
+      const projected = info ? zoneManager?.projectWorldPosition?.(info.anchor) : null;
+      return {
+        id: figure.npcId,
+        rect: projected?.visible
+          ? spriteScreenRect(projected, { scaleX: info.scaleX, scaleY: info.scaleY, projY, viewportHeight })
+          : null,
+      };
+    });
+    lastTagDodges = planTagDodges(tags, hudAvoidCache);
+    lastTagDodges.forEach((entry, index) => figures[index].setTagDodged?.(entry.dodged));
   }
 
   function syncTownGuides(dt, playerState) {
@@ -3138,13 +3438,13 @@ function bindUI({
         }
       }
     }
-    worldGuides.attach(inVillage ? null : (zoneScene ?? scene.getGuideRoot?.() ?? null));
+    worldGuides.attach(zoneScene ?? scene.getGuideRoot?.() ?? null);
     if (!walkAutopilot.hasTarget()) worldGuides.setWalkTarget(null);
 
     townSyncTimer -= dt;
     if (townSyncTimer <= 0) {
       townSyncTimer = 0.4;
-      cachedObjective = isStoryActive(state.campaign) ? questController.getNextObjective?.() ?? null : null;
+      cachedObjective = questController.getNextObjective?.() ?? null;
       const zone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
       if (zone?.setNpcMarkers && zone.npcFigures) {
         zone.setNpcMarkers(Object.fromEntries(zone.npcFigures.map((figure) => [
@@ -3155,9 +3455,38 @@ function bindUI({
     }
     const pointerOn = !cutsceneMachine.isActive() && !pauseController.isOpen() && gameInputEnabled;
     const objectiveTarget = pointerOn ? resolveObjectiveTarget(cachedObjective, zoneId) : null;
+    wayfindingDestination = objectiveTarget?.destination ?? cachedObjective?.zone ?? null;
+    wayfindingPoint = objectiveTarget;
+    const playerPos = playerState?.position ?? null;
+    const dx = objectiveTarget && playerPos ? objectiveTarget.x - playerPos.x : 0;
+    const dz = objectiveTarget && playerPos ? objectiveTarget.z - playerPos.z : 0;
+    const yaw = activeZone?.getCameraAzimuth?.() ?? scene.getCameraAzimuth?.() ?? 0;
+    // The season goal fills the objective line when no quest is active,
+    // unless the step hint is already on screen saying the same thing.
+    const stepHintUp = Boolean(phaseHelper?.classList.contains('is-visible') && !phaseHelper.classList.contains('is-dismissed'));
+    wayfindingChip.update({
+      pointer: objectiveTarget ? { ...objectiveTarget, distance: Math.hypot(dx, dz) } : null,
+      destinationName: zoneDisplayName(wayfindingDestination),
+      yaw,
+      dx,
+      dz,
+      visible: pointerOn,
+      objectiveText: cachedObjective?.text ?? '',
+      fallbackText: stepHintUp ? '' : objectiveFallbackText,
+    });
+    if (townSyncTimer === 0.4) syncHudStack();
+    dodgeNameTags(activeZone);
     worldGuides.setObjectiveTarget(objectiveTarget);
-    worldGuides.update(dt, playerState?.position ?? null);
-    minimap.update({
+    worldGuides.update(dt, playerPos);
+    // A streamed chunk draws its own zone-local minimap: shift the player and the pointer into it.
+    const hostedNow = hostedZone(zoneId);
+    minimap.update(hostedNow ? {
+      zoneId,
+      zoneName: getCurrentZoneName(),
+      activeZone: { interactables: hostedNow.localInteractables },
+      playerState: playerState?.position ? { ...playerState, position: toChunkLocal(playerState.position, hostedNow.offset) } : playerState,
+      objectiveTarget: objectiveTarget ? toChunkLocal(objectiveTarget, hostedNow.offset) : objectiveTarget,
+    } : {
       zoneId,
       zoneName: getCurrentZoneName(),
       activeZone,
@@ -3173,6 +3502,7 @@ function bindUI({
       inputManager.update(dt);
       const movementEnabled = canMovePlayer();
       touchStick.setEnabled(movementEnabled);
+      updateCameraOrbitKeys(dt, movementEnabled);
       playerController.setEnabled(movementEnabled);
       simulationWorker.setEnabled(movementEnabled);
       const movementVector = movementEnabled ? getMovementVector(dt) : null;
@@ -3294,6 +3624,13 @@ function bindUI({
         return activeZone?.getPlayerActionKind?.() ?? scene.getPlayerActionKind?.() ?? null;
       },
       getNextObjective: () => questController.getNextObjective?.() ?? null,
+      /** HUD layout audit (tests/hud-layout-check.mjs): counts and overlaps. */
+      getHudAudit: () => {
+        syncHudStack();
+        return auditHudLayout({ labels: lastTagDodges });
+      },
+      getNameTags: () => lastTagDodges.map((entry) => ({ ...entry })),
+      travelTo: (zoneId) => travelToZone(zoneId),
       getNpcs: () => (shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.()?.getNpcDebug?.() ?? [] : []),
       project: (x, z) => (shouldRenderActiveZone()
         ? zoneManager?.projectWorldPosition?.({ x, y: 0, z })
@@ -3328,25 +3665,35 @@ function bindUI({
       console.error('[village] session failed to start', err);
       villageSession = null;
     }
+  // The Village instance, also while it hosts a streamed chunk (seamless walking).
+  const activeVillage = () => {
+    const instance = zoneManager?.getActiveZoneInstance?.();
+    return instance?.id === VILLAGE_ZONE_ID ? instance : null;
+  };
   // Smoke / playtest hooks (read-only except walkTo, which uses the village's own tap-to-move path).
   window.gardenOS.village = villageSession ? {
     getDebugState: () => villageSession.getDebugState(),
-    getZoneDebug: () => (getCurrentZoneId() === VILLAGE_ZONE_ID
-      ? zoneManager?.getActiveZoneInstance?.()?.getDebugState?.() ?? null
-      : null),
+    getZoneDebug: () => activeVillage()?.getDebugState?.() ?? null,
+    /** Seamless walking: streamer state, derived zone and crossings, or null when off. */
+    getWorld: () => activeVillage()?.world?.getStats?.() ?? null,
     getInteractables: () => (zoneManager?.getActiveZoneInstance?.()?.layout?.interactables ?? []).map((t) => ({
       id: t.id, type: t.type, position: { ...t.position }, radius: t.radius, exit: t.exit ? { ...t.exit } : null,
     })),
-    project: (x, z) => (getCurrentZoneId() === VILLAGE_ZONE_ID ? zoneManager?.projectWorldPosition?.({ x, y: 0, z }) ?? null : null),
-    walkTo: (x, z) => Boolean(getCurrentZoneId() === VILLAGE_ZONE_ID
-      && zoneManager?.getActiveZoneInstance?.()?.walkTo?.({ x, z })),
+    project: (x, z) => (activeVillage() ? zoneManager?.projectWorldPosition?.({ x, y: 0, z }) ?? null : null),
+    walkTo: (x, z) => Boolean(activeVillage()?.walkTo?.({ x, z })),
     getCollision: () => {
-      const zone = getCurrentZoneId() === VILLAGE_ZONE_ID ? zoneManager?.getActiveZoneInstance?.() : null;
+      const zone = activeVillage();
       return zone ? { bounds: zone.getMovementBounds?.(), blockers: zone.getMovementBlockers?.() } : null;
     },
     getRenderInfo: () => {
-      const info = zoneManager?.renderer?.info?.render;
-      return info ? { calls: info.calls, triangles: info.triangles } : null;
+      const info = zoneManager?.renderer?.info;
+      return info?.render ? {
+        calls: info.render.calls,
+        triangles: info.render.triangles,
+        geometries: info.memory?.geometries ?? null,
+        textures: info.memory?.textures ?? null,
+        programs: info.programs?.length ?? null,
+      } : null;
     },
     savePosition: () => villageSession.savePosition({ force: true }),
     // Economy readout for the shop / compost checks (read-only).
@@ -3365,6 +3712,9 @@ function bindUI({
     if (cleanedUp) return;
     cleanedUp = true;
     sessionListeners.abort();
+    unbindWorld?.();
+    unbindWorld = null;
+    boundWorld = null;
     villageSession?.dispose();
     villageSession = null;
     worldGuides.dispose();

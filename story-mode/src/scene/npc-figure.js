@@ -703,6 +703,20 @@ export function createNpcFigure(npc, home, { wander = null, scale = 1.35, label 
     setMarker,
     getMarker: () => markerKind,
     update,
+    /** World anchor and sprite scale of the name tag (HUD label dodge, hud-label-dodge.js). */
+    getTagInfo: () => ({
+      anchor: { x: position.x, y: tag.position.y, z: position.z },
+      scaleX: tag.scale.x,
+      scaleY: tag.scale.y,
+    }),
+    /** Fade the tag (and its '!' / '?') while it sits under a HUD box. */
+    setTagDodged(dodged) {
+      const opacity = dodged ? 0.15 : 1;
+      if (tag.material.opacity === opacity) return;
+      tag.material.opacity = opacity;
+      markerMaterial.opacity = opacity;
+    },
+    isTagDodged: () => tag.material.opacity < 1,
     dispose() {
       tagTexture.dispose();
       tag.material.dispose();
