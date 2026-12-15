@@ -16,6 +16,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { bakeVertexColoured, getVertexColourMaterial, openBottomBox } from './vertex-colour-bake.js';
 
 export const NPC_LOOKS = {
   old_gus: {
@@ -38,12 +39,12 @@ export const NPC_LOOKS = {
     cane: 0x5e3b20,
     height: 1.08,
   },
-  maya: { shirt: 0x3da558, pants: 0x34495e, skin: 0xc68a5a, hat: 'goggles', hatColor: 0x2b2b2b, hair: 0x3b2618, height: 0.95 },
-  lila: { shirt: 0xf3efe6, pants: 0x8b4595, skin: 0xe2b896, hat: 'chef', hatColor: 0xffffff, height: 0.98 },
-  neighbor_pat: { shirt: 0xd9733b, pants: 0x4b6a8a, skin: 0xe8c29c, hat: 'cap', hatColor: 0x2f6d9b, height: 0.97 },
-  neighbor_sam: { shirt: 0xe8d36a, pants: 0x6a6450, skin: 0x9a6a46, hat: 'veil', hatColor: 0xf2efe2, height: 1.02 },
-  neighbor_jo: { shirt: 0x5d7a3a, pants: 0x5a4a3a, skin: 0xd9a77e, hat: 'beanie', hatColor: 0xb04a3a, height: 0.93 },
-  neighbor_robin: { shirt: 0x7a8f9e, pants: 0x3c4a3a, skin: 0xf0cfae, hat: 'bucket', hatColor: 0x8a9a5a, hair: 0x8a5a2a, height: 0.96 },
+  maya: { role: 'inventor', build: 0.94, rigHeight: 1.06, hairStyle: 'ponytail', accent: 0x6b4423, metal: 0x9aa3a8, lens: 0x8fd6e3, boots: 0x3a2a1e, shirt: 0x3da558, pants: 0x34495e, skin: 0xc68a5a, hat: 'goggles', hatColor: 0x2b2b2b, hair: 0x3b2618, height: 0.95 },
+  lila: { role: 'chef', build: 1.02, rigHeight: 1.06, hair: 0x5a3422, hairStyle: 'bun', apron: 0xffffff, accent: 0x8b4595, longSleeves: true, boots: 0x2b2b2b, shirt: 0xf3efe6, pants: 0x8b4595, skin: 0xe2b896, hat: 'chef', hatColor: 0xffffff, height: 0.98 },
+  neighbor_pat: { role: 'gardener', build: 1.12, rigHeight: 1.08, hair: 0x8a6a3a, apron: 0xc9b072, boots: 0x4a3322, shirt: 0xd9733b, pants: 0x4b6a8a, skin: 0xe8c29c, hat: 'cap', hatColor: 0x2f6d9b, height: 0.97 },
+  neighbor_sam: { role: 'beekeeper', build: 1.0, rigHeight: 1.1, hair: 0x1e1612, accent: 0x9a8a5a, veil: 0xdcd8c8, longSleeves: true, gloves: 0xe8d9a8, boots: 0x5a4a3a, shirt: 0xe8d36a, pants: 0x6a6450, skin: 0x9a6a46, hat: 'veil', hatColor: 0xf2efe2, height: 1.02 },
+  neighbor_jo: { role: 'composter', build: 1.08, rigHeight: 1.04, hair: 0x2a1a10, accent: 0xf2efe2, gloves: 0x4f8a3a, boots: 0x2f3a2a, shirt: 0x5d7a3a, pants: 0x5a4a3a, skin: 0xd9a77e, hat: 'beanie', hatColor: 0xb04a3a, height: 0.93 },
+  neighbor_robin: { role: 'birdwatcher', build: 0.92, rigHeight: 1.08, hairStyle: 'short', apron: 0x8a9a5a, accent: 0x2b2b2b, longSleeves: true, boots: 0x4a3a2a, shirt: 0x7a8f9e, pants: 0x3c4a3a, skin: 0xf0cfae, hat: 'bucket', hatColor: 0x8a9a5a, hair: 0x8a5a2a, height: 0.96 },
 };
 const DEFAULT_LOOK = { shirt: 0xaaaaaa, pants: 0x555555, skin: 0xdab08a, hat: null, height: 0.95 };
 
@@ -438,8 +439,9 @@ function buildOldGusBody(look) {
   return { body, torsoPivot, arms, legs, head, topY: 0.89, hasCane: true };
 }
 
-function buildBody(look) {
+function buildBody(look, key = 'default') {
   if (look.variant === 'old_gus') return buildOldGusBody(look);
+  if (look.role) return buildNeighbourBody(look, key);
   const body = new THREE.Group();
   const legs = new THREE.Mesh(geo('legs', () => {
     const g = new THREE.BoxGeometry(0.2, 0.34, 0.12);
@@ -534,6 +536,320 @@ function buildBody(look) {
   return { body, torsoPivot: null, arms, legs: null, head, topY: 1.05, hasCane: false };
 }
 
+// --- Stylised neighbours (Dec 15 2026) --------------------------------------
+// The six Village neighbours share Old Gus's proportions (hips at 0.34, a big
+// round head, short legs) but are baked the gardener way: every part under a
+// joint is merged into one vertex-coloured mesh and all of them share one
+// material (vertex-colour-bake.js), so a neighbour costs six draws (torso,
+// head, two arms, two legs) and one shader program covers all six.
+
+const shade = (hex, f) => new THREE.Color(hex).multiplyScalar(f).getHex();
+
+function neighbourTorsoParts(look) {
+  const w = look.build ?? 1;
+  const parts = [];
+  const hips = new THREE.SphereGeometry(0.1, 8, 4);
+  hips.scale(1.1 * w, 0.62, 0.92);
+  parts.push([hips, look.pants]);
+  const chest = new THREE.CylinderGeometry(0.098, 0.11, 0.2, 8, 1, true);
+  chest.scale(w, 1, 0.9);
+  chest.translate(0, 0.12, 0);
+  parts.push([chest, look.shirt]);
+  const shoulders = new THREE.SphereGeometry(0.1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2);
+  shoulders.scale(1.12 * w, 0.42, 0.9);
+  shoulders.translate(0, 0.218, 0);
+  parts.push([shoulders, look.shirt]);
+  const collar = new THREE.CylinderGeometry(0.048, 0.058, 0.035, 6, 1, true);
+  collar.translate(0, 0.262, 0);
+  parts.push([collar, look.collar ?? shade(look.shirt, 0.8)]);
+  const neck = new THREE.CylinderGeometry(0.032, 0.036, 0.06, 6, 1, true);
+  neck.translate(0, 0.29, 0);
+  parts.push([neck, look.skin]);
+  const z = 0.098 * Math.min(1, 0.9 * w) + 0.012;
+  switch (look.role) {
+    case 'inventor': {
+      const belt = new THREE.CylinderGeometry(0.112 * w, 0.114 * w, 0.026, 8, 1, true);
+      belt.scale(1, 1, 0.92);
+      belt.translate(0, 0.035, 0);
+      const pouch = new THREE.BoxGeometry(0.04, 0.055, 0.045);
+      pouch.translate(-0.1 * w, 0.02, 0.05);
+      const wrench = new THREE.BoxGeometry(0.014, 0.075, 0.012);
+      wrench.rotateZ(0.3);
+      wrench.translate(0.085 * w, 0.02, 0.085);
+      parts.push([belt, look.accent], [pouch, look.accent], [wrench, look.metal]);
+      break;
+    }
+    case 'chef': {
+      const apron = new THREE.BoxGeometry(0.15 * w, 0.17, 0.012);
+      apron.translate(0, 0.0, z - 0.004);
+      const btnL = new THREE.BoxGeometry(0.016, 0.016, 0.01);
+      btnL.translate(-0.03, 0.17, z - 0.006);
+      const btnR = new THREE.BoxGeometry(0.016, 0.016, 0.01);
+      btnR.translate(0.03, 0.17, z - 0.006);
+      const scarf = new THREE.TorusGeometry(0.052, 0.014, 4, 8);
+      scarf.rotateX(Math.PI / 2);
+      scarf.translate(0, 0.262, 0.006);
+      parts.push([apron, look.apron], [btnL, look.accent], [btnR, look.accent], [scarf, look.pants]);
+      break;
+    }
+    case 'gardener': {
+      const bib = new THREE.BoxGeometry(0.13 * w, 0.17, 0.012);
+      bib.translate(0, 0.07, z);
+      const carrot = new THREE.ConeGeometry(0.012, 0.05, 5);
+      carrot.rotateZ(Math.PI);
+      carrot.translate(0.032, 0.15, z + 0.01);
+      const tops = new THREE.BoxGeometry(0.02, 0.022, 0.006);
+      tops.translate(0.032, 0.185, z + 0.01);
+      parts.push([bib, look.apron], [carrot, 0xe07b28], [tops, 0x4f8a3a]);
+      break;
+    }
+    case 'beekeeper': {
+      const zip = new THREE.BoxGeometry(0.01, 0.2, 0.006);
+      zip.translate(0, 0.12, z - 0.006);
+      const pocket = new THREE.BoxGeometry(0.04, 0.035, 0.008);
+      pocket.translate(-0.045, 0.165, z - 0.008);
+      parts.push([zip, look.accent], [pocket, shade(look.shirt, 0.88)]);
+      break;
+    }
+    case 'composter': {
+      const bib = new THREE.BoxGeometry(0.11 * w, 0.12, 0.014);
+      bib.translate(0, 0.14, z);
+      const strapL = new THREE.BoxGeometry(0.02, 0.1, 0.012);
+      strapL.translate(-0.045, 0.215, z - 0.012);
+      const strapR = new THREE.BoxGeometry(0.02, 0.1, 0.012);
+      strapR.translate(0.045, 0.215, z - 0.012);
+      parts.push([bib, look.pants], [strapL, look.pants], [strapR, look.pants]);
+      break;
+    }
+    case 'birdwatcher': {
+      const barrelL = new THREE.CylinderGeometry(0.017, 0.017, 0.05, 6);
+      barrelL.rotateX(Math.PI / 2);
+      barrelL.translate(-0.022, 0.16, z + 0.02);
+      const barrelR = new THREE.CylinderGeometry(0.017, 0.017, 0.05, 6);
+      barrelR.rotateX(Math.PI / 2);
+      barrelR.translate(0.022, 0.16, z + 0.02);
+      const vest = new THREE.BoxGeometry(0.15 * w, 0.06, 0.01);
+      vest.translate(0, 0.06, z - 0.004);
+      parts.push([barrelL, look.accent], [barrelR, look.accent], [vest, look.apron]);
+      break;
+    }
+    default:
+      break;
+  }
+  return parts;
+}
+
+function neighbourHeadParts(look) {
+  const parts = [];
+  const skull = new THREE.SphereGeometry(0.1, 9, 7);
+  skull.scale(1, 0.96, 0.97);
+  parts.push([skull, look.skin]);
+  [-1, 1].forEach((side) => {
+    const ear = new THREE.SphereGeometry(0.02, 4, 3);
+    ear.scale(0.65, 1, 0.8);
+    ear.translate(side * 0.098, -0.006, -0.004);
+    parts.push([ear, look.skin]);
+    const eye = new THREE.SphereGeometry(0.012, 5, 3);
+    eye.translate(side * 0.034, 0.006, 0.09);
+    parts.push([eye, 0x241813]);
+    const cheek = new THREE.SphereGeometry(0.016, 4, 3);
+    cheek.scale(1, 0.6, 0.35);
+    cheek.translate(side * 0.055, -0.024, 0.078);
+    parts.push([cheek, blushOf(look.skin)]);
+  });
+  const nose = new THREE.SphereGeometry(0.017, 5, 3);
+  nose.translate(0, -0.012, 0.097);
+  parts.push([nose, shade(look.skin, 0.9)]);
+  const mouth = new THREE.BoxGeometry(0.028, 0.006, 0.006);
+  mouth.translate(0, -0.046, 0.091);
+  parts.push([mouth, 0x7c4a35]);
+
+  const hair = look.hair ?? shade(look.skin, 0.35);
+  const cap = new THREE.SphereGeometry(0.104, 9, 4, 0, Math.PI * 2, 0, Math.PI * 0.56);
+  cap.rotateX(-0.32);
+  cap.translate(0, 0.006, -0.012);
+  parts.push([cap, hair]);
+  if (look.hairStyle === 'ponytail') {
+    const tail = new THREE.SphereGeometry(0.038, 5, 4);
+    tail.scale(0.8, 1.5, 0.8);
+    tail.translate(0, -0.03, -0.11);
+    parts.push([tail, hair]);
+  } else if (look.hairStyle === 'bun') {
+    const bun = new THREE.SphereGeometry(0.04, 5, 4);
+    bun.translate(0, -0.005, -0.105);
+    parts.push([bun, hair]);
+  }
+
+  const hat = look.hatColor ?? 0x333333;
+  let top = 0.1;
+  switch (look.hat) {
+    case 'goggles': {
+      const band = new THREE.TorusGeometry(0.103, 0.011, 3, 12);
+      band.rotateX(Math.PI / 2 - 0.3);
+      band.translate(0, 0.045, 0.004);
+      parts.push([band, hat]);
+      [-1, 1].forEach((side) => {
+        const rim = new THREE.CylinderGeometry(0.027, 0.027, 0.024, 8);
+        rim.rotateX(Math.PI / 2 - 0.3);
+        rim.translate(side * 0.036, 0.07, 0.088);
+        const lens = new THREE.CylinderGeometry(0.019, 0.019, 0.006, 8);
+        lens.rotateX(Math.PI / 2 - 0.3);
+        lens.translate(side * 0.036, 0.072, 0.1);
+        parts.push([rim, look.metal ?? 0xc9a54a], [lens, look.lens ?? 0x8fd6e3]);
+      });
+      top = 0.12;
+      break;
+    }
+    case 'chef': {
+      const band = new THREE.CylinderGeometry(0.097, 0.1, 0.05, 10, 1, true);
+      band.translate(0, 0.075, 0);
+      const puff = new THREE.SphereGeometry(0.112, 8, 5);
+      puff.scale(1, 0.72, 1);
+      puff.translate(0, 0.15, 0);
+      parts.push([band, hat], [puff, hat]);
+      top = 0.23;
+      break;
+    }
+    case 'cap': {
+      const dome = new THREE.SphereGeometry(0.108, 9, 3, 0, Math.PI * 2, 0, Math.PI / 2);
+      dome.translate(0, 0.012, 0);
+      const bill = new THREE.BoxGeometry(0.13, 0.012, 0.085);
+      bill.rotateX(-0.12);
+      bill.translate(0, 0.018, 0.13);
+      const button = new THREE.SphereGeometry(0.012, 5, 3);
+      button.translate(0, 0.12, 0);
+      parts.push([dome, hat], [bill, shade(hat, 0.82)], [button, shade(hat, 0.82)]);
+      top = 0.13;
+      break;
+    }
+    case 'veil': {
+      // Beekeeper's hat with the veil rolled up round the crown.
+      const brim = new THREE.CylinderGeometry(0.17, 0.17, 0.014, 12);
+      brim.translate(0, 0.07, 0);
+      const crown = new THREE.CylinderGeometry(0.082, 0.098, 0.085, 10);
+      crown.translate(0, 0.118, 0);
+      const roll = new THREE.TorusGeometry(0.1, 0.022, 4, 10);
+      roll.rotateX(Math.PI / 2);
+      roll.translate(0, 0.09, 0);
+      parts.push([brim, hat], [crown, hat], [roll, look.veil ?? 0xd8d4c4]);
+      top = 0.16;
+      break;
+    }
+    case 'beanie': {
+      const dome = new THREE.SphereGeometry(0.11, 9, 3, 0, Math.PI * 2, 0, Math.PI / 2);
+      dome.scale(1, 1.18, 1);
+      dome.translate(0, 0.012, 0);
+      const cuff = new THREE.CylinderGeometry(0.111, 0.113, 0.04, 10, 1, true);
+      cuff.translate(0, 0.022, 0);
+      const pom = new THREE.SphereGeometry(0.03, 5, 3);
+      pom.translate(0, 0.15, 0);
+      parts.push([dome, hat], [cuff, shade(hat, 0.82)], [pom, look.accent ?? 0xf2efe2]);
+      top = 0.17;
+      break;
+    }
+    case 'bucket': {
+      const crown = new THREE.CylinderGeometry(0.088, 0.106, 0.075, 10);
+      crown.translate(0, 0.085, 0);
+      const brim = new THREE.CylinderGeometry(0.106, 0.155, 0.03, 12);
+      brim.translate(0, 0.04, 0);
+      const band = new THREE.CylinderGeometry(0.104, 0.107, 0.016, 10, 1, true);
+      band.translate(0, 0.06, 0);
+      parts.push([crown, hat], [brim, hat], [band, shade(hat, 0.7)]);
+      top = 0.125;
+      break;
+    }
+    default:
+      break;
+  }
+  return { parts, top };
+}
+
+function neighbourArmParts(look, side) {
+  const sleeve = new THREE.CylinderGeometry(0.034, 0.03, 0.12, 6, 1, true);
+  sleeve.translate(0, -0.06, 0);
+  const forearm = new THREE.CylinderGeometry(0.026, 0.024, 0.08, 6, 1, true);
+  forearm.translate(0, -0.155, 0);
+  const hand = new THREE.SphereGeometry(0.032, 5, 4);
+  hand.translate(0, -0.205, 0);
+  const parts = [
+    [sleeve, look.shirt],
+    [forearm, look.longSleeves ? look.shirt : look.skin],
+    [hand, look.gloves ?? look.skin],
+  ];
+  if (side > 0 && look.role === 'birdwatcher') {
+    const notebook = new THREE.BoxGeometry(0.05, 0.065, 0.012);
+    notebook.translate(0, -0.215, 0.035);
+    parts.push([notebook, 0xb0412d]);
+  }
+  return parts;
+}
+
+function neighbourLegParts(look) {
+  // Trouser runs from the hip (+0.005) down into the boot top (-0.24) so the
+  // leg never shows a gap above the boot, standing or mid-stride.
+  const trouser = new THREE.CylinderGeometry(0.042, 0.036, 0.255, 6, 1, true);
+  trouser.translate(0, -0.1225, 0);
+  const boot = openBottomBox(0.075, 0.06, 0.12);
+  boot.translate(0, -0.27, 0.018);
+  return [[trouser, look.pants], [boot, look.boots ?? 0x3a2a1e]];
+}
+
+function blushOf(skin) {
+  return new THREE.Color(skin).lerp(new THREE.Color(0xe2574d), 0.35).getHex();
+}
+
+const neighbourHatTops = new Map();
+
+function buildNeighbourBody(look, key) {
+  const material = getVertexColourMaterial();
+  const w = look.build ?? 1;
+  const body = new THREE.Group();
+  body.name = 'neighbour-body';
+  const bakedMesh = (name, make) => {
+    const mesh = new THREE.Mesh(geo('nb:' + key + ':' + name, () => bakeVertexColoured(make())), material);
+    mesh.name = 'neighbour-' + name + '-mesh';
+    return mesh;
+  };
+
+  const torsoPivot = new THREE.Group();
+  torsoPivot.name = 'neighbour-torso';
+  torsoPivot.position.y = 0.34;
+  body.add(torsoPivot);
+  torsoPivot.add(bakedMesh('torso', () => neighbourTorsoParts(look)));
+
+  const head = new THREE.Group();
+  head.name = 'neighbour-head';
+  head.position.y = 0.36;
+  torsoPivot.add(head);
+  head.add(bakedMesh('head', () => {
+    const { parts, top } = neighbourHeadParts(look);
+    neighbourHatTops.set(key, top);
+    return parts;
+  }));
+  const hatTop = neighbourHatTops.get(key) ?? 0.1;
+
+  const arms = [-1, 1].map((side) => {
+    const armPivot = new THREE.Group();
+    armPivot.name = side < 0 ? 'neighbour-arm-left' : 'neighbour-arm-right';
+    armPivot.position.set(side * 0.124 * w, 0.232, 0);
+    armPivot.rotation.z = side * 0.1;
+    torsoPivot.add(armPivot);
+    armPivot.add(bakedMesh(side < 0 ? 'arm-l' : 'arm-r', () => neighbourArmParts(look, side)));
+    return armPivot;
+  });
+
+  const legs = [-1, 1].map((side) => {
+    const legPivot = new THREE.Group();
+    legPivot.name = side < 0 ? 'neighbour-leg-left' : 'neighbour-leg-right';
+    legPivot.position.set(side * 0.062 * Math.min(w, 1.1), 0.3, 0);
+    body.add(legPivot);
+    legPivot.add(bakedMesh('leg', () => neighbourLegParts(look)));
+    return legPivot;
+  });
+
+  return { body, torsoPivot, arms, legs, head, topY: 0.34 + 0.36 + hatTop, hasCane: false };
+}
+
 /** Merge a few small non-indexed geometries without pulling in BufferGeometryUtils. */
 function mergeSimple(parts) {
   const flat = parts.map((g) => (g.index ? g.toNonIndexed() : g));
@@ -576,8 +892,10 @@ export function createNpcFigure(npc, home, { wander = null, scale = 1.35, label 
   const look = NPC_LOOKS[npc.id] ?? DEFAULT_LOOK;
   const group = new THREE.Group();
   group.name = `npc:${npc.id}`;
-  const { body, torsoPivot, arms, legs, head, topY: bodyTopY, hasCane } = buildBody(look);
-  const figureScale = scale * (look.height ?? 1);
+  const { body, torsoPivot, arms, legs, head, topY: bodyTopY, hasCane } = buildBody(look, NPC_LOOKS[npc.id] ? npc.id : 'default');
+  // Stylised neighbours carry their own height on the rig (rigHeight); the
+  // primitive fallback keeps height.
+  const figureScale = scale * ((look.role ? look.rigHeight : null) ?? look.height ?? 1);
   body.scale.setScalar(figureScale);
   group.add(body);
 
