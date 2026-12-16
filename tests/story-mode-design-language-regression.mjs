@@ -146,7 +146,68 @@ async function waitForServer(url) {
   throw new Error(`Timed out waiting for ${url}: ${lastError}`);
 }
 
-async function waitForCanvasPaint(page) {
+// Diagnostics only: on a canvas-wait timeout, print what the page showed
+// (errors, loading stage / screen, a screenshot) and rethrow the same error.
+// The wait itself, its selector and its 180 s timeout are unchanged.
+async function reportCanvasWaitFailure(page, diagnostics) {
+  const lines = ['[design-language] canvas wait failed; diagnostics follow.'];
+  try {
+    const state = await Promise.race([
+      page.evaluate(() => {
+        const canvas = document.querySelector('#viewport canvas');
+        const rect = canvas?.getBoundingClientRect();
+        const loading = document.querySelector('#gos-loading');
+        return {
+          url: location.href,
+          storyScreen: document.body?.dataset?.storyScreen ?? null,
+          loadingScreenPresent: Boolean(loading),
+          loadingStage: loading?.dataset?.stage ?? null,
+          loadingText: loading?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 300) ?? null,
+          canvasPresent: Boolean(canvas),
+          canvasSize: canvas ? [canvas.width, canvas.height] : null,
+          canvasRect: rect ? [Math.round(rect.width), Math.round(rect.height)] : null,
+          viewportChildren: document.querySelector('#viewport')?.children.length ?? null,
+          glContextLost: document.querySelector('#viewport')?.hasAttribute('data-gl-context-lost') ?? null,
+          readyState: document.readyState,
+          viewportText: document.querySelector('#viewport')?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 300) || null,
+        };
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('page state read timed out after 15 s')), 15000)),
+    ]);
+    lines.push('[design-language] page state: ' + JSON.stringify(state));
+  } catch (stateError) {
+    lines.push('[design-language] page state unavailable: ' + stateError.message);
+  }
+  const list = (label, entries) => {
+    lines.push('[design-language] ' + label + ' (' + entries.length + '):');
+    for (const entry of entries.slice(-40)) lines.push('  - ' + (typeof entry === 'string' ? entry : JSON.stringify(entry)));
+  };
+  list('page errors + console errors', diagnostics.actionableBrowserErrors ?? []);
+  list('console resource errors', diagnostics.resourceDiagnostics ?? []);
+  list('network failures', diagnostics.networkFailures ?? []);
+  try {
+    await mkdir(outputDir, { recursive: true });
+    const shot = join(outputDir, 'canvas-wait-timeout.png');
+    await page.screenshot({ path: shot, fullPage: false, timeout: 30000 });
+    lines.push('[design-language] screenshot: ' + shot);
+  } catch (shotError) {
+    lines.push('[design-language] screenshot failed: ' + shotError.message);
+  }
+  console.error(lines.join('\n'));
+}
+
+async function waitForCanvasPaint(page, diagnostics = {}) {
+  try {
+    await waitForCanvasPaintOrThrow(page);
+  } catch (error) {
+    await reportCanvasWaitFailure(page, diagnostics).catch((reportError) => {
+      console.error('[design-language] diagnostics failed: ' + reportError.message);
+    });
+    throw error;
+  }
+}
+
+async function waitForCanvasPaintOrThrow(page) {
   await page.waitForSelector('#viewport canvas', { timeout: 180000 });
   await page.waitForFunction(() => {
     const canvas = document.querySelector('#viewport canvas');
@@ -530,7 +591,7 @@ try {
   await page.waitForSelector('#title-screen', { state: 'visible', timeout: 60000 });
   await page.locator('[data-slot="freeplay"] [data-action="continue"]').click();
   await page.waitForFunction(() => document.body.dataset.storyScreen === 'play', null, { timeout: 120000 });
-  await waitForCanvasPaint(page);
+  await waitForCanvasPaint(page, { actionableBrowserErrors, resourceDiagnostics, networkFailures });
   await page.waitForFunction(() => {
     const helper = document.querySelector('#phase-helper');
     const fab = document.querySelector('#fab-advance');
