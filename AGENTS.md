@@ -1,6 +1,8 @@
 # Project instructions
 
-Read [the project guide](CLAUDE.md) before editing. It owns project architecture, development commands and applicable checks. Run story-mode tests and build from `story-mode/` for runtime changes. On Mickey, also read `~/Code/ops-hub/90-governance/WORKSPACE_OPERATING_RULES.md` for authorization, checkout ownership, tested fast-forward delivery and closeout.
+Read [the project guide](CLAUDE.md) before editing. It owns project architecture, development commands and applicable checks. Run story-mode tests and build from `story-mode/` for runtime changes. Also read [ops-hub WORKSPACE_OPERATING_RULES.md](https://github.com/DaveHomeAssist/ops-hub/blob/main/90-governance/WORKSPACE_OPERATING_RULES.md) for authorization, checkout ownership, tested fast-forward delivery and closeout.
+
+Delivery: push tested work straight to main when CI is green; leave no pull requests open.
 
 ## Historical instructions
 
@@ -13,11 +15,11 @@ The following snapshot is retained for project history. Use the linked project g
 
 # AGENTS.md
 
-Inherits root rules from `/Users/daverobertson/Desktop/Code/AGENTS.md`.
+Inherits the workspace rules in [ops-hub WORKSPACE_OPERATING_RULES.md](https://github.com/DaveHomeAssist/ops-hub/blob/main/90-governance/WORKSPACE_OPERATING_RULES.md).
 
 ## Workspace contract
 
-Read `~/Code/ops-hub/90-governance/WORKSPACE_OPERATING_RULES.md` before project rules, including COMMS (one entry on the shared Agent Communications Page per session).
+Read [ops-hub WORKSPACE_OPERATING_RULES.md](https://github.com/DaveHomeAssist/ops-hub/blob/main/90-governance/WORKSPACE_OPERATING_RULES.md) before project rules, including COMMS (one entry on the shared Agent Communications Page per session).
 
 ## Project Overview
 
