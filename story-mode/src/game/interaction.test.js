@@ -170,3 +170,35 @@ describe('InteractionSystem', () => {
     expect(interaction.getHighlighted()).toBeNull();
   });
 });
+
+describe('InteractionSystem bed cell gating (12-04 list #3)', () => {
+  const setup = () => {
+    const movementController = createMovementController({ x: 0, y: 0, z: 0 });
+    const interaction = new InteractionSystem(null, null, movementController, [
+      { index: 0, x: 0, y: 0, z: 0 },
+    ]);
+    return interaction;
+  };
+
+  it('offers bed cells by default', () => {
+    const interaction = setup();
+    expect(interaction.update(0)?.type).toBe('cell');
+  });
+
+  it('skips bed cells when disabled and offers a nearby non-bed interactable instead', () => {
+    const interaction = setup();
+    interaction.update(0);
+    interaction.setGridCellsEnabled(false);
+    expect(interaction.getHighlighted()).toBeNull();
+    expect(interaction.update(0)).toBeNull();
+    interaction.registerInteractable('inspect:aria', {
+      position: { x: 0.4, y: 0, z: 0 },
+      radius: 1.1,
+      label: 'Pet ARIA',
+      onInteract: () => {},
+    });
+    expect(interaction.update(0)).toMatchObject({ id: 'inspect:aria', label: 'Pet ARIA' });
+    interaction.setGridCellsEnabled(true);
+    expect(interaction.update(0)?.type).toBe('cell');
+  });
+});

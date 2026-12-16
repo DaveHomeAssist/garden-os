@@ -22,6 +22,7 @@ import {
 import { createPlayerController } from '../game/player-controller.js';
 import { InteractionSystem } from '../game/interaction.js';
 import { createInteractionPrompt } from './interaction-prompt.js';
+import { bedCellPromptsEnabled, proximityInteractionsEnabled, shouldShowProximityPrompt } from './proximity-prompt-gate.js';
 import { createWorldContextMenu } from './context-menu.js';
 import { createWalkAutopilot, nearestPointOutsideBlockers } from '../game/walk-autopilot.js';
 import { createWorldGuides, raycastGroundPlane } from '../scene/world-guides.js';
@@ -471,6 +472,7 @@ function bindUI({
   const toolHUD = letItGrowInteractionMode
     ? new ToolHUD(document.getElementById('app'), inputManager, store, {
       onSelect: (tool) => {
+        playSfx('tool_switch');
         dispatch({
           type: Actions.SET_ACTIVE_TOOL,
           payload: { toolId: tool.id },
@@ -500,7 +502,21 @@ function bindUI({
     HARVEST_CELL: 'harvest',
     ACCEPT_QUEST: 'quest_accept',
     COMPLETE_QUEST: 'quest_complete',
+    REMOVE_CROP: 'remove_crop',
   };
+
+  // Tool HUD actions dispatch straight on the store (not through dispatch()
+  // above), so they play their sounds here (12-04 list #10).
+  const TOOL_SFX = {
+    plant: 'plant',
+    water: 'water',
+    harvest: 'harvest',
+    protect: 'rustle',
+    mulch: 'rustle',
+  };
+  function playSfx(id) {
+    if (id && audioInitialized) audioManager.playSFX(id);
+  }
 
   function dispatch(action) {
     const result = store.dispatch(action);
@@ -689,6 +705,7 @@ function bindUI({
     document.removeEventListener('keydown', onFirstInteraction);
   }
   document.addEventListener('pointerdown', onFirstInteraction, { once: true, ...sessionSignal });
+  globalThis.addEventListener?.('garden-os:village-walk-tap', () => playSfx('ui_click'), sessionSignal);
   document.addEventListener('keydown', onFirstInteraction, { once: true, ...sessionSignal });
 
   let registeredWorldInteractableIds = [];
@@ -1019,10 +1036,15 @@ function bindUI({
       && !villageSession?.isMovementLocked?.();
   }
 
+  // 12-04 list #3: walk-up prompts (ARIA, Calvin, neighbours, forage, exits,
+  // yard objects, cottage stations) work in every phase while the player can
+  // move, so they are no longer limited to PLANNING (or the cottage). Bed
+  // cells stay PLANNING-only (setGridCellsEnabled below).
   function isProximityInteractionEnabled() {
-    return letItGrowInteractionMode
-      && canMovePlayer()
-      && (state.season.phase === PHASES.PLANNING || getCurrentZoneId() === COTTAGE_ZONE_ID);
+    return proximityInteractionsEnabled({
+      interactionMode: letItGrowInteractionMode,
+      canMove: canMovePlayer(),
+    });
   }
 
   function shouldShowToolHUD() {
@@ -1219,7 +1241,12 @@ function bindUI({
     // Tick cooldown overlays every frame — runs even when no cell is highlighted
     toolHUD?.syncCooldowns(state.season?.toolCooldowns ?? {}, highlightedCellIndex);
 
-    if (!highlighted || !isProximityInteractionEnabled()) {
+    if (!shouldShowProximityPrompt({
+      highlighted,
+      interactionMode: letItGrowInteractionMode,
+      canMove: canMovePlayer(),
+      phase: state.season.phase,
+    })) {
       scene.clearInteractionHighlight?.();
       interactionPrompt.hide();
       return;
@@ -1283,6 +1310,7 @@ function bindUI({
       showToast(result.message, 1800, 'info');
       return payload;
     }
+    playSfx('forage');
     const summary = result.items.map((entry) => `${entry.count}x ${getItemDef(entry.itemId).name}`).join(', ');
     showToast(summary ? `Foraged ${summary}` : result.message, 2200, 'success');
     updateHUD();
@@ -2367,6 +2395,7 @@ function bindUI({
     if (result.message && activeToolId !== 'plant') {
       showToast(result.message, activeToolId === 'plant' ? 1600 : 1700, result.action === 'inspect' ? 'info' : 'success');
     }
+    playSfx(TOOL_SFX[activeToolId]);
 
     if (activeToolId === 'water') {
       scene.flashCell(cellIndex, 0x4f8fca, 320);
@@ -3517,6 +3546,7 @@ function bindUI({
       syncPlayerTool();
       const proximityEnabled = isProximityInteractionEnabled();
       interactionSystem.setEnabled(proximityEnabled);
+      interactionSystem.setGridCellsEnabled?.(bedCellPromptsEnabled(state.season.phase));
       if (proximityEnabled) {
         scene.clearPointerHover();
       }

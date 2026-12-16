@@ -35,6 +35,7 @@ import { makeQuestSiteMesh } from '../zones/zone-interactables.js';
 import { createTriggerTracker } from './village-triggers.js';
 import { createFollowRig, dampFactor, resolveFollowFrame, segmentHitsOrientedBox, treeInViewCorridor } from './follow-camera.js';
 import { buildWalkGrid, findPath, createPathWalker, hasLineOfSight } from '../../game/village-path.js';
+import { createWalkTargetRing } from './walk-target-ring.js';
 import { resolveArtQuality, getArtQualityPreset } from '../yard-art/art-quality.js';
 import { YARD_PALETTE, YARD_LIGHT } from '../yard-art/yard-palette.js';
 import { createSkyMaterial, paintSkyGradient } from '../yard-art/yard-sky.js';
@@ -826,11 +827,26 @@ export function createVillageScene({
   function planPathTo(target, from = playerState.position) {
     return findPath(getGrid(), from, target);
   }
+  // Click / tap-to-walk destination ring (12-04 list #10). Built once, reused.
+  const walkRing = createWalkTargetRing({
+    reducedMotion: Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches),
+  });
+  scene.add(walkRing.group);
+  let walkRingGoal = null;
   function walkTo(target) {
     const path = planPathTo(target);
-    if (!path || !path.length) { walker.clear(); return null; }
+    if (!path || !path.length) { walker.clear(); walkRingGoal = null; return null; }
     walker.setPath(path);
+    const end = path[path.length - 1];
+    walkRingGoal = { x: end.x, z: end.z };
+    walkRing.setTarget(walkRingGoal);
+    walkRing.update(0);
     return path;
+  }
+  function syncWalkRing(dt) {
+    if (!walker.hasPath()) walkRingGoal = null;
+    walkRing.setTarget(walkRingGoal);
+    walkRing.update(dt);
   }
   // A horizontal drag on the view orbits the camera (Apple HIG: direct pan on
   // the view, not a second stick; the move stick has its own element). Past
@@ -872,7 +888,13 @@ export function createVillageScene({
     if (!tapEnabled || !start || ev.button > 0) return;
     if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 10 || performance.now() - start.t > 450) return;
     const p = pickGround(ev.clientX, ev.clientY);
-    if (p) walkTo(p);
+    if (p && walkTo(p)) {
+      // Same soft tap the yard plays for a click-to-walk (12-04 list #10).
+      // The game layer owns audio, so it listens for this event.
+      try {
+        globalThis.dispatchEvent?.(new CustomEvent('garden-os:village-walk-tap'));
+      } catch { /* no CustomEvent (tests) */ }
+    }
   };
   inputElement?.addEventListener?.('pointerdown', onPointerDown);
   inputElement?.addEventListener?.('pointerup', onPointerUp);
@@ -971,6 +993,7 @@ export function createVillageScene({
     updateTreeCuts(clamped);
     residents.update(clamped, playerState.position);
     triggers.update(playerState.position);
+    syncWalkRing(clamped);
     updateWorld(clamped);
     markMovingCasters();
   }
@@ -1177,6 +1200,7 @@ export function createVillageScene({
         seamGates: Object.fromEntries([...seamGates].map(([zoneId, gate]) => [zoneId, gate.visible])),
         world: streamer ? { chunks: streamer.getStats(), zone: seamTracker.getZone(), crossings: seamTracker.getChangeCount() } : null,
         player: { ...playerState.position }, inside: triggers.getInside(),
+        walkRing: walkRing.getDebugState(),
         camera: {
           yaw: rig.getAzimuth(), yawRate: rig.getYawRate(), lead: rig.getLead(),
           following: rig.isFollowing(), headingFollow: rig.config.headingFollow,
@@ -1185,6 +1209,7 @@ export function createVillageScene({
     },
     dispose() {
       disposed = true;
+      walkRing.dispose();
       // Chunks first: each frees its own tracker, so nothing below walks them.
       streamer?.dispose();
       worldListeners.clear();

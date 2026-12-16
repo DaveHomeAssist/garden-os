@@ -110,6 +110,7 @@ class InteractionSystem {
     this.customInteractables = new Map();
     this.elapsed = 0;
     this.enabled = true;
+    this.gridCellsEnabled = true;
     this.options = options;
   }
 
@@ -128,6 +129,17 @@ class InteractionSystem {
     if (enabled === this.enabled) return;
     this.enabled = enabled;
     if (!enabled) {
+      this.highlighted = null;
+    }
+  }
+
+  // Bed cells only accept actions in PLANNING; outside it they are left out of
+  // the proximity search so a nearby ARIA / NPC / exit still gets its prompt.
+  setGridCellsEnabled(nextEnabled) {
+    const enabled = Boolean(nextEnabled);
+    if (enabled === this.gridCellsEnabled) return;
+    this.gridCellsEnabled = enabled;
+    if (!enabled && this.highlighted?.type === 'cell') {
       this.highlighted = null;
     }
   }
@@ -240,7 +252,7 @@ class InteractionSystem {
 
   findClosestInteractable(playerPosition) {
     const candidates = [
-      ...this.getNearbyGridCandidates(playerPosition),
+      ...(this.gridCellsEnabled ? this.getNearbyGridCandidates(playerPosition) : []),
       ...this.customInteractables.values(),
     ];
 

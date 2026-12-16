@@ -11,6 +11,8 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 ### Added
+- Tapping or clicking to walk in the Village now shows a gold ring on the ground at the spot you picked. It pulses, moves if you pick a new spot, and fades when you arrive or stop the walk.
+- Sounds that were missing now play: petting ARIA or Calvin and the cheer emote (their chime was never loaded), planting, watering and harvesting with the tool bar, protecting and mulching, switching tools, foraging, removing a crop, and tapping to walk in the Village.
 - The Village's four stations (Seed Stand, Seed Box, Tool Shed, Compost Bin) now have a lettered sign beside them and a gold ring on the ground where their E prompt opens. The signs and rings are part of the existing sign mesh, so the Village draws no extra calls.
 - The minimap marks your garden with a little house, puts a letter on each station (S Seed Stand, B Seed Box, T Tool Shed, C Compost Bin; the cottage's kitchen, shelf, Calvin, journal and wardrobe too), and on a mouse or pen shows a name tag over any marker you hover. Phones keep their tap-to-open map and auto-fold.
 - Your Cottage now has its own card and node on the World Map beside Your Garden, so it shows "you are here" inside. It is reached through the garden door, not by fast travel.
@@ -63,6 +65,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 - Added maskable app icons to the Garden OS and Story Mode manifests, so Android's adaptive launcher shows the whole tulip on a cream tile instead of cropping or letterboxing it.
 
 ### Fixed
+- Walk-up prompts ("E" / "Tap", including ARIA the cat, Calvin, neighbours, forage patches, exits and yard objects) now show in every season phase while you can move, not only in Planning. They still hide during pauses, cutscenes and dialogue, and while a panel locks movement. Bed squares still only offer their prompt in Planning, when planting and tools work.
 - ARIA the calico cat is easier to find and pet. She now naps, grooms and loafs behind the bed where a phone can see her from the start, her sleep Zs are clear blue letters that rise from her head instead of tiny dots, and tapping her walks the gardener over to pet her even when she is just behind the bed.
 - Fixed three HUD overlaps on larger screens: the Village arrival toast no longer runs under the minimap on desktop and landscape tablets, the open minimap on portrait tablets shows the full zone name (it read "VILLA…"), and on portrait tablets the zone hint now sits under the objective line instead of on top of it.
 - Fixed the zone minimap: it no longer shows a wrong fixed North badge, draws trees as trees instead of houses, shows the foraging spots the objective counts, and has an Exit key.

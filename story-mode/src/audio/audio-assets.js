@@ -122,6 +122,69 @@ function levelUp(ctx, dest, vol) {
   });
 }
 
+function harvestChime(ctx, dest, vol) {
+  // Soft happy two-note chime (pets, cheer): E5 -> B5
+  pluck(ctx, dest, vol * 0.34, 659.25, 0.16, { type: 'sine', cutoffHz: 2600 });
+  pluck(ctx, dest, vol * 0.3, 987.77, 0.3, { type: 'sine', delay: 0.08, cutoffHz: 3000 });
+}
+
+function pull(ctx, dest, vol) {
+  // Removing a crop: a short earthy tug, falling pitch
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(330, t);
+  osc.frequency.exponentialRampToValueAtTime(140, t + 0.12);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol * 0.42, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+  osc.connect(g);
+  warmConnect(ctx, g, dest, 1200);
+  osc.start(t);
+  osc.stop(t + 0.17);
+}
+
+function rustle(ctx, dest, vol) {
+  // Leaves / straw rustle for protect (mesh cover) and mulch
+  const dur = 0.2;
+  const bufSize = Math.max(1, Math.floor((ctx.sampleRate || 44100) * dur));
+  const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate || 44100);
+  const data = buf.getChannelData(0);
+  let seed = 0x2468ace1;
+  for (let i = 0; i < bufSize; i += 1) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    data[i] = (seed / 0x7fffffff) - 1;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const g = ctx.createGain();
+  const t = ctx.currentTime;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol * 0.3, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(g);
+  if (typeof ctx.createBiquadFilter === 'function') {
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2600;
+    bp.Q.value = 0.7;
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(dest);
+  } else {
+    g.connect(dest);
+  }
+  src.start(t);
+  src.stop(t + dur + 0.01);
+}
+
+function foragePick(ctx, dest, vol) {
+  // Foraging: two light rising plucks
+  pluck(ctx, dest, vol * 0.36, 587.33, 0.1, { delay: 0, cutoffHz: 2200 });
+  pluck(ctx, dest, vol * 0.36, 880.0, 0.18, { delay: 0.07, cutoffHz: 2600 });
+}
+
 const SOUNDS = [
   ['plant', plant, 0.3, 0], ['harvest', harvest, 0.35, 0],
   ['water', water, 0.25, 0], ['footstep', footstep, 0.08, 60],
@@ -129,6 +192,8 @@ const SOUNDS = [
   ['tool_switch', toolSwitch, 0.15, 0], ['quest_accept', questAccept, 0.3, 0],
   ['quest_complete', questComplete, 0.4, 0], ['event_good', eventGood, 0.3, 0],
   ['event_bad', eventBad, 0.3, 0], ['level_up', levelUp, 0.4, 0],
+  ['harvest_chime', harvestChime, 0.3, 0], ['remove_crop', pull, 0.3, 0],
+  ['rustle', rustle, 0.28, 0], ['forage', foragePick, 0.3, 0],
 ];
 
 export function registerProceduralSFX(audioManager) {
