@@ -65,6 +65,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 - Added maskable app icons to the Garden OS and Story Mode manifests, so Android's adaptive launcher shows the whole tulip on a cream tile instead of cropping or letterboxing it.
 
 ### Fixed
+- On phones, the walk-up "Tap" prompt now steps aside when it would sit on the "Back to village" button or another HUD button or panel. Desktop and tablet placement is unchanged.
 - Walk-up prompts ("E" / "Tap", including ARIA the cat, Calvin, neighbours, forage patches, exits and yard objects) now show in every season phase while you can move, not only in Planning. They still hide during pauses, cutscenes and dialogue, and while a panel locks movement. Bed squares still only offer their prompt in Planning, when planting and tools work.
 - ARIA the calico cat is easier to find and pet. She now naps, grooms and loafs behind the bed where a phone can see her from the start, her sleep Zs are clear blue letters that rise from her head instead of tiny dots, and tapping her walks the gardener over to pet her even when she is just behind the bed.
 - Fixed three HUD overlaps on larger screens: the Village arrival toast no longer runs under the minimap on desktop and landscape tablets, the open minimap on portrait tablets shows the full zone name (it read "VILLA…"), and on portrait tablets the zone hint now sits under the objective line instead of on top of it.

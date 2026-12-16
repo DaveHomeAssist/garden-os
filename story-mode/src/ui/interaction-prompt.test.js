@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createInteractionPrompt, placePromptClear } from './interaction-prompt.js';
+import { createInteractionPrompt, dodgeHudRects, isPhoneViewport, placePromptClear } from './interaction-prompt.js';
 
 beforeEach(() => {
   document.body.innerHTML = '<div id="app"></div>';
@@ -101,5 +101,51 @@ describe('createInteractionPrompt', () => {
     expect(prompt.element.style.left).toMatch(/px$/);
     prompt.dispose();
     host.remove();
+  });
+});
+
+describe('dodgeHudRects (phone prompt must not sit on HUD buttons)', () => {
+  const phone = { width: 390, height: 844 };
+  const size = { width: 130, height: 44 };
+  // "Back to village" on a 390px phone, top right.
+  const back = { left: 236, top: 88, right: 378, bottom: 132 };
+  const overlap = (b, r) => b.left < r.right && b.left + size.width > r.left && b.top < r.bottom && b.top + size.height > r.top;
+
+  it('stacks the prompt below the Back to village button when they overlap', () => {
+    const box = { left: 230, top: 80 };
+    const out = dodgeHudRects(box, size, [back], phone);
+    expect(out.moved).toBe(true);
+    expect(overlap(out, back)).toBe(false);
+    expect(out.top + size.height <= back.top || out.top >= back.bottom || out.left >= back.right || out.left + size.width <= back.left).toBe(true);
+  });
+
+  it('leaves a clear prompt where it is', () => {
+    const box = { left: 40, top: 400 };
+    expect(dodgeHudRects(box, size, [back], phone)).toEqual({ left: 40, top: 400, moved: false });
+  });
+
+  it('clears every HUD box and stays on screen', () => {
+    const crops = { left: 300, top: 40, right: 378, bottom: 80 };
+    const menu = { left: 12, top: 12, right: 56, bottom: 56 };
+    const out = dodgeHudRects({ left: 250, top: 70 }, size, [back, crops, menu], phone);
+    for (const r of [back, crops, menu]) expect(overlap(out, r)).toBe(false);
+    expect(out.left).toBeGreaterThanOrEqual(6);
+    expect(out.left + size.width).toBeLessThanOrEqual(phone.width - 6);
+  });
+
+  it('prefers a spot that also stays off the gardener', () => {
+    const avoid = { x: 295, top: 140, bottom: 260, halfWidth: 30 };
+    const out = dodgeHudRects({ left: 230, top: 80 }, size, [back], phone, avoid);
+    expect(overlap(out, back)).toBe(false);
+    const onChar = out.left < avoid.x + avoid.halfWidth && out.left + size.width > avoid.x - avoid.halfWidth
+      && out.top < avoid.bottom && out.top + size.height > avoid.top;
+    expect(onChar).toBe(false);
+  });
+
+  it('treats phones (portrait and landscape) as phone viewports, not desktop', () => {
+    expect(isPhoneViewport({ width: 390, height: 844 })).toBe(true);
+    expect(isPhoneViewport({ width: 844, height: 390 })).toBe(true);
+    expect(isPhoneViewport({ width: 1280, height: 720 })).toBe(false);
+    expect(isPhoneViewport({ width: 820, height: 1180 })).toBe(false);
   });
 });
