@@ -167,7 +167,14 @@ try {
   assert.equal((await dbg()).zone, 'meadow');
   const prompt = page.locator('.interaction-prompt.is-visible');
   await waitFor(() => /Forage herb patch/.test(document.querySelector('.interaction-prompt.is-visible')?.textContent ?? ''), null, 15000);
-  await prompt.click();
+  // On touch-capable machines (duncan reports touch, but with a fine pointer) the
+  // orbit overlay covers the right 60% of the screen and sits over this prompt, so
+  // locator.click() refuses it ("touch-orbit-zone intercepts pointer events").
+  // A real mouse click or finger tap there is forwarded by the overlay to the
+  // prompt, so click the prompt's centre with the mouse, the way a player does.
+  const promptBox = await prompt.boundingBox();
+  assert.ok(promptBox, 'forage prompt has a box');
+  await page.mouse.click(promptBox.x + promptBox.width / 2, promptBox.y + promptBox.height / 2);
   await waitFor(() => /Recovering/.test(document.querySelector('.interaction-prompt.is-visible')?.textContent ?? ''), null, 15000);
   pass('forage in the streamed Meadow through the normal prompt');
   await walk(SEAM_X - 6, -1.2);
