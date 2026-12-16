@@ -14,6 +14,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { collectDiagnostics, installDiagnostics, reportFailure, resetDiagnostics } from './failure-diagnostics.mjs';
 
 const URL = process.env.GOS_URL || 'http://localhost:4318/garden-os/story-mode/';
 const OUT = process.env.GOS_OUT || join(tmpdir(), 'gos-village-e2e');
@@ -431,7 +432,10 @@ try {
   const label = await page.locator('#village-prompt .interaction-prompt__label').boundingBox();
   assert.ok(label, 'prompt label on screen');
   const toastsBeforeTap = await neighbourToasts();
+  await installDiagnostics(page);
+  await resetDiagnostics(page);
   const poseBeforeTap = (await dbg()).pose;
+  const diagBeforeTap = await collectDiagnostics(page);
   const tapAt = { x: label.x + label.width * 0.75, y: label.y + label.height / 2 };
   const hitOnCard = await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('#village-prompt')), [tapAt.x, tapAt.y]);
   assert.equal(hitOnCard, false, 'taps on the prompt card body reach the scene');
@@ -440,8 +444,21 @@ try {
   const poseAfterTap = (await dbg()).pose;
   const walked = Math.hypot(poseAfterTap.x - poseBeforeTap.x, poseAfterTap.z - poseBeforeTap.z);
   await page.screenshot({ path: `${OUT}/10-phone-tap-on-prompt-card-walks.png` });
-  assert.equal(await neighbourToasts(), toastsBeforeTap, 'a tap on the card body must not activate the prompt');
-  assert.ok(walked > 0.3, `a tap near the player on the card walks (${walked.toFixed(2)} m)`);
+  try {
+    assert.equal(await neighbourToasts(), toastsBeforeTap, 'a tap on the card body must not activate the prompt');
+    assert.ok(walked > 0.3, `a tap near the player on the card walks (${walked.toFixed(2)} m)`);
+  } catch (err) {
+    // Diagnostics only: same assertions, plus the game state at failure.
+    await reportFailure(page, 'phone card-tap', err, {
+      tapAt,
+      walked: +walked.toFixed(3),
+      poseBeforeTap,
+      poseAfterTap,
+      walkRingBeforeTap: diagBeforeTap.walkRing ?? null,
+      pageErrors: errors,
+    });
+    throw err;
+  }
   pass('phone: a tap on the Empty plot card near the player walks instead of opening the prompt', { walked: +walked.toFixed(2), tapAt });
   // The chip still activates.
   await walkTo('np_1');

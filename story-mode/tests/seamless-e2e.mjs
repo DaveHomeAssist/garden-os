@@ -19,6 +19,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { installDiagnostics, reportFailure, resetDiagnostics } from './failure-diagnostics.mjs';
 
 const BASE = process.env.GOS_URL || 'http://localhost:4318/garden-os/story-mode/';
 const URL = `${BASE}${BASE.includes('?') ? '&' : '?'}seamless=1`;
@@ -106,12 +107,27 @@ try {
   const shot = (name) => page.screenshot({ path: join(OUT, `${name}.png`) });
 
   await page.goto(URL);
+  await installDiagnostics(page);
   await page.locator('[data-slot="freeplay"] [data-action="new"]').click();
   await page.waitForFunction(() => typeof window.render_game_to_text === 'function');
   await waitZone('player_plot');
   await page.locator('#village-back').waitFor({ state: 'visible' });
+  await resetDiagnostics(page);
+  // Inside the plot the live pose is null, so keep the saved village position too.
+  const beforeBack = await dbg();
+  const poseBeforeBack = { pose: beforeBack?.pose ?? null, savedVillagePose: beforeBack?.village?.position ?? null };
   await page.locator('#village-back').click({ noWaitAfter: true });
-  await waitZone('village');
+  try {
+    await waitZone('village');
+  } catch (err) {
+    // Diagnostics only: same wait and timeout, plus the game state at failure.
+    await reportFailure(page, 'seamless start: waitZone(village) after Back to village', err, {
+      poseBeforeBack,
+      poseAfter: (await dbg().catch(() => null))?.pose ?? null,
+      pageErrors: errors,
+    });
+    throw err;
+  }
   await page.waitForTimeout(500);
   await armFadeWatch();
 
