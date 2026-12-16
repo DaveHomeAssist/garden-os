@@ -17,6 +17,9 @@ function createSimulationWorkerRuntime(scope = globalThis) {
   let state = createSimulationState({ ...config });
   let timer = null;
   let lastEmittedKey = null;
+  // Seq of the newest state-setting message (INIT/CONFIG/RESET) applied, echoed
+  // on every snapshot so the client can drop answers to older messages.
+  let seq;
 
   function emitSnapshot(reason = 'step') {
     const checksum = checksumSimulationState(state);
@@ -35,6 +38,7 @@ function createSimulationWorkerRuntime(scope = globalThis) {
       frame,
       reason,
       state,
+      seq,
       type: 'SIMULATION_SNAPSHOT',
     });
   }
@@ -68,6 +72,7 @@ function createSimulationWorkerRuntime(scope = globalThis) {
     const message = event?.data ?? event;
     switch (message?.type) {
       case 'INIT':
+        if (typeof message.seq === 'number') seq = message.seq;
         config = normalizeSimulationConfig(message.config);
         fixedDt = message.fixedDt ?? FIXED_SIMULATION_DT;
         enabled = message.enabled !== false;
@@ -77,11 +82,13 @@ function createSimulationWorkerRuntime(scope = globalThis) {
         emitSnapshot('init');
         break;
       case 'CONFIG':
+        if (typeof message.seq === 'number') seq = message.seq;
         config = normalizeSimulationConfig(message.config);
         state = normalizeSimulationState(state, config);
         emitSnapshot('config');
         break;
       case 'RESET':
+        if (typeof message.seq === 'number') seq = message.seq;
         state = message.state
           ? normalizeSimulationState(message.state, config)
           : resetSimulationState(state, message.position, config);

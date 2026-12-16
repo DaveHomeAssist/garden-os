@@ -38,6 +38,14 @@ function createSimulationWorkerClient({
   let frame = 0;
   let worker = null;
   let paused = false;
+  // The worker script can finish loading well after the session starts (it
+  // arrives late on a cold or busy load). Messages posted meanwhile queue up,
+  // and when the worker finally starts it answers each one with a snapshot, in
+  // order. Those answers describe older states: applying them rewound the walk
+  // sim to an earlier reset (a seamless Meadow restore jumped back to the
+  // zone-local spawn, and a later CONFIG clamped it). Every state-setting
+  // message carries a seq; a snapshot older than the newest one is dropped.
+  let seq = 0;
   // Last values actually posted, so the per-frame setEnabled/setInput calls
   // only cross the thread boundary when something changed.
   let postedEnabled;
@@ -54,6 +62,11 @@ function createSimulationWorkerClient({
     worker?.postMessage?.(message);
   }
 
+  function postState(message) {
+    seq += 1;
+    post({ ...message, seq });
+  }
+
   function disableWorker(error) {
     console.warn('[GOS] Simulation worker failed:', error?.message ?? error);
     worker?.terminate?.();
@@ -64,13 +77,14 @@ function createSimulationWorkerClient({
     worker.onmessage = (event) => {
       const message = event?.data;
       if (message?.type !== 'SIMULATION_SNAPSHOT') return;
+      if (typeof message.seq === 'number' && message.seq < seq) return;
       latest = normalizeSimulationState(message.state, currentConfig);
       frame = message.frame ?? frame;
       onSnapshot?.({ ...message, state: latest });
     };
     worker.onerror = disableWorker;
     worker.onmessageerror = disableWorker;
-    post({
+    postState({
       config: currentConfig,
       enabled,
       fixedDt,
@@ -89,7 +103,7 @@ function createSimulationWorkerClient({
     configure(nextConfig = {}) {
       currentConfig = normalizeSimulationConfig(nextConfig);
       latest = normalizeSimulationState(latest, currentConfig);
-      post({ config: currentConfig, type: 'CONFIG' });
+      postState({ config: currentConfig, type: 'CONFIG' });
     },
     dispose() {
       post({ type: 'STOP' });
@@ -106,7 +120,7 @@ function createSimulationWorkerClient({
         latest = resetSimulationState(latest, nextStateOrPosition, currentConfig);
       }
       frame = 0;
-      post({ frame, state: latest, type: 'RESET' });
+      postState({ frame, state: latest, type: 'RESET' });
       return latest;
     },
     setEnabled(nextEnabled) {
