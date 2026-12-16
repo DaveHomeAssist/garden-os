@@ -79,6 +79,9 @@ jobs:
     # reaches the box.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ vars.GARDEN_OS_RUNNER || 'garden-os' }}
+    # Optional check on a home machine: a failure here is reported but does not
+    # turn the Tests run red or block a merge.
+    continue-on-error: true
     timeout-minutes: 30
     steps:
       - name: Checkout
