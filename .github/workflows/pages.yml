@@ -78,6 +78,9 @@ jobs:
       - name: Verify before deploy
         env:
           GOS_SITE_BASE: ${{ steps.pages.outputs.base_path }}/
+          # Hosted runners skip the GPU screenshot gates; Tests runs them on the
+          # self-hosted Village e2e job.
+          GOS_GPU_GATES: ${{ runner.environment == 'github-hosted' && 'skip' || '' }}
         run: node scripts/verify-all.mjs
 
       - name: Precompile root page JSX

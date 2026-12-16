@@ -70,6 +70,8 @@ jobs:
         run: node tests/story-mode-design-language-diagnostic.mjs
 
       - name: Verify all
+        env:
+          GOS_GPU_GATES: ${{ runner.environment == 'github-hosted' && 'skip' || '' }}
         run: node scripts/verify-all.mjs
 
   village-e2e:
@@ -102,6 +104,11 @@ jobs:
         working-directory: story-mode
         # Self-hosted: system libraries are provisioned on the machine (no apt).
         run: npx playwright install chromium
+
+      - name: GPU screenshot gates (skipped on hosted runners)
+        env:
+          GOS_GPU_GATES: only
+        run: flock /tmp/mixmash-browser-ci.lock node scripts/verify-all.mjs
 
       - name: Village e2e against the vite dev server
         working-directory: story-mode

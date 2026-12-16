@@ -18,6 +18,7 @@ const includeLive = liveOnly || args.includes('--include-live');
 const liveUrl = readOption('--live-url') || process.env.LIVE_URL || 'https://davehomeassist.github.io/garden-os/story-mode/';
 const includeAuthorityBackend = args.includes('--include-authority-backend');
 const authorityUrl = readOption('--authority-url') || process.env.GOS_AUTHORITY_URL || 'https://garden-os-theta.vercel.app/api';
+const gpuGates = process.env.GOS_GPU_GATES || '';
 
 if (args.includes('--help')) {
   console.log(`Usage:
@@ -149,14 +150,22 @@ async function runLocalVerification() {
   await runStep('Story Mode Vitest suite', 'npm', ['test'], { cwd: storyModeDir });
   await runStep('Open world phases smoke', nodeBin, ['docs/open-world-phases-smoke.mjs']);
   await runStep('Story Mode production build', 'npm', ['run', 'build'], { cwd: storyModeDir });
-  const screenshotOutputDir = process.env.GOS_SCREENSHOT_OUTPUT_DIR || join(tmpdir(), `garden-os-story-screens-${Date.now()}`);
-  await runStep('Story Mode screenshot regression', nodeBin, ['tests/story-mode-screenshot-regression.mjs'], {
-    env: browserEnv({ GOS_SCREENSHOT_OUTPUT_DIR: screenshotOutputDir }),
-  });
-  await runStep('Story Mode marketing screenshot budget', nodeBin, ['scripts/verify-story-mode-marketing-shots.mjs', screenshotOutputDir]);
-  await runStep('Village V0 phone budget gate (low tier, <150 draw calls, <150k tris)', nodeBin, [
-    'story-mode/scripts/art/capture-village.mjs', join(screenshotOutputDir, 'village'), 'ci', '--quality=low', '--only=phone', '--gate',
-  ], { env: browserEnv() });
+  // GOS_GPU_GATES: "skip" on GitHub-hosted runners, whose software WebGL is too
+  // slow for the screenshot gates; "only" runs just these gates (the optional
+  // self-hosted Village e2e job does that). Unset runs everything.
+  if (gpuGates === 'skip') {
+    console.log('\n==> GPU screenshot gates skipped here (GOS_GPU_GATES=skip); the self-hosted Village e2e job runs them.');
+  } else {
+    const screenshotOutputDir = process.env.GOS_SCREENSHOT_OUTPUT_DIR || join(tmpdir(), `garden-os-story-screens-${Date.now()}`);
+    await runStep('Story Mode screenshot regression', nodeBin, ['tests/story-mode-screenshot-regression.mjs'], {
+      env: browserEnv({ GOS_SCREENSHOT_OUTPUT_DIR: screenshotOutputDir }),
+    });
+    await runStep('Story Mode marketing screenshot budget', nodeBin, ['scripts/verify-story-mode-marketing-shots.mjs', screenshotOutputDir]);
+    await runStep('Village V0 phone budget gate (low tier, <150 draw calls, <150k tris)', nodeBin, [
+      'story-mode/scripts/art/capture-village.mjs', join(screenshotOutputDir, 'village'), 'ci', '--quality=low', '--only=phone', '--gate',
+    ], { env: browserEnv() });
+  }
+  if (gpuGates === 'only') return;
 
   const nodeRegressionScripts = [
     ['V5 nav copy regression', ['tests/v5-nav-copy-regression.mjs']],
