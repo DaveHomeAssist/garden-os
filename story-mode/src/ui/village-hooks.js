@@ -67,6 +67,7 @@ function createVillagePrompt(container, onActivate) {
     onActivate();
   });
   container.appendChild(button);
+  const detachPassThrough = passPromptTapsThroughHud(button, container);
   return {
     element: button,
     show(text) {
@@ -84,8 +85,104 @@ function createVillagePrompt(container, onActivate) {
       button.classList.remove('is-visible');
     },
     dispose() {
+      detachPassThrough();
       button.remove();
     },
+  };
+}
+
+/**
+ * The village prompt card passes taps through (pointer-events: none), but the
+ * pass-through lands on whatever HUD sits under the card. On a portrait phone
+ * with the Move stick the card is shifted right (phone-controls.css) and its
+ * right part lies over the minimap, so a tap on the card opened the world map
+ * instead of walking. While the card is visible, a pointer gesture that starts
+ * on the card body but lands on another element is handed to the scene canvas
+ * at the same point, as if the card were not there. Taps on the Tap / E chip
+ * and taps that already reach the canvas are untouched.
+ */
+export function passPromptTapsThroughHud(button, container, doc = globalThis.document) {
+  if (!doc?.addEventListener || !button?.getBoundingClientRect) return () => {};
+  const sceneCanvas = () => [...(container?.querySelectorAll?.('canvas') ?? [])]
+    .find((c) => !c.closest?.('.hud-minimap, #hud-minimap') && !c.classList?.contains('hud-minimap__canvas')) ?? null;
+  const overCardBody = (ev) => {
+    if (button.hidden || !button.classList?.contains('is-visible')) return false;
+    if (ev.target?.closest?.('#village-prompt .interaction-prompt__hint')) return false;
+    const r = button.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+  };
+  const forwarded = new Set();
+  let active = null; // { id, canvas } while a forwarded gesture is down
+  const hand = (type, ev, canvas) => {
+    const Ctor = globalThis.PointerEvent ?? globalThis.MouseEvent;
+    const copy = new Ctor(type, {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      clientX: ev.clientX,
+      clientY: ev.clientY,
+      button: ev.button ?? 0,
+      buttons: ev.buttons ?? (type === 'pointerup' ? 0 : 1),
+      pointerId: ev.pointerId ?? 1,
+      pointerType: ev.pointerType ?? 'mouse',
+      isPrimary: ev.isPrimary ?? true,
+    });
+    forwarded.add(copy);
+    try { canvas.dispatchEvent(copy); } finally { forwarded.delete(copy); }
+  };
+  const swallow = (ev) => {
+    ev.preventDefault?.();
+    ev.stopPropagation();
+    ev.stopImmediatePropagation?.();
+  };
+  const onDown = (ev) => {
+    if (forwarded.has(ev) || ev.button > 0) return;
+    active = null;
+    if (!overCardBody(ev)) return;
+    const canvas = sceneCanvas();
+    if (!canvas || ev.target === canvas || canvas.contains?.(ev.target)) return;
+    swallow(ev);
+    active = { id: ev.pointerId ?? 1, canvas };
+    hand('pointerdown', ev, canvas);
+  };
+  const onMove = (ev) => {
+    if (forwarded.has(ev) || !active || (ev.pointerId ?? 1) !== active.id) return;
+    swallow(ev);
+    hand('pointermove', ev, active.canvas);
+  };
+  const onUp = (ev) => {
+    if (forwarded.has(ev) || !active || (ev.pointerId ?? 1) !== active.id) return;
+    swallow(ev);
+    const { canvas } = active;
+    active = null;
+    hand('pointerup', ev, canvas);
+  };
+  const onCancel = (ev) => {
+    if (forwarded.has(ev) || !active || (ev.pointerId ?? 1) !== active.id) return;
+    const { canvas } = active;
+    active = null;
+    hand('pointercancel', ev, canvas);
+  };
+  const onClick = (ev) => {
+    if (forwarded.has(ev) || !overCardBody(ev)) return;
+    const canvas = sceneCanvas();
+    if (!canvas || ev.target === canvas || canvas.contains?.(ev.target)) return;
+    // The click that follows a forwarded tap must not reach the HUD under the card.
+    swallow(ev);
+  };
+  const opts = { capture: true };
+  doc.addEventListener('pointerdown', onDown, opts);
+  doc.addEventListener('pointermove', onMove, opts);
+  doc.addEventListener('pointerup', onUp, opts);
+  doc.addEventListener('pointercancel', onCancel, opts);
+  doc.addEventListener('click', onClick, opts);
+  return () => {
+    doc.removeEventListener('pointerdown', onDown, opts);
+    doc.removeEventListener('pointermove', onMove, opts);
+    doc.removeEventListener('pointerup', onUp, opts);
+    doc.removeEventListener('pointercancel', onCancel, opts);
+    doc.removeEventListener('click', onClick, opts);
   };
 }
 
