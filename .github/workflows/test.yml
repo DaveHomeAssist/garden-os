@@ -15,11 +15,10 @@ on:
 permissions:
   contents: read
 
-# Runner selection: GitHub-hosted ubuntu-latest unless the repo variable
-# GARDEN_OS_RUNNER is set (Settings > Secrets and variables > Actions >
-# Variables), e.g. to a self-hosted runner label such as "garden-os".
-# Pull requests from forks always use ubuntu-latest so outside code never runs
-# on a self-hosted machine. Steps run in bash; on a Windows runner that is Git
+# Runner selection: the verify gate always runs on GitHub-hosted ubuntu-latest,
+# so merges never wait on a home machine. Only the optional village-e2e job
+# below uses the GARDEN_OS_RUNNER variable (a self-hosted label such as
+# "garden-os"), and it never runs fork code. Steps run in bash; on a Windows runner that is Git
 # for Windows' bash, which must be on PATH.
 defaults:
   run:
@@ -32,7 +31,7 @@ concurrency:
 jobs:
   verify:
     name: Verify (story-mode + verify-all)
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.GARDEN_OS_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -75,7 +74,7 @@ jobs:
 
   village-e2e:
     name: Village e2e (self-hosted)
-    # Same self-hosted runner as the verify job. Skipped (never sent to a
+    # Self-hosted only. Skipped (never sent to a
     # GitHub-hosted runner) for pull requests from forks, so outside code never
     # reaches the box.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository

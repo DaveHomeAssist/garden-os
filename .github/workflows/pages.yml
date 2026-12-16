@@ -11,9 +11,10 @@ permissions:
   pages: write
   id-token: write
 
-# Runner selection: GitHub-hosted ubuntu-latest unless the repo variable
-# GARDEN_OS_RUNNER is set to a self-hosted runner label (see test.yml). This
-# workflow only runs on push to main and manual dispatch, never on fork code.
+# Runner selection: always GitHub-hosted ubuntu-latest. Deploys must not depend
+# on a home machine being online, so GARDEN_OS_RUNNER is ignored here (test.yml
+# may still use it for optional self-hosted checks). This workflow only runs on
+# push to main and manual dispatch, never on fork code.
 # Steps run in bash; on a Windows runner that is Git for Windows' bash.
 defaults:
   run:
@@ -25,7 +26,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ${{ vars.GARDEN_OS_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     env:
       # Prevent Git Bash on Windows self-hosted runners from converting
       # GOS_SITE_BASE=/garden-os/ into C:/Program Files/Git/garden-os/.
@@ -115,7 +116,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ${{ vars.GARDEN_OS_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     needs: build
     outputs:
       page_url: ${{ steps.deployment.outputs.page_url }}
@@ -126,7 +127,7 @@ jobs:
 
   smoke:
     name: Post-deploy smoke
-    runs-on: ${{ vars.GARDEN_OS_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     needs: deploy
     steps:
       - name: Checkout
