@@ -10,11 +10,9 @@ export const MAX_RECENT_ERRORS = 10;
 export const DEFAULT_SUBMIT_TIMEOUT_MS = 10_000;
 
 /**
- * Set this to the deployed Cloudflare Worker URL (e.g.
- * 'https://garden-os-bug-reporter.<subdomain>.workers.dev') once deployed.
- * Leaving it null keeps local-only saving active without dead network calls.
+ * Deployed Cloudflare Worker endpoint for in-game bug reports; reports are always saved locally first, and a failed send keeps the local copy.
  */
-export const DEFAULT_BUG_REPORT_ENDPOINT = null;
+export const DEFAULT_BUG_REPORT_ENDPOINT = 'https://garden-os-bug-reporter.systembydave.workers.dev/report';
 
 const SENSITIVE_QUERY_KEYS = new Set([
   'token',
