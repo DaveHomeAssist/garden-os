@@ -11,6 +11,7 @@ Cloudflare Worker (free tier) that receives in-game bug reports from Garden OS S
 ## Allowed Origins
 
 - `https://davehomeassist.github.io`
+- `https://garden.mixmash.games`
 - `https://mixmash.games`
 - `https://www.mixmash.games`
 - `http://localhost:*` and `http://127.0.0.1:*`

@@ -23,6 +23,7 @@ function makeRequest(path, { method = 'POST', origin = 'https://davehomeassist.g
 describe('garden-os-bug-reporter worker', () => {
   it('checks allowed origins correctly', () => {
     assert.equal(isOriginAllowed('https://davehomeassist.github.io'), true);
+    assert.equal(isOriginAllowed('https://garden.mixmash.games'), true);
     assert.equal(isOriginAllowed('https://mixmash.games'), true);
     assert.equal(isOriginAllowed('https://www.mixmash.games'), true);
     assert.equal(isOriginAllowed('http://127.0.0.1:4328'), true);

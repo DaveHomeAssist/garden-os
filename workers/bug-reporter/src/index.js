@@ -17,6 +17,7 @@ export const DEFAULT_ISSUE_LABEL = 'player-bug';
 
 const ALLOWED_ORIGINS = new Set([
   'https://davehomeassist.github.io',
+  'https://garden.mixmash.games',
   'https://mixmash.games',
   'https://www.mixmash.games',
 ]);
