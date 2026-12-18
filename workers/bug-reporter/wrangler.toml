@@ -1,0 +1,10 @@
+name = "garden-os-bug-reporter"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+GITHUB_OWNER = "DaveHomeAssist"
+GITHUB_REPO = "garden-os"
+ISSUE_LABEL = "player-bug"
+RATE_LIMIT_MAX = "5"
+RATE_LIMIT_WINDOW_SECONDS = "600"

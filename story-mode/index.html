@@ -330,9 +330,10 @@
     <button id="fab-bug" aria-label="Report a bug" aria-hidden="true" disabled inert>🦗</button>
     <div class="bug-report-panel" id="bug-panel" role="region" aria-labelledby="bug-panel-title" aria-hidden="true" inert>
       <h3 id="bug-panel-title">🦗 Report a Bug</h3>
-      <div class="bug-subtitle">Saved locally on this device for later review</div>
+      <div class="bug-subtitle">Sends to Garden OS Issues + saves a local backup on this device</div>
       <label for="bug-text" class="sr-only">Bug report details</label>
       <textarea id="bug-text" placeholder="What happened? What did you expect? Tell us everything..."></textarea>
+      <input type="text" id="bug-website" name="website" class="sr-only" autocomplete="off" tabindex="-1" aria-hidden="true" />
       <div class="bug-report-actions">
         <button class="bug-btn-cancel" id="bug-cancel" aria-label="Cancel bug report">Cancel</button>
         <button class="bug-btn-send" id="bug-send" aria-label="Save Report: submit this bug report">Save Report</button>

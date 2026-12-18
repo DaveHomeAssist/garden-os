@@ -9,6 +9,11 @@ function sampleReports() {
       chapter: 2,
       phase: 'PLANT',
       season: 'spring',
+      zone: 'village',
+      viewport: { width: 390, height: 844, dpr: 3, hasTouch: true },
+      synced: true,
+      issueNumber: 51,
+      issueUrl: 'https://github.com/DaveHomeAssist/garden-os/issues/51',
       timestamp: '2026-08-20T10:00:00.000Z',
     },
     {
@@ -23,6 +28,7 @@ function sampleReports() {
 
 beforeEach(() => {
   document.body.innerHTML = '<div id="root"></div>';
+  localStorage.clear();
 });
 
 function getRoot() {
@@ -34,12 +40,25 @@ describe('showBugReportsSheet', () => {
     const sheet = showBugReportsSheet(getRoot(), []);
     expect(sheet.textContent).toContain('No bug reports saved yet');
     expect(sheet.querySelector('[data-export-bugs]')).toBeNull();
+    expect(sheet.querySelector('[data-copy-bugs]')).toBeNull();
+    expect(sheet.querySelector('[data-clear-bugs]')).toBeNull();
   });
 
-  it('renders saved reports with an export button', () => {
+  it('renders saved reports with export, copy, clear buttons, and GitHub/Local badges', () => {
     const sheet = showBugReportsSheet(getRoot(), sampleReports());
-    expect(sheet.querySelectorAll('.read-only-sheet__card--bug').length).toBe(2);
+    const cards = sheet.querySelectorAll('.read-only-sheet__card--bug');
+    expect(cards.length).toBe(2);
     expect(sheet.querySelector('[data-export-bugs]')).not.toBeNull();
+    expect(sheet.querySelector('[data-copy-bugs]')).not.toBeNull();
+    expect(sheet.querySelector('[data-clear-bugs]')).not.toBeNull();
+
+    const link = cards[0].querySelector('a.read-only-sheet__chip--link');
+    expect(link).not.toBeNull();
+    expect(link.textContent).toBe('GitHub #51');
+    expect(link.getAttribute('href')).toBe('https://github.com/DaveHomeAssist/garden-os/issues/51');
+    expect(cards[0].textContent).toContain('Zone: village');
+    expect(cards[0].textContent).toContain('390×844');
+    expect(cards[1].textContent).toContain('Local only');
   });
 
   it('export click downloads every report as one JSON file', () => {
@@ -66,6 +85,42 @@ describe('showBugReportsSheet', () => {
     } finally {
       HTMLAnchorElement.prototype.click = originalClick;
     }
+  });
+
+  it('copies JSON to clipboard when Copy Reports is clicked', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    const showToast = vi.fn();
+    const sheet = showBugReportsSheet(getRoot(), sampleReports(), { showToast });
+    sheet.querySelector('[data-copy-bugs]').click();
+
+    await vi.waitFor(() => {
+      expect(writeText).toHaveBeenCalledTimes(1);
+      expect(showToast).toHaveBeenCalledWith('Copied bug reports JSON to clipboard.', 2800);
+    });
+    const copied = JSON.parse(writeText.mock.calls[0][0]);
+    expect(copied.reportCount).toBe(2);
+  });
+
+  it('clears local reports only after confirmation', () => {
+    const onClear = vi.fn();
+    const sheet = showBugReportsSheet(getRoot(), sampleReports(), {
+      onClear,
+      confirmClear: () => false,
+    });
+    sheet.querySelector('[data-clear-bugs]').click();
+    expect(onClear).not.toHaveBeenCalled();
+
+    const sheet2 = showBugReportsSheet(getRoot(), sampleReports(), {
+      onClear,
+      confirmClear: () => true,
+    });
+    sheet2.querySelector('[data-clear-bugs]').click();
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(getRoot().textContent).toContain('No bug reports saved yet');
   });
 });
 

@@ -13,6 +13,16 @@ import { setButtonInteractive, setElementInteractive } from './focus-state.js';
 import { createPlayerProfileEditor } from './player-profile-editor.js';
 import { createCloudSaveClient } from '../cloud/cloud-save.js';
 import { showCloudSaveSheet } from './cloud-save-panel.js';
+import {
+  installErrorCollector,
+  collectBugContext,
+  loadSavedBugReports,
+  saveBugReports,
+  clearSavedBugReports,
+  resolveBugReportEndpoint,
+  submitBugReport,
+  readGameDebugSnapshot,
+} from './bug-reporter.js';
 
 export function createPauseController({
   getState,
@@ -36,6 +46,8 @@ export function createPauseController({
   cycleMusicMode = () => null,
   cloudClient = null,
   onOpen = () => {},
+  bugReportEndpoint = null,
+  fetchImpl = globalThis.fetch,
 }) {
   const pauseOverlay = document.getElementById('pause-menu');
   const pauseStatus = document.getElementById('pause-status');
@@ -46,6 +58,8 @@ export function createPauseController({
   const bugMeta = document.getElementById('bug-meta');
   const bugSend = document.getElementById('bug-send');
   const bugCancel = document.getElementById('bug-cancel');
+  const bugWebsite = document.getElementById('bug-website');
+  installErrorCollector();
   const hudScore = document.getElementById('hud-score');
 
   const isFreePlay = slot === FREEPLAY_SAVE_TARGET;
@@ -303,14 +317,15 @@ export function createPauseController({
 
   document.getElementById('pause-bugs')?.addEventListener('click', () => {
     playSFX('ui_click');
-    const bugsKey = 'gos-story-bugs';
     closePauseMenu();
-    try {
-      const bugs = JSON.parse(localStorage.getItem(bugsKey) || '[]');
-      showBugReportsSheet(pauseContainer, Array.isArray(bugs) ? bugs : []);
-    } catch {
-      showBugReportsSheet(pauseContainer, []);
-    }
+    const bugs = loadSavedBugReports();
+    showBugReportsSheet(pauseContainer, bugs, {
+      showToast,
+      onClear: () => {
+        clearSavedBugReports();
+        showToast('Cleared local bug reports from this device.', 2800);
+      },
+    });
   }, listenerOptions);
 
   document.getElementById('pause-cloud-save')?.addEventListener('click', () => {
@@ -475,17 +490,22 @@ export function createPauseController({
         bugText.value = '';
         bugText.focus();
       }
+      if (bugWebsite) {
+        bugWebsite.value = '';
+      }
       if (bugMeta) {
         const state = getState();
+        const { zone } = readGameDebugSnapshot();
         bugMeta.textContent = [
+          zone ? `Zone: ${zone}` : null,
           `Chapter: ${state.campaign.currentChapter}`,
           `Phase: ${state.season.phase}`,
           `Season: ${state.season.season}`,
           `Crops: ${state.season.grid.filter((cell) => cell.cropId).length}/32`,
           `Score: ${hudScore?.textContent ?? '--'}`,
+          `Viewport: ${window.innerWidth}×${window.innerHeight}`,
           `Time: ${new Date().toISOString()}`,
-          `UA: ${navigator.userAgent.slice(0, 60)}`,
-        ].join(' · ');
+        ].filter(Boolean).join(' · ');
       }
     }
   }
@@ -500,7 +520,7 @@ export function createPauseController({
     setElementInteractive(bugPanel, false);
   }, listenerOptions);
 
-  bugSend?.addEventListener('click', () => {
+  bugSend?.addEventListener('click', async () => {
     const text = bugText?.value.trim();
     if (!text) {
       bugText?.focus();
@@ -508,42 +528,54 @@ export function createPauseController({
     }
 
     const state = getState();
-    const report = {
+    const report = collectBugContext({
       text,
-      chapter: state.campaign.currentChapter,
-      phase: state.season.phase,
-      season: state.season.season,
-      beatIndex: state.season.beatIndex,
-      score: hudScore?.textContent ?? '--',
-      cropsPlanted: state.season.grid.filter((cell) => cell.cropId).map((cell) => cell.cropId),
-      interventionChosen: state.season.interventionChosen,
-      interventionTokens: state.season.interventionTokens,
-      eventActive: state.season.eventActive ? {
-        id: state.season.eventActive.id,
-        title: state.season.eventActive.title,
-      } : null,
-      lastResolvedEvent: state.season.lastResolvedEvent ? {
-        id: state.season.lastResolvedEvent.id,
-        title: state.season.lastResolvedEvent.title,
-      } : null,
-      keepsakes: (state.campaign.keepsakes ?? []).map((entry) => entry.id),
-      recipesCompleted: [...(state.campaign.recipesCompleted ?? [])],
-      timestamp: new Date().toISOString(),
-      userAgent: navigator.userAgent,
-    };
+      state,
+      hudScore,
+      slot,
+    });
+    const website = bugWebsite?.value ?? '';
 
-    const bugsKey = 'gos-story-bugs';
-    try {
-      const existing = JSON.parse(localStorage.getItem(bugsKey) || '[]');
-      existing.push(report);
-      localStorage.setItem(bugsKey, JSON.stringify(existing));
-    } catch (error) {
-      console.warn('Bug save failed:', error);
-    }
+    const existing = loadSavedBugReports();
+    existing.push(report);
+    saveBugReports(existing);
 
     bugPanel?.classList.remove('is-open');
     setElementInteractive(bugPanel, false);
-    showToast('Bug report saved on this device. Export it from Pause → Bug Reports.', 3200);
+
+    const endpoint = resolveBugReportEndpoint(bugReportEndpoint);
+    if (!endpoint) {
+      showToast('Bug report saved on this device. Export it from Pause → Bug Reports.', 3200);
+      return;
+    }
+
+    const result = await submitBugReport(report, {
+      endpoint,
+      website,
+      fetchImpl,
+    });
+
+    if (result.ok && result.issueNumber) {
+      const latest = loadSavedBugReports();
+      const target = [...latest].reverse().find(
+        (entry) => entry.timestamp === report.timestamp && entry.text === report.text,
+      );
+      if (target) {
+        target.synced = true;
+        target.issueNumber = result.issueNumber;
+        target.issueUrl = result.issueUrl ?? null;
+        saveBugReports(latest);
+      }
+      showToast(`Bug report sent (#${result.issueNumber}) and saved on this device.`, 3600);
+      return;
+    }
+
+    if (result.ok && result.ignored) {
+      showToast('Bug report saved on this device. Export it from Pause → Bug Reports.', 3200);
+      return;
+    }
+
+    showToast("Saved on this device — couldn't send right now. Export from Pause → Bug Reports.", 3600);
   }, listenerOptions);
 
   const bugPanelOutsideHandler = (event) => {
