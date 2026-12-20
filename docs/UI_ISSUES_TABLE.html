@@ -1175,7 +1175,7 @@
       "area": "Data",
       "tool": "planner",
       "title": "Canonical crop IDs unresolved in Planner fallback and blank in Painting",
-      "fix": "Planner's fallback catalog also answers to the canonical IDs its existing LEGACY_CROP_IDS map aliases; Painting renders cells with unlisted crop IDs from the saved GosBed snapshot. Additive only: no stored or legacy ID is remapped or dropped. Covered by tests/crop-id-compat-regression.mjs.",
+      "fix": "Planner's fallback catalog also answers to the canonical IDs its existing LEGACY_CROP_IDS map aliases; Painting renders cells with unlisted crop IDs from the saved GosBed snapshot, and its Details card no longer crashes on them. Additive only: no stored or legacy ID is remapped or dropped. Covered by tests/crop-id-compat-regression.mjs.",
       "location": "garden-planner-v5.html; garden-painting.html; tests/crop-id-compat-regression.mjs",
       "added": "2026-12-20",
       "resolved": "2026-12-20"

@@ -3646,8 +3646,13 @@ function InspectBox({ bed, bedPainted, selected, tool, brush, setBrush, setTool,
   if (selected && tool === 'inspect') {
     const cell = bedPainted.find(p => p.r === selected.r && p.c === selected.c);
     if (cell) {
-      const cr = CROPS[cell.crop];
+      // cropForCell: a crop ID this page does not list (a spec ID saved by the
+      // Planner) reads from its saved snapshot instead of crashing the card.
+      const cr = cropForCell(cell);
       const variety = cellVarietyLabel(cell);
+      const facts = cr && !cr.unknown
+        ? [cr.family, cr.sun && cr.sun + ' sun', cr.daysToMaturity && cr.daysToMaturity + 'd to maturity']
+        : ['Crop details not in this page\'s list'];
       return (
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -3663,7 +3668,7 @@ function InspectBox({ bed, bedPainted, selected, tool, brush, setBrush, setTool,
             </Label>
           </div>
           <Body size={11} color={T.textSoft} style={{ marginTop: 4, display: 'block' }}>
-            {cropPaletteLabel(cell.crop)} - {cr.family} - {cr.sun} sun - {cr.daysToMaturity}d to maturity
+            {[cropPaletteLabel(cell.crop)].concat(facts).filter(Boolean).join(' - ')}
           </Body>
         </div>
       );
