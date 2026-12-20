@@ -172,6 +172,17 @@ const LEGACY_CROP_IDS = {
   car: 'carrot', pep: 'pepper', cuc: 'slicing_cucumber', kal: 'kale',
   oni: 'onion', spi: 'spinach', chv: 'chives', mar: 'marigold',
 };
+// The fallback catalog must also answer to the canonical IDs these legacy
+// entries already alias, so a bed saved with spec IDs (cherry_tom, basil,
+// pepper...) still resolves when the spec catalog cannot load. Additive only:
+// legacy keys stay, stored cells are never rewritten, and the mapping is the
+// one above, not a new one.
+Object.keys(LEGACY_CROP_IDS).forEach(legacy => {
+  const canonical = LEGACY_CROP_IDS[legacy];
+  if (!FALLBACK_CROPS[canonical] && FALLBACK_CROPS[legacy]) {
+    FALLBACK_CROPS[canonical] = { ...FALLBACK_CROPS[legacy] };
+  }
+});
 const SPEC_ALIASES = Object.keys(LEGACY_CROP_IDS).reduce((acc, legacy) => {
   acc[legacy] = LEGACY_CROP_IDS[legacy];
   return acc;
