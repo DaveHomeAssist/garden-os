@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromiumLaunchOptions } from './playwright-launch-options.mjs';
+import { defaultScreenshotLanes, scaledTimeout, slowGpu, waitForRenderedFrames, waitScale } from './slow-gpu.mjs';
 
 const repoRoot = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const storyModeDir = join(repoRoot, 'story-mode');
@@ -16,7 +17,7 @@ const { chromium } = await import(playwrightSpecifier);
 
 const outputDir = process.env.GOS_SCREENSHOT_OUTPUT_DIR
   || join(tmpdir(), `garden-os-story-screens-${Date.now()}`);
-const timeoutMs = Number(process.env.GOS_SCREENSHOT_TIMEOUT_MS ?? 600000);
+const timeoutMs = Number(process.env.GOS_SCREENSHOT_TIMEOUT_MS ?? scaledTimeout(600000));
 const hardTimeout = setTimeout(() => {
   console.error(`Story Mode screenshot regression timed out after ${timeoutMs}ms.`);
   process.exit(124);
@@ -41,7 +42,7 @@ function lap(label) {
 // Tests run 49531096034 attempt 1; desktop play + event on PR #134). Same
 // capture hiccup, so give each capture more time and retry a timed-out one
 // once. CSS animations are pinned to a fixed state so a retry matches.
-const captureTimeoutMs = Number(process.env.GOS_SCREENSHOT_CAPTURE_TIMEOUT_MS ?? 90000);
+const captureTimeoutMs = Number(process.env.GOS_SCREENSHOT_CAPTURE_TIMEOUT_MS ?? scaledTimeout(90000));
 async function capture(page, options) {
   const shotOptions = { animations: 'disabled', timeout: captureTimeoutMs, ...options };
   let timedOutRetries = 0;
@@ -111,7 +112,7 @@ async function waitForServer(url) {
 }
 
 async function waitForCanvasPaint(page) {
-  await page.waitForSelector('#viewport canvas', { timeout: 180000 });
+  await page.waitForSelector('#viewport canvas', { timeout: scaledTimeout(180000) });
   await page.waitForFunction(() => {
     const canvas = document.querySelector('#viewport canvas');
     if (!canvas || canvas.width < 10 || canvas.height < 10) return false;
@@ -132,7 +133,7 @@ async function waitForCanvasPaint(page) {
       if (Math.max(r, g, b) - Math.min(r, g, b) > 8) varied += 1;
     }
     return lit > 120 && varied > 40;
-  }, null, { timeout: 180000 });
+  }, null, { timeout: scaledTimeout(180000) });
 }
 
 async function waitForReadableCanvas(page, { minAverage = 28, minLit = 220 } = {}) {
@@ -161,7 +162,7 @@ async function waitForReadableCanvas(page, { minAverage = 28, minLit = 220 } = {
       if (Math.max(r, g, b) - Math.min(r, g, b) > 8) varied += 1;
     }
     return (total / Math.max(samples, 1)) >= minAvg && lit >= litFloor && varied > 60;
-  }, { minAverage, minLit }, { timeout: 60000 });
+  }, { minAverage, minLit }, { timeout: scaledTimeout(60000) });
 }
 
 async function readDialogueIdentity(page) {
@@ -223,7 +224,7 @@ async function waitForCharacterDialogue(page) {
     const identity = await readDialogueIdentity(page);
     if (identity.visible && coreCast.has(identity.activeSpeaker)) return identity;
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(scaledTimeout(250));
   }
   const identity = await readDialogueIdentity(page);
   throw new Error(`Timed out waiting for active cast portrait. Last identity: ${JSON.stringify(identity)}`);
@@ -509,14 +510,14 @@ async function seedAndStartAccentRun(page, baseUrl) {
     localStorage.setItem('gos-story-slot-0-season', JSON.stringify(save.season));
   }, seed);
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#title-screen', { state: 'visible', timeout: 60000 });
+  await page.waitForSelector('#title-screen', { state: 'visible', timeout: scaledTimeout(60000) });
   await page.locator('[data-action="continue"][data-slot="0"]').click();
-  await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: scaledTimeout(60000) });
   await waitForCanvasPaint(page);
   await page.waitForFunction(() => {
     const debug = window.gardenOS?.getVisualDebug?.();
     return debug?.cropAccents?.spriteAssetsReady && debug.cropAccents.count >= 8;
-  }, null, { timeout: 60000 });
+  }, null, { timeout: scaledTimeout(60000) });
 }
 
 async function seedAndStartSeasonalPlaceRun(page, baseUrl, season) {
@@ -529,20 +530,20 @@ async function seedAndStartSeasonalPlaceRun(page, baseUrl, season) {
     localStorage.setItem('gos-story-slot-0-season', JSON.stringify(save.season));
   }, seed);
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#title-screen', { state: 'visible', timeout: 60000 });
+  await page.waitForSelector('#title-screen', { state: 'visible', timeout: scaledTimeout(60000) });
   await page.locator('[data-action="continue"][data-slot="0"]').click();
-  await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: scaledTimeout(60000) });
   await waitForCanvasPaint(page);
   await page.waitForFunction((expectedSeason) => {
     const debug = window.gardenOS?.getVisualDebug?.();
     return debug?.seasonalAtmosphere?.season === expectedSeason;
-  }, season, { timeout: 60000 });
+  }, season, { timeout: scaledTimeout(60000) });
   await captureDialogueThenDismiss(page);
   await waitForCanvasPaint(page);
   if (season === 'summer') {
     await waitForReadableCanvas(page);
   }
-  await page.waitForTimeout(500);
+  await waitForRenderedFrames(page, 4);
 }
 
 async function seedAndStartCritterRun(page, baseUrl) {
@@ -555,17 +556,17 @@ async function seedAndStartCritterRun(page, baseUrl) {
     localStorage.setItem('gos-story-slot-0-season', JSON.stringify(save.season));
   }, seed);
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#title-screen', { state: 'visible', timeout: 60000 });
+  await page.waitForSelector('#title-screen', { state: 'visible', timeout: scaledTimeout(60000) });
   await page.locator('[data-action="continue"][data-slot="0"]').click();
-  await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: scaledTimeout(60000) });
   await waitForCanvasPaint(page);
   await captureDialogueThenDismiss(page);
   await page.waitForFunction(() => {
     const debug = window.gardenOS?.getVisualDebug?.();
     return debug?.creatureCompanions?.companions?.alleyCat?.visible === true;
-  }, null, { timeout: 60000 });
+  }, null, { timeout: scaledTimeout(60000) });
   await waitForCanvasPaint(page);
-  await page.waitForTimeout(250);
+  await waitForRenderedFrames(page, 2);
 }
 
 async function seedAndStartBirdCritterRun(page, baseUrl) {
@@ -578,17 +579,17 @@ async function seedAndStartBirdCritterRun(page, baseUrl) {
     localStorage.setItem('gos-story-slot-0-season', JSON.stringify(save.season));
   }, seed);
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#title-screen', { state: 'visible', timeout: 60000 });
+  await page.waitForSelector('#title-screen', { state: 'visible', timeout: scaledTimeout(60000) });
   await page.locator('[data-action="continue"][data-slot="0"]').click();
-  await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: scaledTimeout(60000) });
   await waitForCanvasPaint(page);
   await captureDialogueThenDismiss(page);
   await page.waitForFunction(() => {
     const debug = window.gardenOS?.getVisualDebug?.();
     return debug?.creatureCompanions?.activeEvent?.title === 'Fence Sparrow Watch';
-  }, null, { timeout: 60000 });
+  }, null, { timeout: scaledTimeout(60000) });
   await waitForCanvasPaint(page);
-  await page.waitForTimeout(250);
+  await waitForRenderedFrames(page, 2);
 }
 
 async function assertCropAccentLayer(page) {
@@ -755,10 +756,10 @@ async function openHarvestRewardOverlay(page) {
       },
     );
   }, harvestResult);
-  await page.waitForSelector('.harvest-reveal__recipe-card[data-recipe-id="moms_sauce"]', { timeout: 60000 });
-  await page.waitForSelector('.harvest-reveal__keepsake[data-keepsake-id="block_party_plate"]', { timeout: 60000 });
-  await page.waitForFunction(() => document.querySelector('#score-counter')?.textContent === '92', null, { timeout: 60000 });
-  await page.waitForSelector('#grade-badge.is-visible', { timeout: 60000 });
+  await page.waitForSelector('.harvest-reveal__recipe-card[data-recipe-id="moms_sauce"]', { timeout: scaledTimeout(60000) });
+  await page.waitForSelector('.harvest-reveal__keepsake[data-keepsake-id="block_party_plate"]', { timeout: scaledTimeout(60000) });
+  await page.waitForFunction(() => document.querySelector('#score-counter')?.textContent === '92', null, { timeout: scaledTimeout(60000) });
+  await page.waitForSelector('#grade-badge.is-visible', { timeout: scaledTimeout(60000) });
 }
 
 async function assertHarvestRewardOverlay(page) {
@@ -825,10 +826,10 @@ async function startPlannerAndPlant(page, baseUrl) {
     localStorage.clear();
   });
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#title-screen', { state: 'visible', timeout: 60000 });
+  await page.waitForSelector('#title-screen', { state: 'visible', timeout: scaledTimeout(60000) });
   await page.locator('[data-mode="planner"]').click();
   await page.locator('.planner-start-btn').click();
-  await page.waitForSelector('[data-planner-crop-palette] [data-crop-id="lettuce"]', { timeout: 60000 });
+  await page.waitForSelector('[data-planner-crop-palette] [data-crop-id="lettuce"]', { timeout: scaledTimeout(60000) });
   await waitForCanvasPaint(page);
   await page.locator('[data-planner-crop-palette] [data-crop-id="lettuce"]').click();
   const canvas = page.locator('#viewport canvas');
@@ -843,14 +844,14 @@ async function startPlannerAndPlant(page, baseUrl) {
       && cell.screenX < window.innerWidth - 80
       && cell.screenY < window.innerHeight - 120
     )) ?? null;
-  }, null, { timeout: 60000 });
+  }, null, { timeout: scaledTimeout(60000) });
   const cell = await targetCell.jsonValue();
   assert(cell, 'Expected projected planner cell target.');
   await page.mouse.click(box.x + cell.screenX, box.y + cell.screenY);
   await page.waitForFunction(() => {
     const debug = window.gardenOS?.getVisualDebug?.();
     return debug?.cropMeshCount >= 1;
-  }, null, { timeout: 60000 });
+  }, null, { timeout: scaledTimeout(60000) });
 }
 
 async function assertPlannerSuppressesAccents(page) {
@@ -878,7 +879,7 @@ async function captureDialogueThenDismiss(page, screenshotName) {
     await page.keyboard.press('Enter');
   }
   await page.waitForFunction(() => !document.querySelector('.dp-panel')?.classList.contains('dp-panel--visible'), null, {
-    timeout: 20000,
+    timeout: scaledTimeout(20000),
   });
 }
 
@@ -888,14 +889,14 @@ async function seedAndStart(page, baseUrl, options = {}) {
     localStorage.clear();
   });
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#title-screen', { state: 'visible', timeout: 60000 });
+  await page.waitForSelector('#title-screen', { state: 'visible', timeout: scaledTimeout(60000) });
   if (options.captureTitle) {
     await capture(page, { path: join(outputDir, 'desktop-title.png'), fullPage: true });
   }
   await page.locator('[data-action="new"][data-slot="0"]').click();
-  await page.waitForSelector('.title-profile-setup', { state: 'visible', timeout: 60000 });
+  await page.waitForSelector('.title-profile-setup', { state: 'visible', timeout: scaledTimeout(60000) });
   await page.locator('.title-profile-setup button[type="submit"]').click();
-  await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: scaledTimeout(60000) });
   await waitForCanvasPaint(page);
   await captureDialogueThenDismiss(page, options.dialogueScreenshot);
 }
@@ -957,7 +958,7 @@ async function openSyntheticEventCard(page) {
     container.innerHTML = '';
     container.appendChild(sheet);
   });
-  await page.waitForSelector('.event-card-sheet[data-category="weather"]', { state: 'visible', timeout: 15000 });
+  await page.waitForSelector('.event-card-sheet[data-category="weather"]', { state: 'visible', timeout: scaledTimeout(15000) });
 }
 
 async function assertLayout(page) {
@@ -995,7 +996,7 @@ async function assertMobileTitleFlow(page, baseUrl, width) {
     if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
   });
   await page.goto(baseUrl, { waitUntil: 'networkidle' });
-  await page.waitForSelector('.save-slot-card', { state: 'visible', timeout: 15000 });
+  await page.waitForSelector('.save-slot-card', { state: 'visible', timeout: scaledTimeout(15000) });
   const top = await page.evaluate(() => {
     const screen = document.querySelector('#title-screen');
     const visibleTargets = [...document.querySelectorAll('.save-slot-btn, .title-link-btn, .mode-card')]
@@ -1088,7 +1089,7 @@ const scenarios = [
     await captureDialogueThenDismiss(accentDesktop);
     await waitForCanvasPaint(accentDesktop);
     await waitForReadableCanvas(accentDesktop);
-    await accentDesktop.waitForTimeout(250);
+    await waitForRenderedFrames(accentDesktop, 2);
     await capture(accentDesktop, { path: join(outputDir, 'desktop-crop-accents.png'), fullPage: true });
     await accentDesktop.close();
   }],
@@ -1163,13 +1164,13 @@ const scenarios = [
   }],
 ];
 
-const lanes = Math.max(1, Math.min(scenarios.length, Number(process.env.GOS_SCREENSHOT_LANES ?? 3) || 1));
+const lanes = Math.min(scenarios.length, defaultScreenshotLanes);
 const browsers = [];
 
 try {
   await mkdir(outputDir, { recursive: true });
   await waitForServer(baseUrl);
-  lap(`server ready (${lanes} lanes)`);
+  lap(`server ready (${lanes} lanes, wait scale ${waitScale}${slowGpu ? ', slow GPU' : ''})`);
 
   const queue = [...scenarios];
   let failure = null;

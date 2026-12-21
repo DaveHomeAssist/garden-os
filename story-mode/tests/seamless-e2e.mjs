@@ -18,6 +18,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { scaledTimeout } from '../../tests/slow-gpu.mjs';
 import { chromium } from 'playwright';
 import { installDiagnostics, reportFailure, resetDiagnostics } from './failure-diagnostics.mjs';
 
@@ -56,14 +57,14 @@ try {
   const world = () => page.evaluate(() => window.gardenOS?.village?.getWorld?.() ?? null);
   const info = () => page.evaluate(() => window.gardenOS?.village?.getRenderInfo?.() ?? null);
   const chunkState = async (zoneId = 'meadow') => (await world())?.chunks?.find((c) => c.zoneId === zoneId) ?? null;
-  const waitFor = (fn, arg, timeout = 90000) => page.waitForFunction(fn, arg, { timeout, polling: 100 });
+  const waitFor = (fn, arg, timeout = scaledTimeout(90000)) => page.waitForFunction(fn, arg, { timeout, polling: 100 });
   const waitZone = (zone) => waitFor((z) => {
     const d = window.gardenOS?.village?.getDebugState?.();
     return d && d.zone === z && !d.travelling && (z === 'player_plot' || d.bound);
   }, zone);
   const pose = async () => (await dbg()).pose;
   /** Village tap-to-move path to (x, z); resolves on arrival (within 0.6 m). */
-  const walk = async (x, z, timeout = 120000) => {
+  const walk = async (x, z, timeout = scaledTimeout(120000)) => {
     assert.ok(await page.evaluate(([tx, tz]) => window.gardenOS.village.walkTo(tx, tz), [x, z]), `path to ${x},${z}`);
     await waitFor(([tx, tz]) => {
       const p = window.gardenOS.village.getDebugState().pose;

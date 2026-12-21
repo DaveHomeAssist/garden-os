@@ -84,7 +84,10 @@ jobs:
     # Optional check on a home machine: a failure here is reported but does not
     # turn the Tests run red or block a merge.
     continue-on-error: true
-    timeout-minutes: 30
+    # 60, not 30: on a slow-GPU runner the screenshot scenarios run one at a
+    # time with stretched waits (see GOS_SLOW_GPU below), so the whole job takes
+    # longer there. Fast runners still finish in about 15 minutes.
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -108,6 +111,12 @@ jobs:
       - name: GPU screenshot gates (skipped on hosted runners)
         env:
           GOS_GPU_GATES: only
+          # Slow-GPU runners (comma list in the GARDEN_OS_SLOW_GPU_RUNNERS repo
+          # variable, default walter-garden-os, whose WebGL ran each screenshot
+          # scenario 2-3x slower than the box) run the scenarios in one lane
+          # with wait timeouts x3 (tests/slow-gpu.mjs). Same screenshots, same
+          # assertions and budgets. Every other runner keeps 3 lanes, x1 waits.
+          GOS_SLOW_GPU: ${{ contains(format(',{0},', vars.GARDEN_OS_SLOW_GPU_RUNNERS || 'walter-garden-os'), format(',{0},', runner.name)) && '1' || '0' }}
         run: flock /tmp/mixmash-browser-ci.lock node scripts/verify-all.mjs
 
       - name: Village e2e against the vite dev server
@@ -137,6 +146,7 @@ jobs:
           GOS_URL: http://localhost:4318/garden-os/story-mode/
           GOS_OUT: ${{ runner.temp }}/gos-seamless-e2e
           GOS_SEAMLESS_ROUNDS: '2'
+          GOS_SLOW_GPU: ${{ contains(format(',{0},', vars.GARDEN_OS_SLOW_GPU_RUNNERS || 'walter-garden-os'), format(',{0},', runner.name)) && '1' || '0' }}
         # Same browser lock and runner. Locked gate, unlock, round trips with no fade,
         # chunk freed with memory flat, reload in the Meadow, phone + desktop passes.
         run: flock /tmp/mixmash-browser-ci.lock bash scripts/seamless-e2e-ci.sh

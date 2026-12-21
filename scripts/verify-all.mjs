@@ -189,6 +189,7 @@ async function runLocalVerification() {
     ['Authority worker security tests', ['--test', 'tests/authority-worker.test.mjs']],
     ['Vercel authority API import tests', ['--test', 'tests/vercel-authority-api-import.test.mjs']],
     ['Root page JSX precompile tests', ['--test', 'tests/precompile-root-jsx.test.mjs']],
+    ['Slow-GPU runner settings tests', ['--test', 'tests/slow-gpu.test.mjs']],
   ];
 
   for (const [name, scriptArgs, options] of nodeRegressionScripts) {
