@@ -35,14 +35,14 @@
   - `done_when:` A normal tap on ARIA walks the gardener to her and Pet ARIA appears, at 390x844 and on desktop.
   - `notes:` Fixed on current main (verified by Q-001, Dec 21, 2026). Phone 390x844 touch: tap on ARIA registered inspect:aria, gardener walked around the bed from (0, 2.55) to (1.26, -2.79), petting=true, `Tap Pet ARIA` prompt and ARIA card with Pet ARIA shown. Desktop 1280x800 click: walked around the bed to (1.96, -2.75), `E Pet ARIA` prompt shown (distance 0.97). No stall at z=2.55.
 
-- [ ] **Q-003** — Tablet quest tracker header overlaps the Goals chip
-  - `status:` `claimed`
+- [x] **Q-003** — Tablet quest tracker header overlaps the Goals chip
+  - `status:` `done`
   - `claimed_by:` `grokbot:grow-light`
   - `claimed_at:` `2026-12-21T23:57:10-05:00`
   - `lease_until:` `2026-12-22T01:57:10-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `main` `c90d634`
   - `done_when:` "QUESTS" header and "Goals" chip are both readable at tablet sizes (820x1180 portrait and 1180x820 landscape), with a regression test.
-  - `notes:` Still reproduces (verified by Q-001, Dec 21, 2026) at 820x1180 touch in the yard: `.quest-tracker__count` (0/3) spans x 658-683 and `.quest-tracker__goals` (Goals 0/51) spans x 669-751, overlapping ~14 px; screenshot shows `QUESTS 0/` over the Goals leaf badge, garbled. 1180x820 landscape is clean (count ends x 986, Goals starts x 1020). Fix hint: in portrait tablet the tracker header row is too narrow for label + count + Q key + Goals chip.
+  - `notes:` Fixed in `c90d634` (Dec 22, 2026 ~12:23 AM ET): at 900px and below the tracker was 220px wide, so on touch (44px collapse button, 12px header text) the header count and Q key spilled over the Goals chip. `assets/css/hud-quests.css` now keeps the tracker at min(270px, 100vw - 24px) at <=900px; regression test added in `quest-tracker-layout.test.js`. Local Playwright bounding boxes, header children vs Goals chip overlap: 820x1180 none (Q key ends x 665, Goals starts x 669; before, count 658-683 overlapped Goals 669-751), 1180x820 none, 1280x800 none, 768x1024 none, 390x844 none (tracker bar hidden until the status chip opens; with it open: Q key ends x 235, Goals starts x 239; before, count 228-253 overlapped Goals from x 239), 844x390 landscape phone with status open none (Q key ends x 689, Goals starts x 693). Screenshots show QUESTS 0/3, Q and Goals 0/51 all readable. npm test 174 files / 1521 tests passed; npm run build passed.
 
 - [ ] **Q-004** — Tablet Skills dock clips yard prompts
   - `status:` `open`
