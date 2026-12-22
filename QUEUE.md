@@ -173,14 +173,14 @@
 
 ## Proposed housekeeping
 
-- [ ] **Q-017** — Review unmerged branch `claude/walter-slow-gpu-1221` (`d18ffc0`) (proposed)
-  - `status:` `claimed`
+- [x] **Q-017** — Review unmerged branch `claude/walter-slow-gpu-1221` (`d18ffc0`) (proposed)
+  - `status:` `done`
   - `claimed_by:` `grokbot:grow-light`
   - `claimed_at:` `2026-12-22T01:39:01-05:00`
   - `lease_until:` `2026-12-22T03:39:01-05:00`
-  - `branch_or_pr:` `claude/walter-slow-gpu-1221`
+  - `branch_or_pr:` `claude/walter-slow-gpu-1221` `d18ffc0` (reviewed, not merged)
   - `done_when:` Review recorded: whether `d18ffc0` ("Let the Village e2e GPU gates pass on a slow-GPU runner") is correct and should land, and whether it touches workflows or Scaler files.
-  - `notes:` CI on `d18ffc0` green (Tests 50811303591, Dec 21). Review only unless landing is clearly safe and in lane.
+  - `notes:` Reviewed Dec 22, 2026 ~1:50 AM ET. Branch tip `d18ffc0`, one commit on `8bad649`; merges cleanly into current `main` (`git merge-tree` exit 0, none of the 7 files changed on main since). Files: `.github/workflows/test.yml` (sets `GOS_SLOW_GPU` for runners named in `GARDEN_OS_SLOW_GPU_RUNNERS`, default walter-garden-os; GPU gates job limit 30 -> 60 min), `tests/slow-gpu.mjs` (new: slow GPU = 1 screenshot lane, waits x3, `waitForRenderedFrames`), `tests/slow-gpu.test.mjs` (new, 3 tests), `tests/story-mode-screenshot-regression.mjs` (every wait timeout through `scaledTimeout`, 4 fixed settle sleeps replaced by frame waits), `story-mode/tests/seamless-e2e.mjs` (waitZone 90 s and walk 120 s scaled), `scripts/verify-all.mjs`, `CHANGELOG.md`. Local check of branch merged with main: slow-gpu tests 3/3, story-mode npm test 174 files / 1530 tests, build passed. Assessment: the approach is sound and screenshots, assertions and budgets are unchanged, but it touches `.github/workflows/test.yml` and is CI/GPU test-runner performance work, outside Grow Light lane, so not merged by Grow Light. Recommendation: Scaler (3D) or whoever owns CI runners decides; landing looks safe. Minor notes: on fast runners the 4 replaced settle sleeps now wait for frames instead of 250/500 ms, a small behaviour change for every runner; one dialogue poll sleep is scaled (x3 on slow); `waitForRenderedFrames` returns at once if `getLoopStats` is missing. Scaler ping needed for the merge decision.
 
 - [x] **Q-018** — Verify planner short crop ID conversion (proposed)
   - `status:` `done`
