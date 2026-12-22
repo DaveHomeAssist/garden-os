@@ -8,6 +8,9 @@ against `main` at `79e0ade` (seamless walking slice 1 is on main behind
 Labels: DECIDED = Dave's call. BUILT = in the game today. PROPOSED = this plan,
 not decided. CHECKED = read from a named source on 2026-12-06.
 
+The world map as built (zones, exits, gates, seamless seam) is described in
+[world-map.md](world-map.md).
+
 ## 1. Decision
 
 - DECIDED (Dave, 2026-12-06): the game is set in **Oaklyn, New Jersey**, not
