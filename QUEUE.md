@@ -125,13 +125,13 @@
   - `notes:` Blocked: needs a physical phone; perf is Scaler's lane.
 
 - [ ] **Q-012** — Festival Grounds quiet state
-  - `status:` `claimed`
-  - `claimed_by:` `grokbot:grow-light`
+  - `status:` `blocked`
+  - `claimed_by:` `none`
   - `claimed_at:` `2026-12-22T01:41:21-05:00`
   - `lease_until:` `2026-12-22T03:41:21-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` Festival Grounds shows its quiet (no-event) state correctly when no festival is running, verified on phone and desktop.
-  - `notes:` Phased plan Phase 6. Confirm current behavior first.
+  - `notes:` Blocked Dec 22, 2026 ~2:30 AM ET, waiting on Scaler handoff. Current behavior on main `b88cf17`, checked with Playwright on local vite port 4328, desktop 1280x800 and phone 390x844 touch. A fresh Story save is in spring PLANNING with the Bloom Festival on (`syncFestival` in `quest-controller.js` starts the season festival), so Festival Grounds is open then. With no festival (test save: `activeFestival` cleared and `bloom_festival` recorded in `questLedger.festivalsCompleted`), the grounds are closed: `evaluateZoneAccess` blocks on the event gate, and the World Map card reads Locked with "The festival grounds are quiet between events. Come back during a festival!" on both desktop and phone. A save that loads standing in Festival Grounds with no festival keeps `currentZone` `festival_grounds`, but the gate stops the zone loading, so the garden scene is drawn while the minimap says FESTIVAL GROUNDS (desktop and phone). There is no quiet state anywhere: `story-mode/src/scene/zones/festival-grounds.js` always builds the festive dressing (stage and backdrop, banner poles and flags, emissive string lights, hay bales, coloured ground patches, booths, steward stall), and nothing reads `activeFestival` to change it. Dave's Dec 6 pick was "Festival Grounds open/quiet" (open between festivals, shown quiet). Split needed. Scaler: (1) `story-mode/src/scene/zones/festival-grounds.js`, add a quiet variant (mowed grass, locked bandstand per the WORLD_MAP description; hide flags, string lights, booths, steward stall) chosen from the save's `activeFestival`; (2) `story-mode/src/main.js` start-zone load and `story-mode/src/scene/zone-manager.js` `transitionTo`, so a save standing in the grounds with no festival shows the quiet grounds (or is moved to the Village) instead of the garden scene under the Festival Grounds minimap label. Grow Light, after Scaler: (3) `specs/WORLD_MAP.json` `zones.festival_grounds.gate`, drop or relax the `activeFestival` event gate so the grounds open between festivals, then regenerate `story-mode/src/server/authority-world-tables.js` (`scripts/generate-authority-tables.mjs`) so authority travel agrees; (4) `story-mode/src/scene/village/village-signs.js` `lockLine` and World Map lock text only if the gate stays for some cases; (5) tests for quiet vs festive and saves. Opening the gate before the quiet variant exists would show full festival dressing between festivals, so no Grow Light change was shipped. No code changed.
 
 - [ ] **Q-013** — Visited-only fast travel
   - `status:` `open`
