@@ -56,3 +56,14 @@ describe('quest tracker layout', () => {
     expect(questCss).toMatch(/@media \(min-width: 901px\)\s*\{\s*body\[data-design-language="field-kit"\]\[data-story-screen="play"\]:has\(\.quest-tracker\) #phase-helper\s*\{\s*max-width: min\(690px, calc\(100vw - 2 \* \(270px \+ var\(--hud-safe-inline, 12px\) \+ 16px\)\)\);/);
   });
 });
+
+describe('quest tracker header vs Goals chip', () => {
+  it('keeps the tracker at full width at 900px and below so the count and Q key do not spill over Goals', () => {
+    const rule = questCss.match(/@media \(max-width: 900px\) \{\s*\.quest-tracker:not\(\.is-collapsed\) \{\s*width:\s*min\(270px, calc\(100vw - 24px\)\);/);
+    expect(rule, 'full-width tracker rule for <=900px missing').not.toBeNull();
+    // It must come after the 220px rule so it wins the cascade.
+    const narrow = questCss.search(/width: min\(220px, calc\(100vw - 24px\)\)/);
+    expect(narrow).toBeGreaterThan(-1);
+    expect(questCss.indexOf(rule[0])).toBeGreaterThan(narrow);
+  });
+});

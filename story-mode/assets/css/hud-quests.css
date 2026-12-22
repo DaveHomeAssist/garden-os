@@ -334,6 +334,18 @@ body:has(#overlay-container > *) .quest-tracker {
   }
 }
 
+/* At 900px and below the tracker shrinks to 220px, but on touch the collapse
+   button is 44px and the header text is 12px, so the header's count and Q key
+   spilled out of the header and printed over the Goals chip (820x1180:
+   "QUESTS 0/" over the Goals badge; same on a phone with the status chip
+   open). Give the tracker its full 270px there, capped to the viewport. On
+   phones the tracker bar only shows while the status chip is open. */
+@media (max-width: 900px) {
+  .quest-tracker:not(.is-collapsed) {
+    width: min(270px, calc(100vw - 24px));
+  }
+}
+
 /* Phones: the tool hotbar (hud-controls.css: fixed, bottom 150px, left 10px,
    up to 354px wide, 58px tall) and the tracker's bottom-right slot share a
    row below ~600px, and the tracker covered hotbar slots 4-6 at 390px. Stack
