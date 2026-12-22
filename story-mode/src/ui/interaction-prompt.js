@@ -111,6 +111,52 @@ export function dodgeHudRects(box, size, hudRects, viewport, avoid = null) {
   return { left: best.left, top: best.top, moved: true };
 }
 
+/**
+ * Right edge (viewport px) of the area a prompt may use while a sheet is
+ * docked on the right (tablet/desktop Skills, Backpack, ... in
+ * #panel-container). Q-004: with Skills docked on a tablet, yard prompts such
+ * as "Tap Pet ARIA" were placed under the docked panel and hidden behind it.
+ * Returns null when no sheet is docked on the right (none open, or a phone
+ * bottom sheet), so placement is unchanged there.
+ */
+export function dockedRightPanelLeft(container, doc = globalThis.document) {
+  const origin = container?.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+  const host = container?.getBoundingClientRect?.();
+  const vw = host?.width || window.innerWidth || 0;
+  const vh = host?.height || window.innerHeight || 0;
+  if (!(vw > 0 && vh > 0)) return null;
+  let limit = null;
+  for (const sheet of doc?.querySelectorAll?.('#panel-container .panel-sheet') ?? []) {
+    if (!sheet.classList?.contains('is-open')) continue;
+    const r = visibleRect(sheet);
+    if (!r) continue;
+    const left = r.left - origin.left;
+    const right = r.right - origin.left;
+    const top = r.top - origin.top;
+    const bottom = r.bottom - origin.top;
+    // Docked right: hugs the right edge, sits in the right half, and spans
+    // most of the height. A bottom sheet (phones) spans the full width instead.
+    const dockedRight = right >= vw - EDGE * 2 && left > vw * 0.25 && left < vw
+      && (bottom - top) >= vh * 0.5;
+    if (dockedRight && (limit === null || left < limit)) limit = left;
+  }
+  return limit;
+}
+
+/**
+ * Keep a placed prompt inside the unobstructed viewport: never off the left
+ * edge (left >= EDGE) and, when a sheet is docked on the right, never under
+ * it. Pure: same inputs, same left.
+ */
+export function keepPromptClearOfDock(box, size, viewport, dockLeft) {
+  const w = Math.max(0, size?.width ?? 0);
+  const vw = viewport?.width ?? 0;
+  let maxLeft = Math.max(EDGE, vw - w - EDGE);
+  if (Number.isFinite(dockLeft)) maxLeft = Math.max(EDGE, Math.min(maxLeft, dockLeft - HUD_GAP - w));
+  const left = Math.min(Math.max(EDGE, box.left), maxLeft);
+  return { left, moved: left !== box.left };
+}
+
 const PROMPT_HUD_SELECTORS = [
   '#hud-pause', '#fab-backpack', '.tool-hud', '#season-calendar', '#hud-objective', '#hud-status-chip',
   '#hud-crops', '#hud .hud-score-wrap', '#hud-tokens', '#hud-season-icon', '#hud-chapter', '#hud-phase',
@@ -208,6 +254,41 @@ function createInteractionPrompt({ container, onActivate }) {
         delete button.dataset.hudDodge;
       }
     }
+    // Tablets/desktop with a right-docked sheet (Skills, Backpack): keep the
+    // prompt out from under the panel. Always keep it on screen (left >= EDGE).
+    const dockLeft = isPhoneViewport(viewport) ? null : dockedRightPanelLeft(container);
+    const kept = keepPromptClearOfDock(box, size, viewport, dockLeft);
+    if (kept.moved) box.left = kept.left;
+    let shifted = kept.moved && dockLeft !== null;
+    // Tablets/desktop: a prompt clamped to the left edge (or slid left off the
+    // docked sheet) can land under the left HUD cards (status card, objective
+    // line), which paint above it. Step it off those HUD boxes, then re-apply
+    // the dock/edge clamp. Phones already dodge the HUD above.
+    if (!isPhoneViewport(viewport)) {
+      const hud = promptHudRects(container);
+      const hitsHud = hud.some((r) => box.left < r.right && box.left + size.width > r.left
+        && box.top < r.bottom && box.top + size.height > r.top);
+      if (hitsHud) {
+        const open = { width: dockLeft ?? viewport.width, height: viewport.height };
+        const dodged = dodgeHudRects(box, size, hud, open, avoid);
+        if (dodged.moved) {
+          box.left = dodged.left;
+          box.top = dodged.top;
+          button.dataset.hudDodge = 'true';
+        } else {
+          delete button.dataset.hudDodge;
+        }
+        const again = keepPromptClearOfDock(box, size, viewport, dockLeft);
+        if (again.moved) {
+          box.left = again.left;
+          shifted = shifted || dockLeft !== null;
+        }
+      } else {
+        delete button.dataset.hudDodge;
+      }
+    }
+    if (shifted) button.dataset.dockShift = 'true';
+    else delete button.dataset.dockShift;
     button.classList.add('is-placed');
     button.dataset.placement = box.placement;
     button.style.left = `${Math.round(box.left)}px`;

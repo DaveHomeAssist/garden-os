@@ -32,10 +32,14 @@ body[data-design-language="field-kit"] .interaction-prompt.is-coarse {
 }
 
 /* placePromptClear() gives the box's top-left in px, already clear of the
-   character, so the centring transform is off. */
+   character, so the centring transform is off. Transform is not transitioned:
+   a placed prompt that appears from [hidden] otherwise holds the old centring
+   translate(-50%, ...) while its transform transition is pending, which drew
+   it half a width too far left (Q-004: off the left edge on tablets). */
 body[data-design-language="field-kit"] .interaction-prompt.is-placed,
 body[data-design-language="field-kit"] .interaction-prompt.is-placed.is-coarse {
   transform: none;
+  transition: opacity var(--hud-motion);
 }
 
 body[data-design-language="field-kit"] .interaction-prompt__hint {

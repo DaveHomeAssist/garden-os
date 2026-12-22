@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createInteractionPrompt, dodgeHudRects, isPhoneViewport, placePromptClear } from './interaction-prompt.js';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { createInteractionPrompt, dockedRightPanelLeft, dodgeHudRects, isPhoneViewport, keepPromptClearOfDock, placePromptClear } from './interaction-prompt.js';
 
 beforeEach(() => {
   document.body.innerHTML = '<div id="app"></div>';
@@ -147,5 +151,87 @@ describe('dodgeHudRects (phone prompt must not sit on HUD buttons)', () => {
     expect(isPhoneViewport({ width: 844, height: 390 })).toBe(true);
     expect(isPhoneViewport({ width: 1280, height: 720 })).toBe(false);
     expect(isPhoneViewport({ width: 820, height: 1180 })).toBe(false);
+  });
+});
+
+describe('keepPromptClearOfDock (Q-004: tablet Skills dock clips yard prompts)', () => {
+  // 820x1180 portrait tablet, Skills docked at x 480-820.
+  const portrait = { width: 820, height: 1180 };
+  // 1180x820 landscape tablet, Skills docked at x 840-1180.
+  const landscape = { width: 1180, height: 820 };
+
+  it('moves "Tap Pet ARIA" out from under the docked Skills panel at 820x1180', () => {
+    const aria = { width: 122, height: 46 };
+    const out = keepPromptClearOfDock({ left: 631, top: 150 }, aria, portrait, 480);
+    expect(out.moved).toBe(true);
+    expect(out.left + aria.width).toBeLessThanOrEqual(480 - 6);
+    expect(out.left).toBeGreaterThanOrEqual(6);
+  });
+
+  it('moves a prompt that runs under the docked panel at 1180x820', () => {
+    const can = { width: 253, height: 46 };
+    const out = keepPromptClearOfDock({ left: 921, top: 375 }, can, landscape, 840);
+    expect(out.moved).toBe(true);
+    expect(out.left + can.width).toBeLessThanOrEqual(840 - 6);
+  });
+
+  it('leaves a prompt that is already clear of the docked panel where it is', () => {
+    const out = keepPromptClearOfDock({ left: 120, top: 150 }, { width: 240, height: 46 }, landscape, 840);
+    expect(out).toEqual({ left: 120, moved: false });
+  });
+
+  it('clamps to the left edge (left >= EDGE) instead of pushing the prompt off screen', () => {
+    // Prompt wider than the space left of the dock: stays at the left edge.
+    const wide = { width: 500, height: 46 };
+    const out = keepPromptClearOfDock({ left: 300, top: 150 }, wide, portrait, 480);
+    expect(out.left).toBe(6);
+    const neg = keepPromptClearOfDock({ left: -115, top: 150 }, { width: 243, height: 46 }, landscape, null);
+    expect(neg.left).toBe(6);
+  });
+
+  it('without a docked panel only keeps the prompt inside the viewport', () => {
+    const size = { width: 243, height: 46 };
+    expect(keepPromptClearOfDock({ left: 1000, top: 10 }, size, landscape, null).left).toBe(1180 - 243 - 6);
+    expect(keepPromptClearOfDock({ left: 16, top: 10 }, size, landscape, null)).toEqual({ left: 16, moved: false });
+  });
+});
+
+describe('dockedRightPanelLeft', () => {
+  function mount(sheetRect, viewport) {
+    document.body.innerHTML = '<div id="viewport"></div><div id="panel-container"><div id="backpack-panel" class="panel-sheet is-open"></div></div>';
+    const host = document.getElementById('viewport');
+    host.getBoundingClientRect = () => ({ left: 0, top: 0, width: viewport.width, height: viewport.height, right: viewport.width, bottom: viewport.height });
+    const sheet = document.getElementById('backpack-panel');
+    sheet.getBoundingClientRect = () => ({ ...sheetRect, width: sheetRect.right - sheetRect.left, height: sheetRect.bottom - sheetRect.top });
+    return host;
+  }
+
+  it('returns the left edge of a right-docked Skills sheet on a tablet', () => {
+    const host = mount({ left: 480, right: 820, top: 0, bottom: 1180 }, { width: 820, height: 1180 });
+    expect(dockedRightPanelLeft(host)).toBe(480);
+  });
+
+  it('ignores a phone bottom sheet and a closed sheet', () => {
+    const host = mount({ left: 0, right: 390, top: 420, bottom: 844 }, { width: 390, height: 844 });
+    expect(dockedRightPanelLeft(host)).toBeNull();
+    const host2 = mount({ left: 840, right: 1180, top: 0, bottom: 820 }, { width: 1180, height: 820 });
+    document.getElementById('backpack-panel').classList.remove('is-open');
+    expect(dockedRightPanelLeft(host2)).toBeNull();
+  });
+
+  it('returns null when no sheet is open', () => {
+    document.body.innerHTML = '<div id="viewport"></div><div id="panel-container"></div>';
+    expect(dockedRightPanelLeft(document.getElementById('viewport'))).toBeNull();
+  });
+});
+
+describe('placed prompt transform (Q-004 left-edge clip)', () => {
+  it('does not transition transform on a placed prompt, so it never holds the centring translate', () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../assets/css/hud-interactions.css'), 'utf8');
+    const rule = css.match(/\.interaction-prompt\.is-placed\.is-coarse\s*\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/transform:\s*none/);
+    expect(rule[1]).toMatch(/transition:\s*opacity/);
+    expect(rule[1]).not.toMatch(/transition:[^;]*transform/);
   });
 });
