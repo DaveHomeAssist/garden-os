@@ -17,23 +17,23 @@
 
 ## Phase A: Phase 3 bug fixes
 
-- [ ] **Q-001** — Re-verify the Phase 3 bugs (Q-002..Q-005) on current `main` (proposed)
-  - `status:` `claimed`
+- [x] **Q-001** — Re-verify the Phase 3 bugs (Q-002..Q-005) on current `main` (proposed)
+  - `status:` `done`
   - `claimed_by:` `grokbot:grow-light`
   - `claimed_at:` `2026-12-21T23:47:51-05:00`
   - `lease_until:` `2026-12-22T01:47:51-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `main` (verification only, no code change)
   - `done_when:` Each of Q-002..Q-005 is confirmed still present or already fixed on current `main`, with evidence recorded in that task's `notes:`.
-  - `notes:` Phase 1 findings are from `0ab7b9c` (Dec 14). Later commits `0ab7b9c` (Dec 10, ARIA) and `9e7fbf9` (Dec 16, walk-up prompts in every season phase) may have changed them. Verification only; no product code change.
+  - `notes:` Verified Dec 21, 2026 ~11:48-11:54 PM ET on local `8bad649` (vite dev, port 4328, headless Chromium under the shared browser lock). vitest 174 files / 1520 tests passed. Results: Q-002 fixed; Q-003 still reproduces; Q-004 still reproduces; Q-005 no itemized mismatch found, differences are the documented locked-zone fallback. Evidence in /workspace/gl30-queue/.
 
-- [ ] **Q-002** — ARIA tap-to-walk stalls at the bed fence (Medium, phone)
-  - `status:` `open`
+- [x] **Q-002** — ARIA tap-to-walk stalls at the bed fence (Medium, phone)
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `main`
   - `done_when:` A normal tap on ARIA walks the gardener to her and Pet ARIA appears, at 390x844 and on desktop.
-  - `notes:` Dec 14 on `0ab7b9c`: tap registered as inspect:aria, but the walk went straight and stopped at z=2.55 (ARIA at z=-2.9). Needs a path around the bed or a longer reach. Recheck via Q-001 first. Pathing may touch Scaler files; hand off rather than edit them.
+  - `notes:` Fixed on current main (verified by Q-001, Dec 21, 2026). Phone 390x844 touch: tap on ARIA registered inspect:aria, gardener walked around the bed from (0, 2.55) to (1.26, -2.79), petting=true, `Tap Pet ARIA` prompt and ARIA card with Pet ARIA shown. Desktop 1280x800 click: walked around the bed to (1.96, -2.75), `E Pet ARIA` prompt shown (distance 0.97). No stall at z=2.55.
 
 - [ ] **Q-003** — Tablet quest tracker header overlaps the Goals chip
   - `status:` `open`
@@ -42,7 +42,7 @@
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` "QUESTS" header and "Goals" chip are both readable at tablet sizes (820x1180 portrait and 1180x820 landscape), with a regression test.
-  - `notes:` Found Dec 14 on live `0ab7b9c` at 820x1180 touch in the yard; not seen at 390x844. Recheck via Q-001 first.
+  - `notes:` Still reproduces (verified by Q-001, Dec 21, 2026) at 820x1180 touch in the yard: `.quest-tracker__count` (0/3) spans x 658-683 and `.quest-tracker__goals` (Goals 0/51) spans x 669-751, overlapping ~14 px; screenshot shows `QUESTS 0/` over the Goals leaf badge, garbled. 1180x820 landscape is clean (count ends x 986, Goals starts x 1020). Fix hint: in portrait tablet the tracker header row is too narrow for label + count + Q key + Goals chip.
 
 - [ ] **Q-004** — Tablet Skills dock clips yard prompts
   - `status:` `open`
@@ -51,7 +51,7 @@
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` With Skills docked on tablet, yard prompts (Enter Cottage, Inspect Cottage Doorstep Pots, Cottage, Rain Barrel) stay fully on screen, legible and tappable, and the objective banner does not run under the docked panel.
-  - `notes:` Dec 14 at 1180x820: not reproduced as filed, but Enter Cottage prompt extended 73 px past the left edge and the objective banner ran under the docked panel. Recheck via Q-001 first.
+  - `notes:` Still reproduces in part (verified by Q-001, Dec 21, 2026), Skills docked. 1180x820: `Tap Inspect Cedar Wheelbarrow` prompt spans x -115 to 128, 115 px off the left edge. 820x1180: `Tap Pet ARIA` prompt (x 631-753) lies inside the docked Skills panel (x 480-820), so it is hidden behind it. Objective banner was not under the panel at either size (ends x 370 / 379 vs panel start x 480 / 840).
 
 - [ ] **Q-005** — NPC schedule mismatches
   - `status:` `open`
@@ -60,7 +60,7 @@
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` NPC presence in the Village and yard matches the NPC schedule data for each time/season slot, with a test covering the mismatches found.
-  - `notes:` Listed under "To build" on the one-world plan page (phased plan Phase 3). Exact mismatches not itemized there; Q-001 records what is found.
+  - `notes:` Checked by Q-001 (Dec 21, 2026) on `8bad649`: audited `data/npcs.js` schedules vs `resolveNpcPresence` for all 7 NPCs x 4 seasons, Story and Sandbox. Differences: Maya spring/summer (meadow), Old Gus fall/winter (forest_edge), Maya fall (market_square), Lila winter (greenhouse), Maya winter (no schedule) all stand in the Village instead. `npc-presence.js` documents this as the intended fallback when the scheduled zone is locked. The plan pages name no specific mismatch. npc-presence tests pass. Stays open until the intended schedule source is confirmed; not a confirmed defect.
 
 - [ ] **Q-006** — Clover Street dead end at x=41 (Meadow seam)
   - `status:` `blocked`
