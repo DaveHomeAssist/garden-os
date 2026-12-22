@@ -174,10 +174,10 @@
 ## Proposed housekeeping
 
 - [ ] **Q-017** — Review unmerged branch `claude/walter-slow-gpu-1221` (`d18ffc0`) (proposed)
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-22T01:39:01-05:00`
+  - `lease_until:` `2026-12-22T03:39:01-05:00`
   - `branch_or_pr:` `claude/walter-slow-gpu-1221`
   - `done_when:` Review recorded: whether `d18ffc0` ("Let the Village e2e GPU gates pass on a slow-GPU runner") is correct and should land, and whether it touches workflows or Scaler files.
   - `notes:` CI on `d18ffc0` green (Tests 50811303591, Dec 21). Review only unless landing is clearly safe and in lane.
