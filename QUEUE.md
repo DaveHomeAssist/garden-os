@@ -96,10 +96,10 @@
 ## Phase D: Phase 5 quests and docs
 
 - [ ] **Q-009** — Confirm and wire any remaining D7 dead-end quests
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-22T01:32:28-05:00`
+  - `lease_until:` `2026-12-22T03:32:28-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` Every quest in the quest deck can be completed or shows a next step; any remaining dead ends are listed with evidence (and fixed if in Grow Light's lane).
   - `notes:` D7 is recorded as done earlier; this is a verification pass.
