@@ -183,10 +183,10 @@
   - `notes:` CI on `d18ffc0` green (Tests 50811303591, Dec 21). Review only unless landing is clearly safe and in lane.
 
 - [ ] **Q-018** — Verify planner short crop ID conversion (proposed)
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-22T01:34:21-05:00`
+  - `lease_until:` `2026-12-22T03:34:21-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` Confirmed whether the planner normalizes legacy short crop IDs (tom, bas, let, rad, ...) to `specs/CROP_SCORING_DATA.json` IDs at runtime, with evidence.
   - `notes:` From Garden OS daily run 2026-12-21 (B2/B3).
