@@ -125,10 +125,10 @@
   - `notes:` Blocked: needs a physical phone; perf is Scaler's lane.
 
 - [ ] **Q-012** — Festival Grounds quiet state
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-22T01:41:21-05:00`
+  - `lease_until:` `2026-12-22T03:41:21-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` Festival Grounds shows its quiet (no-event) state correctly when no festival is running, verified on phone and desktop.
   - `notes:` Phased plan Phase 6. Confirm current behavior first.
