@@ -105,10 +105,10 @@
   - `notes:` Verified Dec 22, 2026 ~1:35 AM ET on `main` `cdf515e`: no remaining dead ends. The deck has 40 quests (25 story + 15 town errands). `quest-deadend-audit.test.js` (data-level D7 audit, all 40 quests incl. the 12 original dead ends by name, zone reachability, standable sites/spots/NPC slots/exits, recipe unlocks) and `quest-deadend-guard.test.js` (headless playthrough accepts and turns in every quest, gus_frost timed guard, reward content check) pass: 50/50. `quest-playthrough` and both `quest-reachability-*` suites pass. Remaining gap, not a dead end: 18 quests list rewards with no crop or item behind them (`REWARD_CONTENT_PENDING`, e.g. seed:heritage_pepper, item:honey_jar, item:legendary_trowel_recipe); turn-in still succeeds and grants a generic placeholder item or an unlock id. Those wait on a content decision from Dave (as #112 recorded). npm test 174 files / 1530 tests passed; npm run build passed.
 
 - [ ] **Q-010** — Write world-map docs for the repo
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-22T01:36:39-05:00`
+  - `lease_until:` `2026-12-22T03:36:39-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` A repo doc describes the world map (zones, seams, exits, gates) as built, consistent with `specs/WORLD_MAP.json` and the Oaklyn world plan.
   - `notes:` The plan says "scrubbed, no home details"; follow Dave's Dec 15 privacy rule instead: real Oaklyn streets and places stay, only his house numbers or markers of his house are off-limits, and his personal email stays off public surfaces.
