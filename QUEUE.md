@@ -18,10 +18,10 @@
 ## Phase A: Phase 3 bug fixes
 
 - [ ] **Q-001** — Re-verify the Phase 3 bugs (Q-002..Q-005) on current `main` (proposed)
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-21T23:47:51-05:00`
+  - `lease_until:` `2026-12-22T01:47:51-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` Each of Q-002..Q-005 is confirmed still present or already fixed on current `main`, with evidence recorded in that task's `notes:`.
   - `notes:` Phase 1 findings are from `0ab7b9c` (Dec 14). Later commits `0ab7b9c` (Dec 10, ARIA) and `9e7fbf9` (Dec 16, walk-up prompts in every season phase) may have changed them. Verification only; no product code change.
