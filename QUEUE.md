@@ -45,10 +45,10 @@
   - `notes:` Fixed in `c90d634` (Dec 22, 2026 ~12:23 AM ET): at 900px and below the tracker was 220px wide, so on touch (44px collapse button, 12px header text) the header count and Q key spilled over the Goals chip. `assets/css/hud-quests.css` now keeps the tracker at min(270px, 100vw - 24px) at <=900px; regression test added in `quest-tracker-layout.test.js`. Local Playwright bounding boxes, header children vs Goals chip overlap: 820x1180 none (Q key ends x 665, Goals starts x 669; before, count 658-683 overlapped Goals 669-751), 1180x820 none, 1280x800 none, 768x1024 none, 390x844 none (tracker bar hidden until the status chip opens; with it open: Q key ends x 235, Goals starts x 239; before, count 228-253 overlapped Goals from x 239), 844x390 landscape phone with status open none (Q key ends x 689, Goals starts x 693). Screenshots show QUESTS 0/3, Q and Goals 0/51 all readable. npm test 174 files / 1521 tests passed; npm run build passed.
 
 - [ ] **Q-004** — Tablet Skills dock clips yard prompts
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-22T00:23:52-05:00`
+  - `lease_until:` `2026-12-22T02:23:52-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` With Skills docked on tablet, yard prompts (Enter Cottage, Inspect Cottage Doorstep Pots, Cottage, Rain Barrel) stay fully on screen, legible and tappable, and the objective banner does not run under the docked panel.
   - `notes:` Still reproduces in part (verified by Q-001, Dec 21, 2026), Skills docked. 1180x820: `Tap Inspect Cedar Wheelbarrow` prompt spans x -115 to 128, 115 px off the left edge. 820x1180: `Tap Pet ARIA` prompt (x 631-753) lies inside the docked Skills panel (x 480-820), so it is hidden behind it. Objective banner was not under the panel at either size (ends x 370 / 379 vs panel start x 480 / 840).
