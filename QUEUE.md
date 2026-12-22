@@ -182,14 +182,14 @@
   - `done_when:` Review recorded: whether `d18ffc0` ("Let the Village e2e GPU gates pass on a slow-GPU runner") is correct and should land, and whether it touches workflows or Scaler files.
   - `notes:` CI on `d18ffc0` green (Tests 50811303591, Dec 21). Review only unless landing is clearly safe and in lane.
 
-- [ ] **Q-018** — Verify planner short crop ID conversion (proposed)
-  - `status:` `claimed`
+- [x] **Q-018** — Verify planner short crop ID conversion (proposed)
+  - `status:` `done`
   - `claimed_by:` `grokbot:grow-light`
   - `claimed_at:` `2026-12-22T01:34:21-05:00`
   - `lease_until:` `2026-12-22T03:34:21-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `main` (verification only, no code change)
   - `done_when:` Confirmed whether the planner normalizes legacy short crop IDs (tom, bas, let, rad, ...) to `specs/CROP_SCORING_DATA.json` IDs at runtime, with evidence.
-  - `notes:` From Garden OS daily run 2026-12-21 (B2/B3).
+  - `notes:` Verified Dec 22, 2026 ~1:45 AM ET on `main`: the planner does NOT rewrite legacy short IDs; it resolves them through aliases at runtime. `garden-planner-v5.html` defines `LEGACY_CROP_IDS` (tom->cherry_tom, bas->basil, let->lettuce, rad->radish, car->carrot, pep->pepper, cuc->slicing_cucumber, kal->kale, oni->onion, spi->spinach, chv->chives, mar->marigold) and `normalizeCatalogPayload` copies each spec crop onto its short alias key in `CROPS`, so `getCrop(shortId)` returns the spec crop. Local browser check (static server port 4328, Playwright): seeded `gos.bed.q018-legacy` with the 12 short IDs plus `cherry_tom`; after reload the stored IDs were unchanged (still tom, bas, let, ...), every cell rendered its spec crop name and a suitability score (e.g. r0c0 tom -> "Cherry Tomato (climbing) ... suitability 8.2 of 10", r0c2 let -> "Leaf Lettuce"), and no "Unknown crop" appeared. Side finding, not changed: because the aliases stay in `CROPS`, the bed edit toolbar lists some crops twice (Carrots, Kale, Slicing Cucumber, Leaf Lettuce, Spinach, Onions, Basil, Peppers, Marigold, Cherry Tomato). Evidence: /workspace/gl30-queue/q018-planner.png, q018.mjs.
 
 ---
 
