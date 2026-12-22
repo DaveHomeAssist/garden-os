@@ -1,0 +1,301 @@
+{
+  "schemaVersion": "1.0",
+  "id": "garden-os",
+  "name": "Garden OS",
+  "tagline": "A local-first raised-bed planning and story system.",
+  "shortDescription": "Garden OS combines browser-based raised-bed planning tools with a 12-chapter 3D garden story set in Oaklyn, New Jersey. The root tools run entirely in the browser; Story Mode keeps local offline saves and can also use an optional signed authority service. It is live on GitHub Pages and embedded at mixmash.games/garden/.",
+  "targetAudience": "TBD",
+  "status": "TBD",
+  "version": "Story Mode 0.1.0 (story-mode/package.json)",
+  "techStack": [
+    "HTML5, CSS3 and JavaScript",
+    "Vendored React 18.3.1 for the active v5 root surfaces",
+    "Three.js 0.180 for Story Mode",
+    "Vite 7 and Vitest 4 (Story Mode build and unit tests)",
+    "Playwright (browser regression, e2e and live smoke tests)",
+    "localStorage and file persistence for root tools; IndexedDB with local fallback for Story Mode",
+    "JSON Schema data contract (gos-schema.json)",
+    "Service worker PWA (sw.js)",
+    "Cloudflare Worker bug reporter (workers/bug-reporter)",
+    "GitHub Pages deployment via GitHub Actions"
+  ],
+  "platforms": [
+    "Web browser (desktop)",
+    "Web browser (tablet and phone)",
+    "Installable PWA"
+  ],
+  "testedEnvironments": [
+    "Headless Chromium via Playwright at desktop 1280x800, tablet 820x1180 and 1180x820, and phone 390x844 touch (queue verification, Dec 21-22, 2026)",
+    "Story Mode Vitest suite: 174 files / 1,530 tests passed on main 4bd863b (Dec 22, 2026)",
+    "GitHub-hosted ubuntu-latest CI with Node 22 (test.yml and pages.yml)",
+    "Physical phone checks: TBD (pending)"
+  ],
+  "pricing": {
+    "model": "TBD",
+    "price": "TBD",
+    "details": "TBD"
+  },
+  "license": "All rights reserved (LICENSE: not licensed for reuse, modification, or redistribution). README says \"MIT (project-level convention)\"; the two conflict.",
+  "links": {
+    "repo": "https://github.com/DaveHomeAssist/garden-os",
+    "docs": "https://davehomeassist.github.io/garden-os/docs/HOW_TO_PLAY_3D.md",
+    "download": "TBD",
+    "homepage": "https://davehomeassist.github.io/garden-os/",
+    "issues": "https://github.com/DaveHomeAssist/garden-os/issues"
+  },
+  "features": [
+    {
+      "benefit": "Explainable bed scoring",
+      "detail": "The Inspect tab shows a \"Why this score?\" breakdown across sun fit, support fit, shade tolerance, access fit, seasonal fit, structural bonus and adjacency effects, and names the limiting factor for the selected crop and cell."
+    },
+    {
+      "benefit": "What-If trials and experiments",
+      "detail": "Active v5 Beds What-If trials make no persistent writes before Apply. Cross-bed A/B experiments keep immutable baselines, dated observations and read-only Planner summaries."
+    },
+    {
+      "benefit": "Seasonal Planner and garden journal",
+      "detail": "garden-planner-v5.html plans the season, garden-doctor-v5.html triages plant symptoms, and journal.html is a local-first garden journal."
+    },
+    {
+      "benefit": "12-chapter 3D Story Mode",
+      "detail": "A Three.js campaign with three local save slots plus export and import. Story Mode also offers Free Play and Story Planner, which are session-only."
+    },
+    {
+      "benefit": "Open 3D world",
+      "detail": "Walk from the backyard into the Village and other zones across 8 mapped zones. The World Map offers fast travel only to places the save has already visited."
+    },
+    {
+      "benefit": "Quests and neighbors",
+      "detail": "The quest deck has 40 quests (25 story quests and 15 town errands from four street neighbors). A dead-end audit and headless playthrough pass for all 40."
+    },
+    {
+      "benefit": "Workspace backup",
+      "detail": "Export and import workspaces as .gos.json files, with export-only reasoned summaries."
+    },
+    {
+      "benefit": "Installable and offline-capable",
+      "detail": "Shared PWA registration with verified service-worker activation and offline Home reload. Light is the default theme, with a user-selectable light/dark toggle shared across public routes."
+    },
+    {
+      "benefit": "In-game bug reports",
+      "detail": "Story Mode sends player bug reports to a Cloudflare Worker that opens labeled GitHub issues on DaveHomeAssist/garden-os."
+    }
+  ],
+  "media": [
+    {
+      "type": "screenshot",
+      "src": "https://davehomeassist.github.io/garden-os/docs/perf/yard-1125/after-desktop-dpr2-auto-yard.jpg",
+      "caption": "Story Mode backyard in March, Planning phase, desktop view (captured Nov 25, 2026).",
+      "alt": "Story Mode backyard with the raised bed, the gardener, a dog, the season card, the current objective and the quest tracker"
+    },
+    {
+      "type": "screenshot",
+      "src": "https://davehomeassist.github.io/garden-os/docs/art-review/calvin-scan-1123/after-yard-phone.jpg",
+      "caption": "Story Mode backyard on a phone-sized screen (captured Nov 23, 2026).",
+      "alt": "Portrait phone view of the Story Mode backyard with touch controls and the raised bed"
+    }
+  ],
+  "systemRequirements": {
+    "minimum": {
+      "os": "TBD",
+      "cpu": "TBD",
+      "ram": "TBD",
+      "storage": "TBD",
+      "dependencies": "A modern web browser (README). WebGL support for Story Mode: TBD"
+    },
+    "recommended": {
+      "os": "TBD",
+      "cpu": "TBD",
+      "ram": "TBD",
+      "storage": "TBD",
+      "dependencies": "TBD"
+    }
+  },
+  "quickStart": [
+    {
+      "title": "Play in the browser",
+      "detail": "No install or build is needed for the live site.",
+      "code": "https://davehomeassist.github.io/garden-os/",
+      "language": "text"
+    },
+    {
+      "title": "Run locally",
+      "detail": "Clone the repo and open index.html in a modern browser. The Beds editor is garden-painting.html and the seasonal Planner is garden-planner-v5.html.",
+      "code": "git clone https://github.com/DaveHomeAssist/garden-os.git\ncd garden-os",
+      "language": "bash"
+    },
+    {
+      "title": "Run Story Mode in development",
+      "detail": "Story Mode is a Vite app in story-mode/.",
+      "code": "cd story-mode\nnpm ci\nnpm run dev",
+      "language": "bash"
+    },
+    {
+      "title": "Run the predeploy checks",
+      "detail": "Installs Story Mode dependencies and Playwright Chromium, then runs the full verifier.",
+      "code": "cd story-mode && npm ci\nnpx playwright install chromium\ncd ..\nnode scripts/verify-all.mjs",
+      "language": "bash"
+    }
+  ],
+  "roadmap": {
+    "now": [
+      {
+        "title": "Recover the printable garden plan on the active v5 bed contract",
+        "status": "planned",
+        "note": "Listed in the README Roadmap."
+      },
+      {
+        "title": "Festival Grounds quiet state between festivals",
+        "status": "blocked",
+        "note": "Queue Q-012, waiting on a Scaler (3D) handoff."
+      },
+      {
+        "title": "Tutorial island starter steps in free roam",
+        "status": "blocked",
+        "note": "Queue Q-008, needs Scaler's island chunk first."
+      }
+    ],
+    "next": [
+      {
+        "title": "Re-plan the live weather coach with explicit privacy, cache, offline, CSP and permission behavior",
+        "status": "planned",
+        "note": "Listed in the README Roadmap."
+      },
+      {
+        "title": "Physical phone checks: 30 fps, cottage and garden return loop, Galaxy Note 20 crossword",
+        "status": "blocked",
+        "note": "Queue Q-011, Q-014 and Q-015 need physical devices."
+      },
+      {
+        "title": "Clover Street east end at x=41: crossing on by default, or a sign or gate",
+        "status": "blocked",
+        "note": "Queue Q-006, waiting on Dave's decision."
+      }
+    ],
+    "later": [
+      {
+        "title": "Close the remaining Story Mode window-SFX backlog item",
+        "status": "planned",
+        "note": "Listed in the README Roadmap."
+      },
+      {
+        "title": "Journal and game backup restores across origins",
+        "status": "blocked",
+        "note": "Queue Q-016, waits on Dave's D4/D9 subdomain cutover decision."
+      }
+    ]
+  },
+  "knownIssues": [
+    {
+      "summary": "Festival Grounds have no quiet state between festivals. They are closed when no festival runs, and a save that loads standing there draws the garden scene while the minimap says FESTIVAL GROUNDS.",
+      "workaround": "TBD",
+      "severity": "TBD"
+    },
+    {
+      "summary": "In default play, Clover Street ends at x=41. Walking from the Village into the Meadow there works only behind an opt-in URL flag.",
+      "workaround": "Turn on the opt-in flag in the Story Mode URL (see CHANGELOG). Whether default play gets the crossing or a sign is an open decision.",
+      "severity": "TBD"
+    },
+    {
+      "summary": "18 of the 40 quests list rewards with no crop or item behind them. Turn-in still succeeds and grants a generic placeholder item or an unlock id.",
+      "workaround": "None; waits on a content decision.",
+      "severity": "low"
+    },
+    {
+      "summary": "The planner resolves legacy short crop IDs through aliases, so 10 crops appear twice in the bed edit toolbar.",
+      "workaround": "TBD",
+      "severity": "low"
+    },
+    {
+      "summary": "Multiplayer is not in this release, and online sign-in and cloud save are off.",
+      "workaround": "TBD",
+      "severity": "TBD"
+    }
+  ],
+  "changelog": [
+    {
+      "version": "Unreleased",
+      "date": "TBD",
+      "added": [
+        "Gold ring on the ground where you tap or click to walk in the Village",
+        "Missing sounds restored: petting ARIA or Calvin, the cheer emote, planting, watering, harvesting and other garden actions",
+        "Lettered signs and gold rings at the Village's four stations (Seed Stand, Seed Box, Tool Shed, Compost Bin)",
+        "Minimap markers with a house for your garden and letters for each station",
+        "Your Cottage card and node on the World Map",
+        "Cottage hearth, sun and room light that follow the season",
+        "Opt-in walk from the Village into the Sun-drenched Meadow without a loading fade (opt-in URL flag)",
+        "ARIA, a calico cat in the backyard you can pet",
+        "Skills tab in the Backpack",
+        "Playable Your Cottage interior"
+      ],
+      "changed": [
+        "Story set in Oaklyn, New Jersey instead of South Philadelphia; the summer track is now \"Oaklyn Sun\"",
+        "Less cluttered Story Mode HUD, most of all on phones",
+        "Village camera turns to follow the gardener while walking",
+        "Neighborhood houses, notice board, oak, forage and neighbors moved onto the Village street; fast travel only offers places already visited",
+        "Story and Sandbox now play by the same rules",
+        "Story slots and the Free Play world share one save"
+      ],
+      "fixed": [
+        "Phone walk-up prompt steps aside from the \"Back to village\" button and other HUD buttons",
+        "Walk-up prompts show in every season phase while you can move",
+        "HUD overlaps on desktop and tablets",
+        "Zone minimap North badge, tree icons and foraging spots",
+        "Story Mode market loop that made free credits by buying and selling across seasons",
+        "Story Mode travel snapping back when an earlier save confirmation arrived late"
+      ]
+    },
+    {
+      "version": "Unversioned: Story Mode Pages recovery, save durability, and release hardening",
+      "date": "2026-09-06",
+      "added": [
+        "Transparent Story Mode crop textures for cherry tomato, carrot, onion, bush beans and peas",
+        "Export Save Backup and Import Save Backup in the Story Mode pause menu",
+        "Export Reports button on the Story Mode Bug Reports sheet"
+      ],
+      "changed": [
+        "Hardened the public authority API: 64KB request body cap, input validation, expiring session keys, capped ledger, per-caller rate limit and optional origin allowlist"
+      ],
+      "fixed": [
+        "Story Mode context-menu release gate made reliable after viewport resize",
+        "Crop-count regression assertions updated to the 51-crop roster",
+        "scripts/verify-all.mjs runs on Windows"
+      ]
+    },
+    {
+      "version": "Planner v4.5",
+      "date": "2026-04-22",
+      "added": [
+        "Today's Garden Coach: live Open-Meteo forecasts, a frost alert banner, and a Today task panel with Mark done, Snooze and Undo",
+        "Persistent weather site settings with City, ST lookup and fallback"
+      ],
+      "changed": [
+        "Refactored the world into 8 zones behind a shared contract module"
+      ],
+      "fixed": [
+        "TBD"
+      ]
+    }
+  ],
+  "support": {
+    "contact": "TBD",
+    "docsUrl": "https://davehomeassist.github.io/garden-os/docs/HOW_TO_PLAY_3D.md",
+    "issuesUrl": "https://github.com/DaveHomeAssist/garden-os/issues"
+  },
+  "contributing": {
+    "summary": "TBD",
+    "url": "TBD"
+  },
+  "tags": [
+    "gardening",
+    "raised beds",
+    "planner",
+    "3D game",
+    "Story Mode",
+    "Three.js",
+    "PWA",
+    "local-first",
+    "web app"
+  ],
+  "updatedAt": "2026-12-22"
+}
