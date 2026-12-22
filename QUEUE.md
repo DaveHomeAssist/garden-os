@@ -44,14 +44,14 @@
   - `done_when:` "QUESTS" header and "Goals" chip are both readable at tablet sizes (820x1180 portrait and 1180x820 landscape), with a regression test.
   - `notes:` Fixed in `c90d634` (Dec 22, 2026 ~12:23 AM ET): at 900px and below the tracker was 220px wide, so on touch (44px collapse button, 12px header text) the header count and Q key spilled over the Goals chip. `assets/css/hud-quests.css` now keeps the tracker at min(270px, 100vw - 24px) at <=900px; regression test added in `quest-tracker-layout.test.js`. Local Playwright bounding boxes, header children vs Goals chip overlap: 820x1180 none (Q key ends x 665, Goals starts x 669; before, count 658-683 overlapped Goals 669-751), 1180x820 none, 1280x800 none, 768x1024 none, 390x844 none (tracker bar hidden until the status chip opens; with it open: Q key ends x 235, Goals starts x 239; before, count 228-253 overlapped Goals from x 239), 844x390 landscape phone with status open none (Q key ends x 689, Goals starts x 693). Screenshots show QUESTS 0/3, Q and Goals 0/51 all readable. npm test 174 files / 1521 tests passed; npm run build passed.
 
-- [ ] **Q-004** — Tablet Skills dock clips yard prompts
-  - `status:` `claimed`
+- [x] **Q-004** — Tablet Skills dock clips yard prompts
+  - `status:` `done`
   - `claimed_by:` `grokbot:grow-light`
   - `claimed_at:` `2026-12-22T00:23:52-05:00`
   - `lease_until:` `2026-12-22T02:23:52-05:00`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `main` `45b172c`
   - `done_when:` With Skills docked on tablet, yard prompts (Enter Cottage, Inspect Cottage Doorstep Pots, Cottage, Rain Barrel) stay fully on screen, legible and tappable, and the objective banner does not run under the docked panel.
-  - `notes:` Still reproduces in part (verified by Q-001, Dec 21, 2026), Skills docked. 1180x820: `Tap Inspect Cedar Wheelbarrow` prompt spans x -115 to 128, 115 px off the left edge. 820x1180: `Tap Pet ARIA` prompt (x 631-753) lies inside the docked Skills panel (x 480-820), so it is hidden behind it. Objective banner was not under the panel at either size (ends x 370 / 379 vs panel start x 480 / 840).
+  - `notes:` Fixed in `45b172c` (Dec 22, 2026 ~1:20 AM ET). Cause of the left clip: a placed prompt appearing from `[hidden]` kept the old centring `translate(-50%, -105%)` while its transform transition stayed pending (style `left: 6px`, drawn at x -114), so it sat half a width too far left. `hud-interactions.css` no longer transitions transform on `.is-placed`. Cause of the panel overlap: placement used the full viewport width. `interaction-prompt.js` now finds a right-docked sheet in `#panel-container` (`dockedRightPanelLeft`) and clamps the prompt to the open area (`keepPromptClearOfDock`, left >= 6 and right <= dock left - 6); on tablet/desktop a prompt that then sits under the left HUD cards (status card, objective line) steps off them with `dodgeHudRects`. 9 unit tests added. Local Playwright (touch, Skills docked, vite port 4328): 1180x820, 19 samples over Garden Tool Corner, Cedar Wheelbarrow, Enter Cottage, Fence-Post Birdhouse, Copper Watering Can: min left 6, max right 834 vs panel left 840, 0 transformed, 0 covered; Birdhouse and Watering Can shifted left of the panel (right edge 834). 820x1180: `Tap Pet ARIA` at x 352-474 vs panel left 480 (before x 631-753, behind the panel), fully visible in screenshot. Objective banner ends x 377 / 368, clear of the panel. npm test 174 files / 1530 tests passed; npm run build passed.
 
 - [ ] **Q-005** — NPC schedule mismatches
   - `status:` `open`
