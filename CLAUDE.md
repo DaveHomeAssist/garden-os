@@ -1,5 +1,7 @@
 # Garden OS — Agent Instructions
 
+Work queue: [QUEUE.md](QUEUE.md) (Dec 21, 2026 - Jan 4, 2027). Claim tasks with the cross-agent protocol in `/home/box/Dave/queues/CLAIM-PROTOCOL.md`.
+
 ## Project Overview
 
 Browser-based garden planning game and tool suite. Deterministic crop scoring engine, season simulator, character dialogue system, and a set of standalone planning tools.
