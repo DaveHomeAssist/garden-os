@@ -36,10 +36,10 @@
   - `notes:` Fixed on current main (verified by Q-001, Dec 21, 2026). Phone 390x844 touch: tap on ARIA registered inspect:aria, gardener walked around the bed from (0, 2.55) to (1.26, -2.79), petting=true, `Tap Pet ARIA` prompt and ARIA card with Pet ARIA shown. Desktop 1280x800 click: walked around the bed to (1.96, -2.75), `E Pet ARIA` prompt shown (distance 0.97). No stall at z=2.55.
 
 - [ ] **Q-003** — Tablet quest tracker header overlaps the Goals chip
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-21T23:57:10-05:00`
+  - `lease_until:` `2026-12-22T01:57:10-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` "QUESTS" header and "Goals" chip are both readable at tablet sizes (820x1180 portrait and 1180x820 landscape), with a regression test.
   - `notes:` Still reproduces (verified by Q-001, Dec 21, 2026) at 820x1180 touch in the yard: `.quest-tracker__count` (0/3) spans x 658-683 and `.quest-tracker__goals` (Goals 0/51) spans x 669-751, overlapping ~14 px; screenshot shows `QUESTS 0/` over the Goals leaf badge, garbled. 1180x820 landscape is clean (count ends x 986, Goals starts x 1020). Fix hint: in portrait tablet the tracker header row is too narrow for label + count + Q key + Goals chip.
