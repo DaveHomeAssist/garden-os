@@ -1,6 +1,6 @@
 # How to play Garden OS in 3D
 
-Player guide for the current 3D Story Mode build, written against `fa0d287` (23 November 2026). This describes what the code actually does. It is not a roadmap.
+Player guide for the current 3D Story Mode build, written against `fa0d287` (23 November 2026), with modes and saving rechecked against `129f9ef` (23 December 2026). This describes what the code actually does. It is not a roadmap.
 
 The in-game **How To Play** button on the title screen is still the in-product guide for scoring, tools, and the story loop. This page covers 3D movement, travel, and what is — and is not — in the build.
 
@@ -22,12 +22,12 @@ Open the title screen, then choose a mode.
 | Mode | What it is | Progress |
 |---|---|---|
 | Story Mode | The campaign. Pick a gardener, tend the backyard one season at a time, and follow the story. | Three local save slots, plus export and import. |
-| Free Play | Open 3D play with world tools, without the campaign save. | Session-only. It is discarded when you refresh the page. |
+| Free Play (Sandbox) | Open 3D play with world tools and every crop unlocked, with no story chapters. Start it from the **Sandbox** card, next to the story slots. | One saved world, separate from the three story slots. It saves automatically, resumes after a refresh, and has its own export and import. |
 | Story Planner | A planning preview. | Session-only, discarded on refresh. |
 
 Daily Challenge and Speedrun are listed in the in-game guide as coming soon and are locked in this release.
 
-Let It Grow tools (hand, plant, water, protect, mulch, harvest) are available in Free Play from the title-screen menu.
+Let It Grow tools (hand, plant, water, protect, mulch, harvest) are available in Free Play. Choose **New Game** or **Continue** on the title screen's **Sandbox** card.
 
 ## Moving around
 
@@ -79,7 +79,9 @@ These are the Let It Grow tools, shown in the in-game guide:
 
 Story Mode uses three persistent save slots in this browser. You can export a slot and import it again later, including on the mixmash.games embed, which stores Story Mode saves under Garden OS.
 
-Free Play and Story Planner do not keep a resumable save across a refresh.
+Free Play saves automatically as its own Sandbox world in this browser and resumes after a refresh. You can export and import it like a story slot, but a Sandbox save cannot be imported into a story slot, or a story save into the Sandbox. If you finish the story and choose **Keep gardening**, that garden stays in its original story slot.
+
+Story Planner is session-only. Its plan is discarded when you refresh the page and cannot be exported. Use the main Garden OS Planner to save beds.
 
 ## If something is missing
 

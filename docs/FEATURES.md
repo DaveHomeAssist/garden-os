@@ -50,7 +50,7 @@ State persists in `localStorage` today.
 - All nine canonical public routes default to light and share one saved light/dark choice.
 - The manifest identifies the whole Garden OS suite and starts at the canonical Home.
 - One shared service-worker registration path covers root tools and Story Mode; offline reload is a release gate.
-- Story Mode uses persistent save slots. Free Play and Story Planner are session-only and say so before and after launch.
+- Story Mode uses three persistent save slots. Free Play saves automatically as one separate Sandbox world and resumes after a refresh. Story Planner is session-only and says so before and after launch.
 
 ## Active v5 Decision Support
 
