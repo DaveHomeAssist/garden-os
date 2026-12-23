@@ -17,7 +17,7 @@
 - Story Mode production build: passes and stamps `dist/build-meta.json`.
 - Canonical public surface: nine sitemap routes, one shared light-default theme preference, one manifest, and one service-worker registration path.
 - Browser proof: theme persistence, 44px toggle target, route-level dark contrast, service-worker activation, and offline Home reload pass locally.
-- Story Mode persistence contract: three persistent Story save slots; Free Play and Story Planner are explicitly session-only.
+- Story Mode persistence contract: three persistent Story save slots; Free Play and Story Planner were explicitly session-only at this baseline. Superseded 2026-10-27 (`6f8de9c`): Free Play now persists as its own Sandbox world, and only Story Planner is session-only.
 - Remaining open GitHub product backlog: #38 locked-mode detail, #40 touch drag-and-drop, and #42 window SFX. This sprint partially addresses #38 but does not close its unlock-condition/ETA requirement.
 
 ## Immediate Stabilization Plan — 2026-03-31
