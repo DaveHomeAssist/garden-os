@@ -3,9 +3,9 @@
   "id": "garden-os",
   "name": "Garden OS",
   "tagline": "A local-first raised-bed planning and story system.",
-  "shortDescription": "Garden OS combines browser-based raised-bed planning tools with a 12-chapter 3D garden story set in Oaklyn, New Jersey. The root tools run entirely in the browser; Story Mode keeps local offline saves and can also use an optional signed authority service. It is live on GitHub Pages and embedded at mixmash.games/garden/.",
-  "targetAudience": "TBD",
-  "status": "TBD",
+  "shortDescription": "Garden OS combines browser-based raised-bed planning tools with a 12-chapter 3D garden story set in Oaklyn, New Jersey. The root tools run entirely in the browser, and Story Mode keeps its saves in the browser too. An optional signed authority service exists in the code but is not configured in the live build. It is live on GitHub Pages and embedded at mixmash.games/garden/.",
+  "targetAudience": "Home gardeners planning a raised bed who want to know why a crop suits a spot, and players who enjoy a story-driven garden game.",
+  "status": "Live and in active development (Story Mode is pre-1.0)",
   "version": "Story Mode 0.1.0 (story-mode/package.json)",
   "techStack": [
     "HTML5, CSS3 and JavaScript",
@@ -26,20 +26,21 @@
   ],
   "testedEnvironments": [
     "Headless Chromium via Playwright at desktop 1280x800, tablet 820x1180 and 1180x820, and phone 390x844 touch (queue verification, Dec 21-22, 2026)",
-    "Story Mode Vitest suite: 174 files / 1,530 tests passed on main 4bd863b (Dec 22, 2026)",
+    "Story Mode Vitest suite: 174 files / 1,530 tests passed on main 97b91fb (Dec 23, 2026)",
     "GitHub-hosted ubuntu-latest CI with Node 22 (test.yml and pages.yml)",
-    "Physical phone checks: TBD (pending)"
+    "Self-hosted Windows runner (slow GPU): screenshot gates, Village e2e, scene budget and seamless walking e2e passed on main 97b91fb (Dec 23, 2026)",
+    "Physical phones: not yet verified (queue Q-011, Q-014 and Q-015 are pending)"
   ],
   "pricing": {
-    "model": "TBD",
-    "price": "TBD",
-    "details": "TBD"
+    "model": "Free",
+    "price": "$0",
+    "details": "The live site is free to use in a browser, with no account or payment. This describes the site as of December 23, 2026."
   },
-  "license": "All rights reserved (LICENSE: not licensed for reuse, modification, or redistribution). README says \"MIT (project-level convention)\"; the two conflict.",
+  "license": "All rights reserved. The LICENSE file governs: not licensed for reuse, modification, or redistribution.",
   "links": {
     "repo": "https://github.com/DaveHomeAssist/garden-os",
     "docs": "https://davehomeassist.github.io/garden-os/docs/HOW_TO_PLAY_3D.md",
-    "download": "TBD",
+    "download": "None. Garden OS runs in the browser and can be installed from it as a PWA.",
     "homepage": "https://davehomeassist.github.io/garden-os/",
     "issues": "https://github.com/DaveHomeAssist/garden-os/issues"
   },
@@ -58,7 +59,7 @@
     },
     {
       "benefit": "12-chapter 3D Story Mode",
-      "detail": "A Three.js campaign with three local save slots plus export and import. Story Mode also offers Free Play and Story Planner, which are session-only."
+      "detail": "A Three.js campaign with three local save slots plus export and import. Free Play saves automatically as its own world and resumes after a refresh. Story Planner is a session-only preview."
     },
     {
       "benefit": "Open 3D world",
@@ -97,18 +98,18 @@
   ],
   "systemRequirements": {
     "minimum": {
-      "os": "TBD",
-      "cpu": "TBD",
-      "ram": "TBD",
-      "storage": "TBD",
-      "dependencies": "A modern web browser (README). WebGL support for Story Mode: TBD"
+      "os": "Any OS with a modern browser. No minimum OS version has been tested.",
+      "cpu": "Not measured",
+      "ram": "Not measured",
+      "storage": "About 2 MB of browser storage for saves (project listing copy, July 2026; not re-measured)",
+      "dependencies": "A modern web browser with JavaScript enabled. Story Mode also needs WebGL 2."
     },
     "recommended": {
-      "os": "TBD",
-      "cpu": "TBD",
-      "ram": "TBD",
-      "storage": "TBD",
-      "dependencies": "TBD"
+      "os": "Not tested. Planned browser targets are Safari on iOS 16 or later, current Chrome on Android, and current Chrome or Safari on desktop.",
+      "cpu": "Not measured. The scene budget targets 30 fps on a phone from about 2020, not yet confirmed on a physical phone.",
+      "ram": "Not measured",
+      "storage": "Not measured",
+      "dependencies": "A current browser with WebGL 2. A network connection is needed for the first load and for Google Fonts."
     }
   },
   "quickStart": [
@@ -188,13 +189,13 @@
   "knownIssues": [
     {
       "summary": "Festival Grounds have no quiet state between festivals. They are closed when no festival runs, and a save that loads standing there draws the garden scene while the minimap says FESTIVAL GROUNDS.",
-      "workaround": "TBD",
-      "severity": "TBD"
+      "workaround": "Visit while a festival is running. No workaround is recorded for a save that loads there between festivals.",
+      "severity": "low"
     },
     {
       "summary": "In default play, Clover Street ends at x=41. Walking from the Village into the Meadow there works only behind an opt-in URL flag.",
-      "workaround": "Turn on the opt-in flag in the Story Mode URL (see CHANGELOG). Whether default play gets the crossing or a sign is an open decision.",
-      "severity": "TBD"
+      "workaround": "Use the normal Meadow exit, which loads with a short fade, or add ?seamless=1 to the Story Mode URL to walk across. The Meadow needs Foraging 2 either way. Whether default play gets the crossing or a sign is an open decision.",
+      "severity": "low"
     },
     {
       "summary": "18 of the 40 quests list rewards with no crop or item behind them. Turn-in still succeeds and grants a generic placeholder item or an unlock id.",
@@ -203,19 +204,19 @@
     },
     {
       "summary": "The planner resolves legacy short crop IDs through aliases, so 10 crops appear twice in the bed edit toolbar.",
-      "workaround": "TBD",
+      "workaround": "Pick either entry. Both show the same crop.",
       "severity": "low"
     },
     {
       "summary": "Multiplayer is not in this release, and online sign-in and cloud save are off.",
-      "workaround": "TBD",
-      "severity": "TBD"
+      "workaround": "Play single player. Saves stay in this browser, and a save can be exported and imported to move it.",
+      "severity": "Not applicable (release scope, not a defect)"
     }
   ],
   "changelog": [
     {
       "version": "Unreleased",
-      "date": "TBD",
+      "date": "Undated (changes on main since the last dated changelog block)",
       "added": [
         "Gold ring on the ground where you tap or click to walk in the Village",
         "Missing sounds restored: petting ARIA or Calvin, the cheer emote, planting, watering, harvesting and other garden actions",
@@ -273,18 +274,18 @@
         "Refactored the world into 8 zones behind a shared contract module"
       ],
       "fixed": [
-        "TBD"
+        "None recorded in CHANGELOG.md for this version"
       ]
     }
   ],
   "support": {
-    "contact": "TBD",
+    "contact": "GitHub Issues",
     "docsUrl": "https://davehomeassist.github.io/garden-os/docs/HOW_TO_PLAY_3D.md",
     "issuesUrl": "https://github.com/DaveHomeAssist/garden-os/issues"
   },
   "contributing": {
-    "summary": "TBD",
-    "url": "TBD"
+    "summary": "No contribution guide is published, and the LICENSE does not permit reuse or modification. Report bugs through GitHub Issues.",
+    "url": "https://github.com/DaveHomeAssist/garden-os/issues"
   },
   "tags": [
     "gardening",
@@ -297,5 +298,5 @@
     "local-first",
     "web app"
   ],
-  "updatedAt": "2026-12-22"
+  "updatedAt": "2026-12-23"
 }
