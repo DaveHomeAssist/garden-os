@@ -135,4 +135,4 @@ This project follows the shared naming conventions in `30-shared-resources/share
 
 ## License
 
-MIT (project-level convention).
+All rights reserved (see [LICENSE](LICENSE): not licensed for reuse, modification, or redistribution).
