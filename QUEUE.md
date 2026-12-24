@@ -6,7 +6,7 @@
 > 2. Pick the highest-priority `open` task whose dependencies are `done` (or reclaim a `claimed` task whose `lease_until` is expired by >15m with no branch/PR commits in 30m).
 > 3. Set `status: claimed`, `claimed_by: <agent>:<host-or-bot>`, `claimed_at`, `lease_until` (+2h). Commit `queue: claim Q-XXX (<agent>)` and push to `main`. On conflict, rebase and pick another `open` task — never force-push or overwrite an active claim.
 > 4. Work on a feature branch (Garden OS standard: tested fast-forward to `main`, no PRs), verify, merge when green, then mark `[x]` / `status: done` (or `status: blocked` with exact blocker) and push `queue: complete Q-XXX (<agent>)`.
-> 5. **Never run autonomously:** spending, destructive deletions, external sends, Notion writes (Dec 20 hold), runner registration, or hardware-rig changes.
+> 5. **Never run autonomously:** spending, destructive deletions, external sends, runner registration, or hardware-rig changes. Notion writes are allowed.
 
 - **Window:** Mon Dec 21, 2026 – Mon Jan 4, 2027 (2-week scope is an estimate; no capacity figure recorded)
 - **Baseline:** `main` at `8bad649` (Oaklyn world plan refresh, Dec 20, 5:43 PM ET; Pages deployed `8bad649`)
@@ -198,4 +198,4 @@
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
 - The plan's "scrubbed world-map docs" conflicts with Dave's Dec 15 privacy ruling; Q-010 follows the Dec 15 rule.
 - needs Dave: D4/D9 garden.mixmash.games cutover (held); Supabase sign-in and privacy page (off until approved); Oaklyn world plan section 9 questions and its build-order "after Dave's yes"; Q-006 seam default vs sign; Q-007 Scaler handoff.
-- Notion writes stay paused (Dec 20 hold).
+- Notion writes are allowed. Dave never asked for a hold (Dec 24).
