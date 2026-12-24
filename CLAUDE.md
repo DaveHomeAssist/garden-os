@@ -1,6 +1,6 @@
 # Garden OS — Agent Instructions
 
-Work queue: [QUEUE.md](QUEUE.md) (Dec 21, 2026 - Jan 4, 2027). Claim tasks with the cross-agent protocol in `/home/box/Dave/queues/CLAIM-PROTOCOL.md`.
+Work queue: [QUEUE.md](QUEUE.md) (Dec 21, 2026 - Jan 4, 2027). Claim tasks with the cross-agent protocol in `/home/box/Dave/queues/CLAIM-PROTOCOL.md`. Each task is also a row in `DB | Agent Work Queue` in Dave's Notion, the one task list for every agent: add, claim and close the row to match, with the date, the result and a commit or PR link.
 
 ## Project Overview
 
@@ -143,4 +143,4 @@ Issues tracked in `docs/UI_ISSUES_TABLE.html`. The table below is a historical a
 Rules:
 - Specs override code
 - Code must match IMPLEMENTATION_PLAN
-- Notion is a reporting layer, not authoritative
+- Notion is a reporting layer, not authoritative, except for tasks: `DB | Agent Work Queue` is the one task list
