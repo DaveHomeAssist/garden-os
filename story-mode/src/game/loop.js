@@ -25,9 +25,11 @@ export function createLoop(services) {
   const stats = { steps: 0, skipped: 0, onDemand: 0 };
 
   function runStep(dt, { manual = false } = {}) {
+    const started = performance.now();
     services.update?.(dt, { manual });
     renderOnly(dt);
-    services.onFrame?.({ dt, manual });
+    const workMs = performance.now() - started;
+    services.onFrame?.({ dt, manual, workMs });
     stats.steps += 1;
   }
 
@@ -89,13 +91,16 @@ export function createLoop(services) {
       runStep(dt, { manual: true });
     },
     hold(reason) {
+      const wasHeld = holds.size > 0;
       holds.add(reason);
+      if (!wasHeld) services.onHold?.(reason);
     },
     release(reason) {
       if (!holds.delete(reason) || holds.size) return;
       // Resume with a fresh clock so the first frame doesn't jump by the
       // whole time we were held.
       lastTime = performance.now();
+      services.onRelease?.(reason);
       if (running) schedule();
     },
     isHeld(reason) {

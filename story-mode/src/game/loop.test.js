@@ -115,4 +115,25 @@ describe('render loop work avoidance', () => {
     expect(calls.render).toBe(1);
     expect(calls.update).toBe(1);
   });
+
+  it('notifies hold and release so the quality governor can reset', () => {
+    const holds = [];
+    const releases = [];
+    const frames = [];
+    const { loop } = makeLoop({
+      onHold: (reason) => holds.push(reason),
+      onRelease: (reason) => releases.push(reason),
+      onFrame: (frame) => frames.push(frame),
+    });
+    loop.start();
+    advance(2);
+    expect(frames[0].manual).toBe(false);
+    expect(frames[0].workMs).toBeGreaterThanOrEqual(0);
+    loop.hold('hidden');
+    expect(holds).toEqual(['hidden']);
+    loop.release('hidden');
+    expect(releases).toEqual(['hidden']);
+    loop.tick(1 / 60);
+    expect(frames.at(-1).manual).toBe(true);
+  });
 });

@@ -8,6 +8,7 @@ import { createParticlePool } from './particle-pool.js';
 import { buildBed } from './bed-model.js';
 import { buildScenery } from './scenery.js';
 import { createYardArt } from './yard-art/yard-art.js';
+import { isArtReviewTestMode } from './yard-art/art-quality-governor.js';
 import { applySceneStyle, getStyleForPhase } from './scene-style.js';
 import { createWeatherFX, DayNightCycle } from './weather-fx.js';
 import { createCameraController } from './camera-controller.js';
@@ -3469,7 +3470,7 @@ function getGrowthScale(phase, season) {
     },
     render() {
       dayNight.update(frameDt);
-      const time = performance.now() * 0.001; // seconds
+      const time = isArtReviewTestMode() ? atmosphereTime : performance.now() * 0.001; // seconds
 
       // ── Trellis wire wind oscillation ──────────────────────────────────
       const ev = getActiveSeasonEvent(lastSyncedState);
@@ -3798,7 +3799,7 @@ function getGrowthScale(phase, season) {
       // ── End atmosphere animations ──────────────────────────────────────
 
       // ── Scenery per-frame animations ─────────────────────────────────
-      scenery.updateClouds(dt);
+      scenery.updateClouds(dt, isArtReviewTestMode() ? atmosphereTime * 1000 : undefined);
       scenery.updateBreeze(atmosphereTime, breezeStrength);
       scenery.updateSummerGrit?.(atmosphereTime, breezeStrength);
       if (lastSyncedState?.season?.season === 'winter') {
@@ -3812,12 +3813,12 @@ function getGrowthScale(phase, season) {
       updateHarvestFX(dt);
       // ── End harvest FX ──────────────────────────────────────────────
 
-      updateBedFocus(now);
+      updateBedFocus(isArtReviewTestMode() ? atmosphereTime * 1000 : now);
       // No GL work while the context is lost; three resumes after restore.
       if (!contextRecovery.isLost()) {
         yardArt.notifyCasterPose?.('calvin', sheepdogGroup);
         yardArt.notifyCasterPose?.('player', playerCharacter.group);
-        yardArt.render(skyMat.color);
+        yardArt.render(skyMat.color, frameDt);
       }
     },
     applySeason,
@@ -3924,6 +3925,7 @@ function getGrowthScale(phase, season) {
     getVisualDebug,
     getArtQuality() { return yardArt.quality; },
     setArtQuality(choice) { return yardArt.setQualityChoice(choice); },
+    applyRuntimeQualityCaps(caps) { return yardArt.applyRuntimeQualityCaps(caps); },
     getYardArtDebug() { return yardArt.getDebugState(); },
     isContextLost() { return contextRecovery.isLost(); },
     dispose() {

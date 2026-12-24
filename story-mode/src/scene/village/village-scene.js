@@ -37,6 +37,7 @@ import { createFollowRig, dampFactor, resolveFollowFrame, segmentHitsOrientedBox
 import { buildWalkGrid, findPath, createPathWalker, hasLineOfSight } from '../../game/village-path.js';
 import { createWalkTargetRing } from './walk-target-ring.js';
 import { resolveArtQuality, getArtQualityPreset } from '../yard-art/art-quality.js';
+import { resizeShadowMap } from '../yard-art/art-quality-governor.js';
 import { YARD_PALETTE, YARD_LIGHT } from '../yard-art/yard-palette.js';
 import { createSkyMaterial, paintSkyGradient } from '../yard-art/yard-sky.js';
 import { TREE_VARIANTS, buildTreeGeometry, instancePlacements } from '../yard-art/yard-foliage.js';
@@ -245,6 +246,7 @@ export function createVillageScene({
   world = null,
 } = {}) {
   const preset = getArtQualityPreset(quality.tier);
+  let runtimeShadowMapSize = preset.shadowMapSize;
   let pal = YARD_PALETTE[season] ?? YARD_PALETTE.spring;
   let currentSeason = season;
   const worldChunks = Array.isArray(world?.chunks) ? world.chunks : [];
@@ -270,7 +272,7 @@ export function createVillageScene({
   const rimDir = new THREE.Vector3(...YARD_LIGHT.rimDirection).normalize();
   sun.castShadow = preset.shadows;
   if (preset.shadows) {
-    sun.shadow.mapSize.set(preset.shadowMapSize, preset.shadowMapSize);
+    sun.shadow.mapSize.set(runtimeShadowMapSize, runtimeShadowMapSize);
     Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 60 });
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
     if ('intensity' in sun.shadow) sun.shadow.intensity = 0.82;
@@ -1090,6 +1092,14 @@ export function createVillageScene({
     update,
     render,
     setSeason,
+    applyRuntimeQualityCaps(caps) {
+      if (!preset.shadows) return runtimeShadowMapSize;
+      const next = Number(caps?.shadowMapSize);
+      if (!Number.isFinite(next) || next <= 0) return runtimeShadowMapSize;
+      runtimeShadowMapSize = next;
+      if (resizeShadowMap(sun, runtimeShadowMapSize)) invalidateShadows();
+      return runtimeShadowMapSize;
+    },
     setPlayerState,
     setPlayerPosition(pos) {
       if (!pos) return;

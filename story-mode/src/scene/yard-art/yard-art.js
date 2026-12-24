@@ -18,6 +18,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import {
   resolveArtQuality, storeArtQualityChoice, getArtQualityPreset, ART_QUALITY_PRESETS,
 } from './art-quality.js';
+import { applyPixelRatioCap, resizeShadowMap } from './art-quality-governor.js';
 import { YARD_PALETTE, YARD_LIGHT, MOOD_ART_WEIGHT, STYLE_ART_NUDGE } from './yard-palette.js';
 import {
   COTTAGE, YARD_TREES, YARD_BUSHES, PROP_PLACEMENTS, PROP_SET1_PLACEMENTS, buildTreeline, buildGroundScatter, makeRng,
@@ -149,11 +150,11 @@ export function createYardArt(refs) {
   const rigRefs = { renderer, scene, hemi, ambient, sun, fill, rim };
   let quality = resolveArtQuality();
   let preset = getArtQualityPreset(quality.tier);
+  let runtimeCaps = null;
   let season = 'spring';
   let pal = YARD_PALETTE.spring;
   let moodName = 'calm';
   let moodWeight = 0;
-  let lastFrame = performance.now();
   let loaded = false;
   const windUniforms = { uWindTime: { value: 0 }, uWindStrength: { value: 1 } };
 
@@ -374,18 +375,19 @@ export function createYardArt(refs) {
     }
   }
 
+  function effectivePixelRatio() {
+    return runtimeCaps?.maxPixelRatio ?? preset.maxPixelRatio;
+  }
+
+  function effectiveShadowMapSize() {
+    return runtimeCaps?.shadowMapSize ?? preset.shadowMapSize;
+  }
+
   function applyTier() {
     preset = getArtQualityPreset(quality.tier);
     renderer.shadowMap.autoUpdate = false;
-    renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, preset.maxPixelRatio));
-    const size = new THREE.Vector2();
-    renderer.getSize(size);
-    if (size.x > 0 && size.y > 0) renderer.setSize(size.x, size.y, false);
-    if (sun.shadow.mapSize.x !== preset.shadowMapSize) {
-      sun.shadow.mapSize.set(preset.shadowMapSize, preset.shadowMapSize);
-      sun.shadow.map?.dispose?.();
-      sun.shadow.map = null;
-    }
+    applyPixelRatioCap(renderer, effectivePixelRatio());
+    resizeShadowMap(sun, effectiveShadowMapSize());
     invalidateShadows();
     grassMesh.count = Math.min(grassMesh.userData.capacity, preset.grassClumps);
     flowerMesh.count = season === 'winter' ? 0 : Math.min(flowerMesh.userData.capacity, Math.round(preset.flowers * (season === 'fall' ? 0.35 : 1)));
@@ -460,15 +462,20 @@ export function createYardArt(refs) {
   function setQualityChoice(choice) {
     storeArtQualityChoice(choice);
     quality = resolveArtQuality({ search: '' });
+    runtimeCaps = null;
     applyTier();
     return quality;
   }
 
+  function applyRuntimeQualityCaps(caps) {
+    runtimeCaps = caps ? { maxPixelRatio: caps.maxPixelRatio, shadowMapSize: caps.shadowMapSize } : null;
+    applyTier();
+    return runtimeCaps;
+  }
+
   const tmpColor = new THREE.Color();
-  function applyArtRig(legacyState) {
-    const now = performance.now();
-    const dt = Math.min(0.1, (now - lastFrame) / 1000);
-    lastFrame = now;
+  function applyArtRig(legacyState, frameDt) {
+    const dt = Math.min(0.1, Number.isFinite(frameDt) && frameDt > 0 ? frameDt : 1 / 60);
     windUniforms.uWindTime.value += dt;
     skyMat.uniforms.uTime.value += dt;
     const target = MOOD_ART_WEIGHT[moodName] ?? 0.3;
@@ -495,7 +502,7 @@ export function createYardArt(refs) {
     sun.color.set(pal.sun).lerp(tmpColor.copy(legacyState.fogColor), w * 0.35);
     sun.intensity = YARD_LIGHT.sunIntensity * nudge.sun * seasonSun * THREE.MathUtils.lerp(1, hemiMood, 0.8);
     sun.position.copy(sunDir).multiplyScalar(16);
-    const sunKey = `${sun.position.x.toFixed(3)},${sun.position.y.toFixed(3)},${sun.position.z.toFixed(3)},${sun.intensity.toFixed(3)},${sun.castShadow ? 1 : 0},${preset.shadowMapSize}`;
+    const sunKey = `${sun.position.x.toFixed(3)},${sun.position.y.toFixed(3)},${sun.position.z.toFixed(3)},${sun.intensity.toFixed(3)},${sun.castShadow ? 1 : 0},${effectiveShadowMapSize()}`;
     if (sunKey !== lastSunKey) {
       lastSunKey = sunKey;
       invalidateShadows();
@@ -522,16 +529,17 @@ export function createYardArt(refs) {
     applySeason,
     setMood,
     setQualityChoice,
+    applyRuntimeQualityCaps,
     groundHeightAt,
     /** Render one frame with the art rig, then restore the legacy light values. */
     /** Re-dress a bed rebuilt by setBedSize() (new group, legacy frame) with the art frame + soil. */
     setBed(nextBed) {
       nextBed?.setArtMaterials?.({ wood: tex.wood, soil: tex.soil });
     },
-    render(skyTint) {
+    render(skyTint, frameDt) {
       const legacyState = snapshotRig(rigRefs);
       legacyState.skyTint = skyTint ?? new THREE.Color(1, 1, 1);
-      applyArtRig(legacyState);
+      applyArtRig(legacyState, frameDt);
       if (preset.shadows && shadowsNeedUpdate) {
         renderer.shadowMap.needsUpdate = true;
         shadowsNeedUpdate = false;
@@ -556,6 +564,7 @@ export function createYardArt(refs) {
       });
       return {
         loaded, tier: quality.tier, choice: quality.choice, source: quality.source, season, mood: moodName,
+        pixelRatio: renderer.getPixelRatio?.() ?? null, shadowMapSize: effectiveShadowMapSize(),
         post: Boolean(grade), shadows: preset.shadows, errors: [...assetErrors], meshes,
       };
     },

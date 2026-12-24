@@ -946,9 +946,10 @@ export function buildScenery(tracker = null) {
       });
     },
 
-    updateClouds(dt) {
+    updateClouds(dt, timeMs) {
+      const now = Number.isFinite(timeMs) ? timeMs : performance.now();
       for (const c of clouds) {
-        c.mesh.position.x = c.baseX + Math.sin(performance.now() * 0.0001 * c.speed) * 3.0;
+        c.mesh.position.x = c.baseX + Math.sin(now * 0.0001 * c.speed) * 3.0;
       }
     },
 
