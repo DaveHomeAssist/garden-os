@@ -69,7 +69,7 @@ pot, soil, dirt, grass, hands, text, label, watermark, frame, border, drop shado
 2. Defringe: erode alpha 1px, remove white halo on leaf edges.
 3. Trim to bounds, re-center on a square canvas with 6 percent margin.
 4. Downscale to 256x256 RGBA PNG (Lanczos).
-5. Save as `story-mode/assets/textures/crop-<id>.png`. The id must match the key in `specs/CROP_SCORING_DATA.json` exactly.
+5. Save the master as `story-mode/art-src/sprites/crop-<id>.png`, then run `python3 story-mode/art-src/sprites/export_sprites.py` to write the shipped `story-mode/assets/textures/crop-<id>.webp`. Add the id to the sprite-loader manifest. The id must match the key in `specs/CROP_SCORING_DATA.json` exactly.
 6. Verify in story-mode (`npm run dev` in `story-mode/`) that the sprite-loader picks it up with no fallback to `crop-sheet`.
 
 ### QA checklist per image
