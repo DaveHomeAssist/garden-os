@@ -3732,7 +3732,13 @@ function bindUI({
     },
   };
 
-  installArtReviewHook({ loop, scene, stepSimulation });
+  installArtReviewHook({
+    loop,
+    scene,
+    stepSimulation,
+    pauseWorker: () => simulationWorker.pause(),
+    resumeWorker: () => simulationWorker.resume(),
+  });
 
   try {
       villageSession = createVillageSession({

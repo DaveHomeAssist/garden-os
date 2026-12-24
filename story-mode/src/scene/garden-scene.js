@@ -1511,6 +1511,12 @@ export function createGardenScene(container) {
   // Camera controller
   const camCtrl = createCameraController(camera, renderer.domElement);
   let frameDt = 1 / 60;
+  // Art-review captures advance this clock from the loop dt so camera and
+  // mood transitions finish after the same simulated time on every machine.
+  let reviewClockMs = 0;
+  function transitionNow() {
+    return isArtReviewTestMode() ? reviewClockMs : performance.now();
+  }
 
   // Raycaster for cell picking + hover
   const raycaster = new THREE.Raycaster();
@@ -3113,7 +3119,7 @@ function getGrowthScale(phase, season) {
     if (!preset) return;
 
     cameraTransition = {
-      startedAt: performance.now(),
+      startedAt: transitionNow(),
       duration: opts.duration ?? 800,
       fromPosition: camera.position.clone(),
       fromTarget: cameraLookTarget.clone(),
@@ -3126,7 +3132,7 @@ function getGrowthScale(phase, season) {
 
   function startMoodTransition(target, duration) {
     moodTransition = {
-      startedAt: performance.now(),
+      startedAt: transitionNow(),
       duration,
       fromFogColor: scene.fog.color.clone(),
       fromFogDensity: scene.fog.density,
@@ -3144,7 +3150,7 @@ function getGrowthScale(phase, season) {
     yardArt.setMood(name);
 
     moodTransition = {
-      startedAt: performance.now(),
+      startedAt: transitionNow(),
       duration: opts.duration ?? 1200,
       fromFogColor: scene.fog.color.clone(),
       fromFogDensity: scene.fog.density,
@@ -3420,7 +3426,7 @@ function getGrowthScale(phase, season) {
       if (!cutsceneActive) {
         camCtrl.update(frameDt);
       }
-      updateTransitions(performance.now());
+      updateTransitions(transitionNow());
 
       // ── Creature visibility ────────────────────────────────────────────
       const ev = getActiveSeasonEvent(state);
@@ -3455,7 +3461,10 @@ function getGrowthScale(phase, season) {
     // they run at the same speed on 60 Hz and 120 Hz displays. Manual ticks
     // (window.advanceTime, tests) pass 1/60, so they stay deterministic.
     setFrameDelta(dt) {
-      if (Number.isFinite(dt) && dt > 0) frameDt = Math.min(dt, 0.1);
+      if (Number.isFinite(dt) && dt > 0) {
+        frameDt = Math.min(dt, 0.1);
+        if (isArtReviewTestMode()) reviewClockMs += frameDt * 1000;
+      }
     },
     async warmup() {
       // Let the yard art glTFs land first so their programs compile here too.

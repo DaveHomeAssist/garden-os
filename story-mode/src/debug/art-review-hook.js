@@ -13,6 +13,8 @@ export function installArtReviewHook({
   loop,
   scene,
   stepSimulation,
+  pauseWorker,
+  resumeWorker,
   env = globalThis,
 } = {}) {
   if (!isArtReviewTestMode(env) || !loop) return null;
@@ -21,10 +23,13 @@ export function installArtReviewHook({
 
   function pause() {
     loop.hold?.(holdReason);
+    pauseWorker?.();
   }
 
   function resume() {
     loop.release?.(holdReason);
+    // Other holds (hidden tab, pause menu) still own the worker.
+    if (!loop.isHeld?.()) resumeWorker?.();
   }
 
   function run(sec = 1, fps = 60) {
