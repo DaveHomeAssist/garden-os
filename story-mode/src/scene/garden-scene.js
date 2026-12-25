@@ -8,6 +8,7 @@ import { createParticlePool } from './particle-pool.js';
 import { buildBed } from './bed-model.js';
 import { buildScenery } from './scenery.js';
 import { createYardArt } from './yard-art/yard-art.js';
+import { isArtReviewTestMode } from './yard-art/art-quality-governor.js';
 import { applySceneStyle, getStyleForPhase } from './scene-style.js';
 import { createWeatherFX, DayNightCycle } from './weather-fx.js';
 import { createCameraController } from './camera-controller.js';
@@ -1510,6 +1511,12 @@ export function createGardenScene(container) {
   // Camera controller
   const camCtrl = createCameraController(camera, renderer.domElement);
   let frameDt = 1 / 60;
+  // Art-review captures advance this clock from the loop dt so camera and
+  // mood transitions finish after the same simulated time on every machine.
+  let reviewClockMs = 0;
+  function transitionNow() {
+    return isArtReviewTestMode() ? reviewClockMs : performance.now();
+  }
 
   // Raycaster for cell picking + hover
   const raycaster = new THREE.Raycaster();
@@ -3112,7 +3119,7 @@ function getGrowthScale(phase, season) {
     if (!preset) return;
 
     cameraTransition = {
-      startedAt: performance.now(),
+      startedAt: transitionNow(),
       duration: opts.duration ?? 800,
       fromPosition: camera.position.clone(),
       fromTarget: cameraLookTarget.clone(),
@@ -3125,7 +3132,7 @@ function getGrowthScale(phase, season) {
 
   function startMoodTransition(target, duration) {
     moodTransition = {
-      startedAt: performance.now(),
+      startedAt: transitionNow(),
       duration,
       fromFogColor: scene.fog.color.clone(),
       fromFogDensity: scene.fog.density,
@@ -3143,7 +3150,7 @@ function getGrowthScale(phase, season) {
     yardArt.setMood(name);
 
     moodTransition = {
-      startedAt: performance.now(),
+      startedAt: transitionNow(),
       duration: opts.duration ?? 1200,
       fromFogColor: scene.fog.color.clone(),
       fromFogDensity: scene.fog.density,
@@ -3419,7 +3426,7 @@ function getGrowthScale(phase, season) {
       if (!cutsceneActive) {
         camCtrl.update(frameDt);
       }
-      updateTransitions(performance.now());
+      updateTransitions(transitionNow());
 
       // ── Creature visibility ────────────────────────────────────────────
       const ev = getActiveSeasonEvent(state);
@@ -3454,7 +3461,10 @@ function getGrowthScale(phase, season) {
     // they run at the same speed on 60 Hz and 120 Hz displays. Manual ticks
     // (window.advanceTime, tests) pass 1/60, so they stay deterministic.
     setFrameDelta(dt) {
-      if (Number.isFinite(dt) && dt > 0) frameDt = Math.min(dt, 0.1);
+      if (Number.isFinite(dt) && dt > 0) {
+        frameDt = Math.min(dt, 0.1);
+        if (isArtReviewTestMode()) reviewClockMs += frameDt * 1000;
+      }
     },
     async warmup() {
       // Let the yard art glTFs land first so their programs compile here too.
@@ -3469,7 +3479,7 @@ function getGrowthScale(phase, season) {
     },
     render() {
       dayNight.update(frameDt);
-      const time = performance.now() * 0.001; // seconds
+      const time = isArtReviewTestMode() ? atmosphereTime : performance.now() * 0.001; // seconds
 
       // ── Trellis wire wind oscillation ──────────────────────────────────
       const ev = getActiveSeasonEvent(lastSyncedState);
@@ -3798,7 +3808,7 @@ function getGrowthScale(phase, season) {
       // ── End atmosphere animations ──────────────────────────────────────
 
       // ── Scenery per-frame animations ─────────────────────────────────
-      scenery.updateClouds(dt);
+      scenery.updateClouds(dt, isArtReviewTestMode() ? atmosphereTime * 1000 : undefined);
       scenery.updateBreeze(atmosphereTime, breezeStrength);
       scenery.updateSummerGrit?.(atmosphereTime, breezeStrength);
       if (lastSyncedState?.season?.season === 'winter') {
@@ -3812,12 +3822,12 @@ function getGrowthScale(phase, season) {
       updateHarvestFX(dt);
       // ── End harvest FX ──────────────────────────────────────────────
 
-      updateBedFocus(now);
+      updateBedFocus(isArtReviewTestMode() ? atmosphereTime * 1000 : now);
       // No GL work while the context is lost; three resumes after restore.
       if (!contextRecovery.isLost()) {
         yardArt.notifyCasterPose?.('calvin', sheepdogGroup);
         yardArt.notifyCasterPose?.('player', playerCharacter.group);
-        yardArt.render(skyMat.color);
+        yardArt.render(skyMat.color, frameDt);
       }
     },
     applySeason,
@@ -3924,6 +3934,7 @@ function getGrowthScale(phase, season) {
     getVisualDebug,
     getArtQuality() { return yardArt.quality; },
     setArtQuality(choice) { return yardArt.setQualityChoice(choice); },
+    applyRuntimeQualityCaps(caps) { return yardArt.applyRuntimeQualityCaps(caps); },
     getYardArtDebug() { return yardArt.getDebugState(); },
     isContextLost() { return contextRecovery.isLost(); },
     dispose() {

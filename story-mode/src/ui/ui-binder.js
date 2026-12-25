@@ -102,6 +102,12 @@ import { createOverlayScreens } from './overlay-screens.js';
 import { buildCampaignRecap, renderCampaignRecapHTML } from './campaign-recap.js';
 import { buildObjectiveText, formatHudScore } from './plain-text.js';
 import { createPerfHud, isPerfDebugEnabled } from '../debug/perf-hud.js';
+import { installArtReviewHook } from '../debug/art-review-hook.js';
+import {
+  createQualityGovernor,
+  isQualityGovernorEnabled,
+} from '../scene/yard-art/art-quality-governor.js';
+import { getArtQualityPreset, resolveArtQuality } from '../scene/yard-art/art-quality.js';
 import { createSimulationWorkerClient } from '../engine/simulation-worker-client.js';
 import { setButtonInteractive, setElementInteractive } from './focus-state.js';
 import { scoreCell } from '../scoring/cell-score.js';
@@ -3187,7 +3193,7 @@ function bindUI({
     isCropPaletteOpen: () => cropPaletteOpen,
     playSFX: (id) => { if (audioInitialized) audioManager.playSFX(id); },
     getArtQuality: () => scene.getArtQuality?.() ?? null,
-    setArtQuality: (choice) => scene.setArtQuality?.(choice) ?? null,
+    setArtQuality: (choice) => applyPlayerArtQuality(choice),
     getMusicStatus,
     cycleMusicMode,
     onOpen: renderPauseWorldMap,
@@ -3524,6 +3530,38 @@ function bindUI({
     });
   }
 
+  const qualityGovernor = createQualityGovernor({
+    enabled: isQualityGovernorEnabled({ quality: resolveArtQuality() }),
+    preset: getArtQualityPreset(resolveArtQuality().tier),
+  });
+
+  function applyGovernorCaps() {
+    const stateNow = qualityGovernor.getState();
+    const caps = stateNow.level > 0 ? stateNow.caps : null;
+    scene.applyRuntimeQualityCaps?.(caps);
+    const village = zoneManager?.getActiveZoneInstance?.();
+    if (village?.applyRuntimeQualityCaps) {
+      const shadowMapSize = caps?.shadowMapSize
+        ?? getArtQualityPreset(scene.getArtQuality?.()?.tier ?? resolveArtQuality().tier).shadowMapSize;
+      village.applyRuntimeQualityCaps({ shadowMapSize });
+    }
+  }
+
+  function applyPlayerArtQuality(choice) {
+    const applied = scene.setArtQuality?.(choice) ?? null;
+    const quality = scene.getArtQuality?.() ?? resolveArtQuality();
+    qualityGovernor.setPreset(getArtQualityPreset(quality.tier));
+    qualityGovernor.setEnabled(isQualityGovernorEnabled({ quality }));
+    applyGovernorCaps();
+    return applied;
+  }
+
+  function sampleGovernor(workMs, manual) {
+    if (manual || !qualityGovernor.getState().enabled) return;
+    const result = qualityGovernor.sample(workMs);
+    if (result.stepped) applyGovernorCaps();
+  }
+
   const loop = createLoop({
     scene,
     getState: () => state,
@@ -3558,13 +3596,23 @@ function bindUI({
       syncTownGuides(dt, playerState);
     },
     render: () => {
+      if (qualityGovernor.getState().level > 0) {
+        zoneManager?.getActiveZoneInstance?.()?.applyRuntimeQualityCaps?.(qualityGovernor.getCaps());
+      }
       if (shouldRenderActiveZone() && zoneManager.render()) {
         return;
       }
       scene.render();
     },
-    onFrame: ({ dt }) => {
+    onFrame: ({ dt, manual, workMs }) => {
       perfHud?.sample({ dt });
+      sampleGovernor(workMs, manual);
+    },
+    onHold: (reason) => {
+      if (reason === 'hidden') qualityGovernor.reset();
+    },
+    onRelease: (reason) => {
+      if (reason === 'hidden') qualityGovernor.reset();
     },
     getMinFrameIntervalMs: () => (isSessionIdle() ? 1000 / IDLE_FPS : 0),
   });
@@ -3610,15 +3658,19 @@ function bindUI({
     });
   }
 
+  function stepSimulation(dt) {
+    const movementEnabled = canMovePlayer();
+    const movementVector = movementEnabled ? getMovementVector() : null;
+    if (simulationWorker.available) {
+      const playerState = simulationWorker.stepLocal(dt, movementVector, movementEnabled);
+      playerController.setState(playerState);
+    }
+  }
+
   function advanceTime(ms) {
     const steps = Math.max(1, Math.round(ms / (1000 / 60)));
     for (let index = 0; index < steps; index += 1) {
-      const movementEnabled = canMovePlayer();
-      const movementVector = movementEnabled ? getMovementVector() : null;
-      if (simulationWorker.available) {
-        const playerState = simulationWorker.stepLocal(1 / 60, movementVector, movementEnabled);
-        playerController.setState(playerState);
-      }
+      stepSimulation(1 / 60);
       loop.tick(1 / 60);
     }
   }
@@ -3669,6 +3721,7 @@ function bindUI({
       getLastTap: () => lastTapDebug,
     },
     getLoopStats: () => ({ ...loop.getStats(), idle: isSessionIdle(), workerPaused: simulationWorker.paused }),
+    getQualityGovernor: () => qualityGovernor.getState(),
     showHarvestRevealDebug: (result, extras = {}) => {
       showHarvestReveal(
         document.getElementById('overlay-container'),
@@ -3678,6 +3731,14 @@ function bindUI({
       );
     },
   };
+
+  installArtReviewHook({
+    loop,
+    scene,
+    stepSimulation,
+    pauseWorker: () => simulationWorker.pause(),
+    resumeWorker: () => simulationWorker.resume(),
+  });
 
   try {
       villageSession = createVillageSession({
@@ -3788,6 +3849,7 @@ function bindUI({
     delete window.render_game_to_text;
     delete window.advanceTime;
     delete window.gardenOS;
+    if (window.__TEST?.run) delete window.__TEST;
     zoneManager?.dispose?.();
     scene.dispose?.();
   }

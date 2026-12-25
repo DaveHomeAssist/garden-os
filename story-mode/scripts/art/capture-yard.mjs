@@ -48,25 +48,30 @@ try {
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('response', (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url().replace(`http://127.0.0.1:${port}`, '')}`); });
-    const q = qualityArg ? `?quality=${qualityArg}` : '';
-    await page.addInitScript(() => { globalThis.GARDEN_OS_PRESERVE_DRAWING_BUFFER = true; performance.setResourceTimingBufferSize?.(5000); });
-    await page.goto(`http://127.0.0.1:${port}/${q}`, { waitUntil: 'domcontentloaded' });
+    const params = new URLSearchParams({ test: '1' });
+    if (qualityArg) params.set('quality', qualityArg);
+    await page.addInitScript(() => {
+      globalThis.GARDEN_OS_PRESERVE_DRAWING_BUFFER = true;
+      globalThis.__TEST = { enabled: true };
+      performance.setResourceTimingBufferSize?.(5000);
+    });
+    await page.goto(`http://127.0.0.1:${port}/?${params}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#title-screen', { state: 'visible', timeout: 120000 });
     await page.locator('[data-action="new"][data-slot="0"]').first().click();
     await page.getByRole('button', { name: 'Start Story' }).click({ timeout: 20000 });
     try {
-      await page.waitForFunction(() => window.gardenOS?.render_game_to_text, null, { timeout: 150000 });
+      await page.waitForFunction(() => window.gardenOS?.render_game_to_text && typeof window.__TEST?.run === 'function', null, { timeout: 150000 });
+      await page.waitForFunction(() => window.gardenOS?._sceneDebug?.getYardArtDebug?.()?.loaded, null, { timeout: 30000 });
     } catch (e) {
       await page.screenshot({ path: join(outDir, `${label}-${vp.name}-FAIL.png`) });
       throw e;
     }
-    // Let intro/cutscenes settle; skip any dialogue so the HUD matches the reference frame.
-    await page.waitForTimeout(6000);
+    // The test hook holds the live loop from boot. Skip intro dialogue, then
+    // settle with a fixed-timestep run instead of wall-clock sleeps.
+    await page.evaluate(() => window.__TEST.pause());
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Escape').catch(() => {});
-      await page.waitForTimeout(300);
     }
-    // Close anything modal that might be left (pause menu opened by Escape)
     await page.evaluate(() => {
       document.querySelectorAll('[data-action="resume"], .pause-resume, #pause-resume').forEach((b) => b.click());
     });
@@ -75,26 +80,27 @@ try {
       await page.mouse.move(vp.width / 2, vp.height / 2);
       await page.evaluate((dy) => document.querySelector('#viewport canvas').dispatchEvent(new WheelEvent('wheel', { deltaY: dy, bubbles: true, cancelable: true })), cam.wheel);
     }
-    await page.waitForTimeout(4000);
+    await page.evaluate(() => {
+      window.__TEST.run(4, 60);
+    });
     const stats = await page.evaluate(async () => {
       const scene = window.gardenOS?._sceneDebug;
       const renderer = scene?.getRenderer?.();
       if (!renderer) return { error: 'no renderer' };
-      // Count draw calls for one full frame (all render() passes).
-      let calls = 0, tris = 0, passes = 0;
-      const orig = renderer.render.bind(renderer);
+      let calls = 0, tris = 0;
       renderer.info.autoReset = false;
       renderer.info.reset();
-      await new Promise((r) => requestAnimationFrame(() => r()));
+      window.__TEST.run(1 / 60, 60);
       renderer.info.reset();
-      await new Promise((r) => requestAnimationFrame(() => r()));
+      window.__TEST.run(1 / 60, 60);
       calls = renderer.info.render.calls; tris = renderer.info.render.triangles;
       renderer.info.autoReset = true;
       const mem = { ...renderer.info.memory };
       const res = performance.getEntriesByType('resource');
       const art = res.filter((e) => /\.(png|jpe?g|webp|ktx2|glb|gltf|bin|basis)(\?|$)/i.test(e.name));
       const artBytes = art.reduce((s, e) => s + (e.decodedBodySize || e.transferSize || 0), 0);
-      return { calls, tris, mem, artCount: art.length, artBytes, artFiles: art.map((e) => [e.name.replace(location.origin, ''), e.decodedBodySize]), quality: document.body.dataset.artQuality || null, yardArt: scene.getYardArtDebug?.() ?? null, camProbe: [[0,0,0],[0,0,-6.15],[4.8,0,0.1],[-9.3,0,-9.3]].map(([x,y,z]) => { const p = scene.projectWorldPosition?.({ x, y, z }); return p ? [Math.round(p.x ?? p.screenX ?? 0), Math.round(p.y ?? p.screenY ?? 0)] : null; }), azimuth: scene.getCameraAzimuth?.(), text: JSON.parse(window.gardenOS.render_game_to_text()).currentZone };
+      const shot = window.__TEST.shot();
+      return { calls, tris, mem, artCount: art.length, artBytes, artFiles: art.map((e) => [e.name.replace(location.origin, ''), e.decodedBodySize]), quality: document.body.dataset.artQuality || null, yardArt: scene.getYardArtDebug?.() ?? null, shot: { ready: shot.ready, width: shot.width, height: shot.height }, camProbe: [[0,0,0],[0,0,-6.15],[4.8,0,0.1],[-9.3,0,-9.3]].map(([x,y,z]) => { const p = scene.projectWorldPosition?.({ x, y, z }); return p ? [Math.round(p.x ?? p.screenX ?? 0), Math.round(p.y ?? p.screenY ?? 0)] : null; }), azimuth: scene.getCameraAzimuth?.(), text: JSON.parse(window.gardenOS.render_game_to_text()).currentZone };
     });
     const file = join(outDir, `${label}-${vp.name}.png`);
     await page.screenshot({ path: file });
