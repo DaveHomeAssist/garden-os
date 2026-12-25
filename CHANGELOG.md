@@ -10,6 +10,8 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ## [Unreleased]
 
+## [Unversioned - 2026-12-25] Village world, Story Mode performance, and WebP crop sprites
+
 ### Added
 - Story Mode now eases graphics cost on a struggling device: after about a second and a half of slow frames it first caps pixel ratio, then rebuilds a smaller shadow map. Auto graphics only; a Graphics or `?quality=` choice, `?governor=0`, and art-review test mode leave the picture as chosen.
 - Art-review captures can step the yard on a fixed clock (`window.__TEST.run` / `shot`) so before-and-after shots no longer depend on wall-clock waits. The review hold also pauses the simulation worker, and camera or mood transitions follow that same clock.
