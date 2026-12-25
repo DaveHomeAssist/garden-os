@@ -13,8 +13,7 @@ scene.
 (3:2 or 16:9). Fully transparent backgrounds — plant and soil mound only, no
 card, no backing, no text labels.
 
-Target runtime folder:
-`story-mode/assets/textures/`
+Masters (PNG): `story-mode/art-src/sprites/`. Shipped WebP: `story-mode/assets/textures/`, written by `story-mode/art-src/sprites/export_sprites.py`.
 
 Generator aspect ratios available: **3:2** and **16:9**
 
@@ -28,8 +27,8 @@ Style target:
 - top-down with slight 10-degree overhead tilt
 
 Reference (what to match, minus the card):
-- `story-mode/assets/textures/crop-lettuce.png` — plant style and quality
-- `story-mode/assets/textures/grow-lettuce.png` — growth stage progression
+- `story-mode/art-src/sprites/crop-lettuce.png` — plant style and quality
+- `story-mode/art-src/sprites/grow-lettuce.png` — growth stage progression
 
 ---
 

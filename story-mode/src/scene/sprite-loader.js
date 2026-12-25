@@ -64,27 +64,27 @@ const CROP_TEXTURE_IDS = [
 ];
 
 const SINGLE_ASSETS = {
-  'crop-lettuce':  { file: 'crop-lettuce.png',  w: 256,  h: 256 },
-  'crop-spinach':  { file: 'crop-spinach.png',  w: 256,  h: 256 },
-  'crop-arugula':  { file: 'crop-arugula.png',  w: 256,  h: 256 },
-  'crop-radish':   { file: 'crop-radish.png',   w: 256,  h: 256 },
-  'crop-basil':    { file: 'crop-basil.png',    w: 256,  h: 256 },
-  'crop-marigold': { file: 'crop-marigold.png', w: 256,  h: 256 },
-  'crop-cherry_tom': { file: 'crop-cherry_tom.png', w: 256, h: 256 },
-  'crop-carrot':     { file: 'crop-carrot.png',     w: 256, h: 256 },
-  'crop-onion':      { file: 'crop-onion.png',      w: 256, h: 256 },
-  'crop-bush_beans': { file: 'crop-bush_beans.png', w: 256, h: 256 },
-  'crop-peas':       { file: 'crop-peas.png',       w: 256, h: 256 },
-  ...Object.fromEntries(CROP_TEXTURE_IDS.map((id) => [`crop-${id}`, { file: `crop-${id}.png`, w: 256, h: 256 }])),
+  'crop-lettuce':  { file: 'crop-lettuce.webp',  w: 256,  h: 256 },
+  'crop-spinach':  { file: 'crop-spinach.webp',  w: 256,  h: 256 },
+  'crop-arugula':  { file: 'crop-arugula.webp',  w: 256,  h: 256 },
+  'crop-radish':   { file: 'crop-radish.webp',   w: 256,  h: 256 },
+  'crop-basil':    { file: 'crop-basil.webp',    w: 256,  h: 256 },
+  'crop-marigold': { file: 'crop-marigold.webp', w: 256,  h: 256 },
+  'crop-cherry_tom': { file: 'crop-cherry_tom.webp', w: 256, h: 256 },
+  'crop-carrot':     { file: 'crop-carrot.webp',     w: 256, h: 256 },
+  'crop-onion':      { file: 'crop-onion.webp',      w: 256, h: 256 },
+  'crop-bush_beans': { file: 'crop-bush_beans.webp', w: 256, h: 256 },
+  'crop-peas':       { file: 'crop-peas.webp',       w: 256, h: 256 },
+  ...Object.fromEntries(CROP_TEXTURE_IDS.map((id) => [`crop-${id}`, { file: `crop-${id}.webp`, w: 256, h: 256 }])),
 };
 
 const SHEET_ASSETS = {
-  'grow-lettuce':  { file: 'grow-lettuce.png',  w: 1024, h: 256, cols: 4, rows: 1 },
-  'grow-spinach':  { file: 'grow-spinach.png',  w: 1024, h: 256, cols: 4, rows: 1 },
-  'grow-arugula':  { file: 'grow-arugula.png',  w: 1024, h: 256, cols: 4, rows: 1 },
-  'grow-radish':   { file: 'grow-radish.png',   w: 1024, h: 256, cols: 4, rows: 1 },
-  'grow-basil':    { file: 'grow-basil.png',    w: 1024, h: 256, cols: 4, rows: 1 },
-  'grow-marigold': { file: 'grow-marigold.png', w: 1024, h: 256, cols: 4, rows: 1 },
+  'grow-lettuce':  { file: 'grow-lettuce.webp',  w: 1024, h: 256, cols: 4, rows: 1 },
+  'grow-spinach':  { file: 'grow-spinach.webp',  w: 1024, h: 256, cols: 4, rows: 1 },
+  'grow-arugula':  { file: 'grow-arugula.webp',  w: 1024, h: 256, cols: 4, rows: 1 },
+  'grow-radish':   { file: 'grow-radish.webp',   w: 1024, h: 256, cols: 4, rows: 1 },
+  'grow-basil':    { file: 'grow-basil.webp',    w: 1024, h: 256, cols: 4, rows: 1 },
+  'grow-marigold': { file: 'grow-marigold.webp', w: 1024, h: 256, cols: 4, rows: 1 },
 };
 
 /** Every texture file the loader fetches (for asset-trim tests). */

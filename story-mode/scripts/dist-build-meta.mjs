@@ -1,4 +1,5 @@
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -53,6 +54,27 @@ async function readPackageVersion(projectRoot = PROJECT_ROOT) {
   }
 }
 
+const FULL_SHA = /^[0-9a-f]{40}$/;
+
+/**
+ * The commit this build was made from, so a live build-meta.json maps to a
+ * repository revision. CI's GITHUB_SHA wins; a local build asks git; anything
+ * else (no git, a tarball checkout) records null rather than guessing.
+ */
+export function resolveBuildCommit({ env = process.env, projectRoot = PROJECT_ROOT, runGit = defaultRunGit } = {}) {
+  const fromEnv = String(env?.GITHUB_SHA ?? '').trim().toLowerCase();
+  if (FULL_SHA.test(fromEnv)) return { commit: fromEnv, commitSource: 'GITHUB_SHA' };
+  try {
+    const fromGit = String(runGit(['rev-parse', 'HEAD'], projectRoot) ?? '').trim().toLowerCase();
+    if (FULL_SHA.test(fromGit)) return { commit: fromGit, commitSource: 'git' };
+  } catch { /* not a git checkout */ }
+  return { commit: null, commitSource: null };
+}
+
+function defaultRunGit(args, cwd) {
+  return execFileSync('git', args, { cwd, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] });
+}
+
 export async function getLatestSourceMtimeMs(projectRoot = PROJECT_ROOT) {
   let latest = 0;
   for (const relativePath of SOURCE_INPUTS) {
@@ -61,11 +83,12 @@ export async function getLatestSourceMtimeMs(projectRoot = PROJECT_ROOT) {
   return latest;
 }
 
-export async function createBuildMeta(projectRoot = PROJECT_ROOT) {
+export async function createBuildMeta(projectRoot = PROJECT_ROOT, { env = process.env, runGit } = {}) {
   const builtAtMs = Date.now();
   const sourceLatestMtimeMs = await getLatestSourceMtimeMs(projectRoot);
   return {
     version: await readPackageVersion(projectRoot),
+    ...resolveBuildCommit({ env, projectRoot, ...(runGit ? { runGit } : {}) }),
     builtAt: toIso(builtAtMs),
     builtAtMs,
     sourceLatestMtime: toIso(sourceLatestMtimeMs),

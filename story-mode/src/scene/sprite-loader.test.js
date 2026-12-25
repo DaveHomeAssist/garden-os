@@ -11,10 +11,14 @@ describe('sprite manifest', () => {
     for (const file of getSpriteManifestFiles()) expect(present.has(file), file).toBe(true);
   });
 
-  it('ships no PNG the loader never fetches (Vite bundles the whole folder)', () => {
+  it('ships no image the loader never fetches (Vite bundles the whole folder)', () => {
     const manifest = new Set(getSpriteManifestFiles());
-    const unused = readdirSync(texturesDir).filter((file) => file.endsWith('.png') && !manifest.has(file));
+    const unused = readdirSync(texturesDir).filter((file) => /\.(png|webp)$/.test(file) && !manifest.has(file));
     expect(unused).toEqual([]);
+  });
+
+  it('fetches WebP sprites only (PNG masters live in art-src/sprites)', () => {
+    expect(getSpriteManifestFiles().filter((file) => !file.endsWith('.webp'))).toEqual([]);
   });
 });
 

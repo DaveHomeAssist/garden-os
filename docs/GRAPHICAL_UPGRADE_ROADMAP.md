@@ -112,14 +112,14 @@ Examples: `garden_gurl-neutral.png`, `onion_man-sad.png`, `vegeman-smirk.png`, `
 
 Until an asset exists, `portraits.js` should keep the speaker on the CSS fallback path. Do not add loose portrait files at the root of `story-mode/assets/textures/`.
 
-Crop identity art should stay in the existing `story-mode/assets/textures/` crop family:
+Crop identity art keeps the existing crop family names. PNG masters live in `story-mode/art-src/sprites/`; `export_sprites.py` there writes the shipped WebP copies to `story-mode/assets/textures/`:
 
 ```text
-crop-{crop-id}.png
-grow-{crop-id}.png
+crop-{crop-id}.png  ->  crop-{crop-id}.webp
+grow-{crop-id}.png  ->  grow-{crop-id}.webp
 ```
 
-Examples: `crop-lettuce.png`, `grow-lettuce.png`, `crop-radish.png`, `grow-radish.png`.
+Examples: `crop-lettuce.webp`, `grow-lettuce.webp`, `crop-radish.webp`, `grow-radish.webp`.
 
 Use `grow-{crop-id}.png` for the four-stage cosmetic billboard layer. Procedural crop meshes remain the gameplay source of truth, and Planner mode should not display the sprite accents.
 

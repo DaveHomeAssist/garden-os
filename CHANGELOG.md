@@ -21,6 +21,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 - Seamless walking, first slice (opt in with ?seamless=1): walk east from the Village down the Clover Street trail straight into the Sun-drenched Meadow with no loading fade. The Meadow streams in as you approach and is freed when you walk away; a rail gate holds the trail until Foraging 2, and zone travel still works as before without the flag.
 
 ### Changed
+- Crop sprites load about 70% smaller: the 57 crop and growth-stage images now ship as WebP (1.27 MB in all, down from 4.18 MB of PNG) with their transparent edges unchanged.
 - Set the story in Oaklyn, New Jersey instead of South Philadelphia: neighbours, events and the chapter 2 intro now talk about Oaklyn, the borough, Newton Avenue, the White Horse Pike and a seed swap on Haddon Avenue in Collingswood. The Phillies stay. The summer track is now "Oaklyn Sun". A proposed map for extending the world toward Oaklyn Public School and downtown Collingswood is in `docs/let-it-grow/40-world-narrative/oaklyn-world-plan.md`.
 - The gardener's wave now uses the empty hand, so the tool stays down instead of being waved overhead.
 - Continue in the Village puts you on the street: a saved spot more than a couple of metres beyond a sidewalk slides to the sidewalk beside the nearest street (and your garden's exit if that is blocked), instead of resuming in the middle of a lawn. Streets and sidewalks are kept as saved.
@@ -111,7 +112,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 - Added trade previews with Confirm, barter, named traders with rotating stock, and a 3 season price history to the Story Mode market.
 - Added forage spots in every Story Mode zone with seasonal finds, so every crafting material can be gathered in play.
 - Added lock reasons and wild crop progress to the Story Mode world map.
-- Maintenance: generated the save authority's reward, market, crafting, and world tables from specs with a drift check, removed a stale duplicate world map spec, and extended the post deploy live smoke to 8 zones, 3 forage spots, and a parked bed.
+- Maintenance: generated the save authority's reward, market, crafting, and world tables from specs with a drift check, removed a stale duplicate world map spec, and extended the post deploy live smoke to 8 zones, 3 forage spots, and a parked bed, and stamped Story Mode's build-meta.json with the commit it was built from.
 - Added Story Mode crop textures for the remaining 26 crops (parsley, cilantro, dill, chives, broccoli, compact_cabbage, kohlrabi, pole_beans, beit_cucumber, bush_cucumber, nasturtium, mizuna, tatsoi, mustard_greens, ghost_pepper, lemon_tree, vanilla_orchid, wild_rice, shiitake_mushroom, watercress, wild_clover, wild_garlic, woodland_strawberry, prairie_onion, meadow_sage, marsh_marigold), so every crop in the spec now renders an authored texture (256×256 RGBA, Grok batch 4).
 - Added Story Mode crop textures for beet, garlic, scallion, and turnip (256×256 RGBA, white-background removed, Grok batch 3 of 40 missing crops).
 - Added Story Mode crop textures for kale, chard, head_lettuce, red_lettuce, and bok_choy (256×256 RGBA, white-background removed, Grok batch 2 of 40 missing crops).
