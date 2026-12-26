@@ -57,3 +57,19 @@ test('rejects edited, foreign or newer files without writing', () => {
   assert.equal(backup.restoreBackup(target, { format: 'garden-os-story-save' }).ok, false);
   assert.equal(target.length, 0);
 });
+
+test('sync settings stay local, including on restore of valid legacy files', () => {
+  const sync = { 'gos.sync.workerUrl': 'https://other.example', 'gos.sync.front-bed': 'private' };
+  const storage = memoryStorage({ ...sync, 'gos.activeBed': 'front-bed' });
+  const file = backup.createBackup(storage);
+  assert.deepEqual(file.keys, { 'gos.activeBed': 'front-bed' });
+  Object.assign(file.keys, sync);
+  // Reproduce the original v1 checksum over all keys, including sync.
+  const sorted = Object.fromEntries(Object.entries(file.keys).sort());
+  let hash = 0x811c9dc5;
+  for (const ch of JSON.stringify(sorted)) hash = Math.imul(hash ^ ch.charCodeAt(0), 0x01000193);
+  file.checksum.value = (hash >>> 0).toString(16).padStart(8, '0');
+  const target = memoryStorage({ 'gos.sync.workerUrl': 'https://trusted.example' });
+  assert.equal(backup.restoreBackup(target, file).written, 1);
+  assert.deepEqual(target.dump(), { 'gos.activeBed': 'front-bed', 'gos.sync.workerUrl': 'https://trusted.example' });
+});

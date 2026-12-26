@@ -10096,7 +10096,8 @@ function renderHarvestTab(){
   let listHtml = '<div class="harvest-list">';
   sorted.forEach(h => {
     const crop = CROPS[h.crop];
-    const qualityClass = 'harvest-quality harvest-quality-' + (h.quality || 'good');
+    const quality = ['excellent', 'good', 'fair', 'poor'].includes(h.quality) ? h.quality : 'good';
+    const qualityClass = 'harvest-quality harvest-quality-' + quality;
     listHtml += '<div class="harvest-entry">' +
       '<div class="harvest-entry-header">' +
         '<span class="harvest-entry-crop">' + (crop ? escapeHtml(crop.emoji) + ' ' + escapeHtml(crop.name) : escapeHtml(h.crop)) + ' <small>(' + escapeHtml(h.cellId) + ')</small></span>' +
@@ -10104,7 +10105,7 @@ function renderHarvestTab(){
       '</div>' +
       '<div style="display:flex;align-items:center;gap:6px;margin-top:2px;">' +
         '<span class="harvest-entry-amount">' + escapeHtml(String(h.amount)) + ' ' + escapeHtml(h.unit || '') + '</span>' +
-        '<span class="' + qualityClass + '">' + escapeHtml(h.quality || '') + '</span>' +
+        '<span class="' + qualityClass + '">' + quality + '</span>' +
       '</div>' +
       (h.note ? '<div class="harvest-entry-note">' + escapeHtml(h.note) + '</div>' : '') +
       '<div class="harvest-entry-actions"><button class="harvest-delete-btn" data-harvest-id="' + escapeHtml(h.id) + '">delete</button></div>' +

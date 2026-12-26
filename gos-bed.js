@@ -861,7 +861,7 @@
       body: JSON.stringify({ secret: secret }),
     });
     var json = await res.json().catch(function () { return null; });
-    if (!res.ok || !json || !json.ok) {
+    if (!res.ok || !json || json.ok !== true) {
       var errorCode = json && json.error ? json.error : null;
       var err = new Error('GosBed.sync.revoke failed: ' + (errorCode || res.status));
       err.status = res.status;
@@ -948,19 +948,8 @@
   async function syncRevoke(bedId) {
     var meta = readSyncMeta(bedId);
     if (!meta || !meta.code) throw new Error('GosBed.sync.revoke: no sync metadata for ' + bedId);
-    try {
-      await deleteBedRemote(meta.workerUrl, meta.code, meta.secret);
-    } catch (e) {
-      // If the remote record is already gone (expired or previously revoked),
-      // clearing local metadata is safe — there is nothing to retry against.
-      if (e && e.errorCode === 'not_found') {
-        clearSyncMeta(bedId);
-        return { ok: true, alreadyGone: true };
-      }
-      // Otherwise preserve metadata so the user can retry — the shared link
-      // may still be live and the secret is the only way to revoke it.
-      throw e;
-    }
+    // Legacy workers also return 404 when only the verifier has expired.
+    await deleteBedRemote(meta.workerUrl, meta.code, meta.secret);
     clearSyncMeta(bedId);
     return { ok: true };
   }

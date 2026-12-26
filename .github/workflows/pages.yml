@@ -110,6 +110,9 @@ jobs:
           grep -q "^const CACHE_VERSION = '${STAMP}';" sw.js || { echo "::error::sw.js CACHE_VERSION was not stamped"; exit 1; }
           echo "sw.js CACHE_VERSION=${STAMP}"
 
+      - name: Keep historical tools out of the public artifact
+        run: mv archive "$RUNNER_TEMP/garden-os-archive"
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

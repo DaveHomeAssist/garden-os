@@ -180,6 +180,7 @@ async function runLocalVerification() {
     ['Marketing shot visual rejection regression', ['tests/marketing-shot-visual-gate-regression.mjs']],
     ['Journal filter sort regression', ['tests/journal-filter-sort-regression.mjs']],
     ['Experiment storage contract tests', ['--test', 'tests/experiments-contract.test.mjs']],
+    ['CI isolation tests', ['--test', 'tests/ci-isolation.test.mjs']],
     ['Planner site backup tests', ['--test', 'tests/site-backup.test.mjs']],
     ['V5 suitability core unit tests', ['--test', 'gos-suitability.test.mjs']],
     ['Authority cache IndexedDB tests', ['test', '--', 'src/engine/authority-cache.test.js'], { cwd: storyModeDir }],

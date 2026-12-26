@@ -831,7 +831,9 @@ function DevToolsBedRow({ bed, isActive, onMakeActive, onDelete, confirming, onC
 function SyncBedRow({ bed, meta, defaultWorkerUrl, onChanged, onToast }) {
   const [busy, setBusy] = React.useState(null);
   async function ensureWorkerUrl() {
-    if (defaultWorkerUrl) return defaultWorkerUrl;
+    if (defaultWorkerUrl) {
+      return window.confirm('Send this bed to ' + defaultWorkerUrl + '?') ? defaultWorkerUrl : null;
+    }
     const entered = window.prompt(
       'Enter your Cloudflare Worker URL (e.g. https://garden-os-sync.example.workers.dev). ' +
       'Saved as the workspace default; you only set this once.', ''
@@ -884,8 +886,8 @@ function SyncBedRow({ bed, meta, defaultWorkerUrl, onChanged, onToast }) {
     if (!window.confirm('Revoke sync code for "' + (bed.name || bed.id) +
       '"? The shared link will stop working.')) return;
     setBusy('revoke');
-    try { await GosBed.sync.revoke(bed.id); onToast('Revoked.'); }
-    catch (e) { onToast('Revoke failed: ' + (e.message || e)); }
+    try { await GosBed.sync.revoke(bed.id); onToast('Revocation accepted. Cached copies may take time to expire.'); }
+    catch (e) { onToast('Revocation unconfirmed. The link may still work. Sync details kept.'); }
     finally { setBusy(null); onChanged(); }
   }
   async function copyShareUrl() {

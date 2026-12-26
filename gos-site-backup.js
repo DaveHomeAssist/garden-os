@@ -26,7 +26,13 @@
   // Per-tab coordination state, never carried between browsers.
   var SKIP_KEYS = ['gos.session.lock', 'gos.session.tabId'];
 
+  // Destinations and ownership credentials belong to this browser only.
+  function isSyncKey(key) {
+    return key.indexOf('gos.sync.') === 0;
+  }
+
   function isBackedUp(key) {
+    if (isSyncKey(key)) return false;
     if (SKIP_KEYS.indexOf(key) !== -1) return false;
     return key.indexOf('gos.') === 0 || EXTRA_KEYS.indexOf(key) !== -1;
   }
@@ -75,12 +81,16 @@
     var keys = data.keys;
     if (!keys || typeof keys !== 'object' || Array.isArray(keys)) return { ok: false, error: 'Backup has no data.' };
     var names = Object.keys(keys);
+    var portable = {};
     for (var i = 0; i < names.length; i++) {
+      // Verify old files intact, but never restore their sync settings.
+      if (isSyncKey(names[i])) continue;
       if (!isBackedUp(names[i])) return { ok: false, error: 'Backup contains an unexpected key: ' + names[i] };
       if (typeof keys[names[i]] !== 'string') return { ok: false, error: 'Backup value for ' + names[i] + ' is not text.' };
+      portable[names[i]] = keys[names[i]];
     }
     if (!data.checksum || data.checksum.value !== checksumOf(keys)) return { ok: false, error: 'Backup file is damaged or was edited (checksum mismatch).' };
-    return { ok: true, keys: keys };
+    return { ok: true, keys: portable };
   }
 
   /** Write a validated backup into storage. Existing keys with the same name are replaced; others are kept. */

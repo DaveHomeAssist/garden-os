@@ -43,7 +43,27 @@ async function run() {
     cellCount: document.querySelectorAll(".bc[data-cell-id]").length,
   }));
 
+  // Exercise real share parsing with a nonstandard quality and a valid one.
+  const fragment = await page.evaluate(() => {
+    const workspace = createMinimalWorkspace();
+    workspace.harvests = ['fair', 'unknown " grade'].map((quality, i) => ({
+      id: String(i), crop: 'tom', date: '2026-08-01', amount: 1, unit: 'lb', cellId: 'r0c0', quality,
+    }));
+    return encodeURIComponent(JSON.stringify(workspace));
+  });
+  await page.goto(url + '#bed=' + fragment);
+  await page.reload({ waitUntil: 'networkidle' });
+  const qualities = await page.evaluate(() => {
+    renderHarvestTab();
+    return Array.from(document.querySelectorAll('#rpaneHarvest .harvest-quality'),
+      el => [el.className, el.textContent, el.attributes.length]);
+  });
   await browser.close();
+  if (qualities.length !== 2 || !['fair', 'good'].every(grade =>
+    qualities.some(([cls, text, count]) => cls === 'harvest-quality harvest-quality-' + grade &&
+      text === grade && count === 1))) {
+    throw new Error('Unexpected harvest rendering: ' + JSON.stringify(qualities));
+  }
 
   if (errors.length) {
     throw new Error(`Browser errors detected:\n${errors.join("\n")}`);

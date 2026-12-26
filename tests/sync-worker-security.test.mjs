@@ -7,7 +7,7 @@ const {
   CREATE_RATE_LIMIT,
   logCollisionTelemetry,
   MAX_DATA_BYTES,
-  SECRET_TTL_SECONDS,
+  TTL_SECONDS,
 } = worker.__test;
 
 class MemoryKv {
@@ -44,14 +44,52 @@ function jsonRequest(path, body, headers = {}) {
   });
 }
 
-test('test_secret_kv_has_ttl', async () => {
-  const kv = new MemoryKv();
-  const response = await worker.fetch(jsonRequest('/beds', { data: { crop: 'peas' } }), envWithKv(kv));
-  assert.equal(response.status, 200);
+function requestBed(kv, code, method, body) {
+  return worker.fetch(new Request('https://sync.example.test/beds/' + code, {
+    method, body: JSON.stringify(body),
+  }), envWithKv(kv));
+}
 
-  const secretPut = kv.puts.find((entry) => entry.key.startsWith('secret:'));
-  assert.ok(secretPut, 'expected secret KV write');
-  assert.deepEqual(secretPut.options, { expirationTtl: SECRET_TTL_SECONDS });
+test('ownership lasts through read refresh and update, without exposing the verifier', async () => {
+  const kv = new MemoryKv();
+  const data = { crop: 'peas' };
+  const created = await worker.fetch(jsonRequest('/beds', { data }), envWithKv(kv));
+  const { code, secret } = await created.json();
+  const key = 'bed:' + code;
+  const record = await kv.get(key);
+  assert.ok(JSON.parse(record).ownerHash);
+  assert.ok(!record.includes(secret));
+  assert.equal(TTL_SECONDS, 90 * 86400);
+  assert.equal((await requestBed(kv, code, 'PUT', { secret: 'wrong', data })).status, 403);
+  assert.equal((await requestBed(kv, code, 'DELETE', { secret: 'wrong' })).status, 403);
+  const read = await (await requestBed(kv, code, 'GET')).json();
+  assert.deepEqual(Object.keys(read).sort(), ['data', 'ok', 'updatedAt']);
+  assert.deepEqual(read.data, data);
+  assert.equal((await requestBed(kv, code, 'PUT', { secret, data })).status, 200);
+  const writes = kv.puts.filter(entry => entry.key === key);
+  assert.equal(writes.length, 3);
+  for (const write of writes) {
+    assert.equal(write.options.expirationTtl, TTL_SECONDS);
+    assert.equal(JSON.parse(write.value).ownerHash, JSON.parse(record).ownerHash);
+  }
+  assert.equal((await requestBed(kv, code, 'DELETE', { secret })).status, 200);
+  assert.equal(await kv.get(key), null);
+  await kv.put(key, record); // Simulate a delayed GET refresh.
+  assert.equal((await requestBed(kv, code, 'GET')).status, 404);
+});
+
+test('legacy records cannot be extended or claimed without their original verifier', async () => {
+  const kv = new MemoryKv({ 'bed:TEST': JSON.stringify({ data: {} }) });
+  assert.equal((await requestBed(kv, 'TEST', 'GET')).status, 200);
+  assert.equal(kv.puts.length, 0);
+  for (const method of ['PUT', 'DELETE']) {
+    const response = await requestBed(kv, 'TEST', method, { secret: 'old', data: {} });
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).error, 'owner_unavailable');
+  }
+  await kv.put('secret:TEST', 'old');
+  assert.equal((await requestBed(kv, 'TEST', 'DELETE', { secret: 'old' })).status, 200);
+  assert.equal(await kv.get('bed:TEST'), null);
 });
 
 test('test_body_over_64kb_returns_413', async () => {

@@ -187,3 +187,18 @@ test("sync import accepts valid remote bed payload", async () => {
   assert.equal(imported.id, "remote-bed");
   assert.equal(GosBed.read("remote-bed").painted[0].cell, "r1c2");
 });
+
+test("revoke keeps recovery metadata until the worker acknowledges deletion", async () => {
+  let response;
+  const { GosBed, localStorage } = loadGosBed(async () => response);
+  const meta = JSON.stringify({ code: "TEST-AAAA", secret: "test", workerUrl: "https://sync.example.test" });
+  localStorage.setItem("gos.sync.bed-1", meta);
+  for (const status of [404, 409, 500, 200]) {
+    response = { ok: status === 200, status, json: async () => ({ error: "not_found" }) };
+    await assert.rejects(GosBed.sync.revoke("bed-1"));
+    assert.equal(localStorage.getItem("gos.sync.bed-1"), meta);
+  }
+  response = { ok: true, json: async () => ({ ok: true }) };
+  await GosBed.sync.revoke("bed-1");
+  assert.equal(localStorage.getItem("gos.sync.bed-1"), null);
+});
