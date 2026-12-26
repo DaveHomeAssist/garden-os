@@ -164,6 +164,20 @@ async function startSession({ initialState, slot, viewport, planner }) {
       remount: mount,
       zoneManager,
     });
+
+    // Reusable Test Lab overlay (auto-available in dev or via ?debug=harness)
+    void import('./debug/test-harness.js').then(async ({ isTestHarnessEnabled, createTestHarness }) => {
+      if (!isTestHarnessEnabled()) return;
+      const { createCameraTestSuites } = await import('./debug/camera-test-suites.js');
+      window.gardenOSTestHarness?.dispose?.();
+      window.gardenOSTestHarness = createTestHarness({
+        context: { store, scene, inputManager, zoneManager, slot },
+        initiallyOpen: new URLSearchParams(window.location.search).has('harness')
+          || new URLSearchParams(window.location.search).get('debug')?.includes('harness'),
+        suites: createCameraTestSuites(),
+      });
+    }).catch(() => {});
+
     loading.finish();
   } catch (err) {
     loading.dismiss();

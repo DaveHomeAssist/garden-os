@@ -4,7 +4,7 @@ import { getNPCsPresentInZone } from '../npc-presence.js';
 import { makeNpcMesh, makeForageSpotMesh, makeQuestSiteMesh } from './zone-interactables.js';
 import { getQuestSitesForZone } from '../../data/quest-sites.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
-import { createZoneFollowCamera } from './zone-camera.js';
+import { createZoneFollowCamera, zoneCameraHooks } from './zone-camera.js';
 
 const ZONE_DEF = {
   id: 'meadow', name: 'Meadow', biome: 'grassland',
@@ -105,8 +105,9 @@ export function createMeadow(store, tracker) {
       const wfColors = { spring: [0xe84488,0xeecc44], summer: [0xdd66aa,0xff8844], fall: [0xcc6622,0xaa4411] };
       if (wfColors[s]) wildflowers.forEach((w, i) => w.material.color.setHex(wfColors[s][i % wfColors[s].length]));
     },
+    ...zoneCameraHooks(followCamera),
     update(dt) { followCamera.update(dt, playerPosition); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
-    dispose() { tracker.disposeObject(root); },
+    dispose() { followCamera.dispose(); tracker.disposeObject(root); },
   };
 }

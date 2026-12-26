@@ -304,14 +304,16 @@ export class ZoneManager {
     return evaluateZoneAccess(zoneId, state, this.systems, gateMap);
   }
 
-  async transitionTo(zoneId, spawnPoint = null, { redirect = true } = {}) {
+  async transitionTo(zoneId, spawnPoint = null, { redirect = true, bypassGate = false } = {}) {
     if (this.transitioning && this.activeTransition) {
       await this.activeTransition.catch(() => {});
     }
     if (this.transitioning || !this.factories.has(zoneId)) return false;
-    const gateCheck = this.canEnterZone(zoneId);
-    if (!gateCheck.allowed) {
-      return { blocked: true, blockers: gateCheck.blockers };
+    if (!bypassGate) {
+      const gateCheck = this.canEnterZone(zoneId);
+      if (!gateCheck.allowed) {
+        return { blocked: true, blockers: gateCheck.blockers };
+      }
     }
     // The gate above is the requested zone's; the redirect only changes where it is drawn.
     const target = redirect ? this.travelRedirect?.(zoneId, spawnPoint, this.activeZoneId) : null;

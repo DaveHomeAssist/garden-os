@@ -4,7 +4,7 @@ import { getNPCsPresentInZone } from '../npc-presence.js';
 import { makeNpcMesh } from './zone-interactables.js';
 import { createTradePanel } from '../../ui/trade-panel.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
-import { createZoneFollowCamera } from './zone-camera.js';
+import { createZoneFollowCamera, zoneCameraHooks } from './zone-camera.js';
 
 const ZONE_DEF = {
   id: 'market_square', name: 'Market Square', biome: 'town',
@@ -114,8 +114,9 @@ export function createMarketSquare(store, tracker) {
       const s = season || 'spring';
       applyBase(this, s, ground, hemi, scene.fog);
     },
+    ...zoneCameraHooks(followCamera),
     update(dt) { followCamera.update(dt, playerPosition); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
-    dispose() { tradePanel?.dispose(); tracker.disposeObject(root); },
+    dispose() { followCamera.dispose(); tradePanel?.dispose(); tracker.disposeObject(root); },
   };
 }

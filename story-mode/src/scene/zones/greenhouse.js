@@ -3,7 +3,7 @@ import { getNPCsPresentInZone } from '../npc-presence.js';
 import { makeNpcMesh, makeQuestSiteMesh } from './zone-interactables.js';
 import { getQuestSitesForZone } from '../../data/quest-sites.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
-import { createZoneFollowCamera } from './zone-camera.js';
+import { createZoneFollowCamera, zoneCameraHooks } from './zone-camera.js';
 // Greenhouse intentionally ignores external season — always warm and green inside.
 
 const ZONE_DEF = {
@@ -96,8 +96,9 @@ export function createGreenhouse(store, tracker) {
       // Greenhouse interior stays warm and green regardless of outdoor season.
       // Only subtle fog change to hint at exterior conditions.
     },
+    ...zoneCameraHooks(followCamera),
     update(dt) { followCamera.update(dt, playerPosition); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
-    dispose() { tracker.disposeObject(root); },
+    dispose() { followCamera.dispose(); tracker.disposeObject(root); },
   };
 }

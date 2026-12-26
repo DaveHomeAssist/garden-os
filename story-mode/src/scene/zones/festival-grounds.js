@@ -4,7 +4,7 @@ import { getZoneExitPoints } from './world-zone-contract.js';
 import { makeQuestSiteMesh } from './zone-interactables.js';
 import { getQuestSitesForZone } from '../../data/quest-sites.js';
 import { createTradePanel } from '../../ui/trade-panel.js';
-import { createZoneFollowCamera } from './zone-camera.js';
+import { createZoneFollowCamera, zoneCameraHooks } from './zone-camera.js';
 
 const ZONE_DEF = {
   id: 'festival_grounds', name: 'Festival Grounds', biome: 'festival',
@@ -108,8 +108,9 @@ export function createFestivalGrounds(store, tracker) {
       const intensity = s === 'winter' ? 1.4 : s === 'fall' ? 0.9 : 0.7;
       bulbs.forEach(b => { b.material.emissiveIntensity = intensity; });
     },
+    ...zoneCameraHooks(followCamera),
     update(dt) { followCamera.update(dt, playerPosition); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
-    dispose() { tradePanel?.dispose(); tracker.disposeObject(root); },
+    dispose() { followCamera.dispose(); tradePanel?.dispose(); tracker.disposeObject(root); },
   };
 }

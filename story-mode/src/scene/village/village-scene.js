@@ -1163,6 +1163,7 @@ export function createVillageScene({
     getCameraInputAzimuth: (moving) => rig.getInputAzimuth(moving),
     /** Manual orbit (keys / drag), radians. */
     orbitCamera: (delta) => rig.orbit(delta),
+    getCameraRig: () => rig,
     setCameraOrbitEnabled(on) { orbitEnabled = Boolean(on); if (!on && pointerDown?.orbiting) pointerDown = null; },
     setCameraHeadingFollow: (on) => rig.setHeadingFollow(on),
     /** Emit-only: listener(phase: 'enter'|'leave', trigger: { id, type, prompt, target?, exit?, radius, position }). Returns unsubscribe. */

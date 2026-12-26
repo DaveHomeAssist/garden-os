@@ -3,7 +3,7 @@ import { SEASON_PALETTE, applyBase } from './season-palette.js';
 import { getNPCsPresentInZone } from '../npc-presence.js';
 import { makeNpcMesh, makeForageSpotMesh } from './zone-interactables.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
-import { createZoneFollowCamera } from './zone-camera.js';
+import { createZoneFollowCamera, zoneCameraHooks } from './zone-camera.js';
 
 const ZONE_DEF = {
   id: 'forest_edge', name: 'Forest Edge', biome: 'forest',
@@ -108,8 +108,9 @@ export function createForestEdge(store, tracker) {
         c.visible = s !== 'winter';
       });
     },
+    ...zoneCameraHooks(followCamera),
     update(dt) { followCamera.update(dt, playerPosition); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
-    dispose() { tracker.disposeObject(root); },
+    dispose() { followCamera.dispose(); tracker.disposeObject(root); },
   };
 }

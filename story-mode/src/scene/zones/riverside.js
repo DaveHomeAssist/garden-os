@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SEASON_PALETTE, applyBase } from './season-palette.js';
 import { makeForageSpotMesh } from './zone-interactables.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
-import { createZoneFollowCamera } from './zone-camera.js';
+import { createZoneFollowCamera, zoneCameraHooks } from './zone-camera.js';
 
 const ZONE_DEF = {
   id: 'riverside', name: 'Riverside', biome: 'river',
@@ -98,8 +98,9 @@ export function createRiverside(store, tracker) {
       bm.color.setHex(SEASON_PALETTE.foliage[s]);
       gm.color.setHex(SEASON_PALETTE.foliage[s]);
     },
+    ...zoneCameraHooks(followCamera),
     update(dt) { time += dt; water.position.y = 0.02 + Math.sin(time * 1.5) * 0.04; followCamera.update(dt, playerPosition); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
-    dispose() { tracker.disposeObject(root); },
+    dispose() { followCamera.dispose(); tracker.disposeObject(root); },
   };
 }

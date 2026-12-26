@@ -12,7 +12,7 @@
  */
 import * as THREE from 'three';
 import { createPlayerCharacter } from '../player-character.js';
-import { createZoneFollowCamera } from './zone-camera.js';
+import { createZoneFollowCamera, zoneCameraHooks } from './zone-camera.js';
 
 export const COTTAGE_ZONE_ID = 'cottage_interior';
 
@@ -215,6 +215,7 @@ export function createCottageInterior(store, tracker) {
     clampX: 2.1,
     clampZ: 1.7,
     minSpanWidth: 10.5,
+    maxYawDeg: 25,
   });
 
   // Warm cottage lighting
@@ -590,11 +591,13 @@ export function createCottageInterior(store, tracker) {
 
       followCamera.update(dt, playerPosition);
     },
+    ...zoneCameraHooks(followCamera),
     registerInteractables(register) {
       if (typeof register !== 'function') return;
       interactables.forEach((entry) => register(entry));
     },
     dispose() {
+      followCamera.dispose();
       tracker?.disposeObject?.(root);
     },
   };
