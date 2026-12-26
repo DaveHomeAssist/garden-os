@@ -195,6 +195,15 @@
 
 ---
 
+## Security
+
+- [ ] **Q-019** Resolve four Daybreak priority findings
+  - status: claimed
+  - claimed_by: codex:air
+  - claimed_at: 2026-12-26T10:10:11+00:00
+  - lease_until: 2026-12-26T12:10:11+00:00
+  - Scope covers archived planner links, CI runner isolation, sync revocation and backup destinations. Verify with regression tests.
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
