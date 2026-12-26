@@ -36,15 +36,17 @@
     font-family: 'DM Sans', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  #shell { min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 0; }
+  #shell { box-sizing: border-box; min-height: 100dvh; display: flex; align-items: flex-start; justify-content: center; padding: 0; }
   #root { display: contents; }
-  @media (min-width: 480px) { #shell { padding: 32px 16px 64px; align-items: center; } }
+  @media (min-width: 480px) {
+    #shell { padding: 32px 16px; align-items: center; }
+    .v5-phone { max-height: calc(100dvh - 64px) !important; }
+  }
   @media (min-width: 900px) {
     .v5-frame-outer { width: min(100vw - 64px, 1120px) !important; max-width: 1120px !important; }
     .v5-phone {
       width: 100% !important;
       height: min(100vh - 64px, 1000px) !important;
-      max-height: calc(100vh - 64px) !important;
       border-radius: 16px !important;
     }
     .v5-status { display: none !important; }
@@ -180,7 +182,7 @@ function PhoneFrame({ children }) {
   return (
     <div className="v5-frame-outer" style={{ width: 'min(100vw, 410px)', maxWidth: 410, display: 'flex', justifyContent: 'center' }}>
       <div className="v5-phone" style={{
-        width: 390, maxWidth: '100%', height: 844, maxHeight: '100vh',
+        width: 390, maxWidth: '100%', height: 844, maxHeight: '100dvh',
         background: T.panel, borderRadius: 38, overflow: 'hidden', position: 'relative',
         boxShadow: '0 24px 60px rgba(20,12,4,0.22), 0 0 0 1px rgba(0,0,0,0.06)',
       }}>{children}</div>
