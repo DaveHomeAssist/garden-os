@@ -10,6 +10,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ## [Unreleased]
 
+- Added a phone check-in page (`mom-garden-survey.html`) where Mom records how 2026 went and what she wants from 2027, then texts the answers to David.
 - Kept sync credentials and destinations out of backups, added destination confirmation, preserved recovery details on failed revocation, and excluded archived tools from Pages.
 
 ## [Unversioned - 2026-12-25] Village world, Story Mode performance, and WebP crop sprites
