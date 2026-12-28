@@ -287,14 +287,14 @@
   - `branch_or_pr:` `main` (direct push)
   - `done_when:` The right-click menu works in Story chapters, walks around the bed, opens an inspect sheet for bed cells, and covers the drawn scenery in the yard, cottage, village and outer zones.
 
-- [ ] **Q-022** — Walk to a spot by clicking the Story Mode minimap
-  - `status:` `claimed`
+- [x] **Q-022** — Walk to a spot by clicking the Story Mode minimap
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-minimap`
   - `claimed_at:` `2026-12-28T05:15:33+00:00`
   - `lease_until:` `2026-12-28T07:15:33+00:00`
-  - `branch_or_pr:` `claude/project-thread-gxx3h9`
+  - `branch_or_pr:` `main` `0d2de99`
   - `done_when:` Clicking or tapping the minimap walks the gardener there in the Village, the cottage and the outer zones, and the World Map opens from its own Map button.
-  - `notes:` Shares `ui-binder.js` with Q-020: adds one `createMinimap` option and one new function, changes no existing walk helper.
+  - `notes:` Done Dec 28, 2026 in `0d2de99`, deployed with Q-020 in `9d2d1ed` (Tests and Pages green). Clicking the minimap walks there, snapping to a station, exit, forage spot or neighbour under the pointer; the World Map opens from the Map button or M. Checked in a local browser in the Village (desktop and 390x844 touch) and the cottage; the Meadow and other outer zones share the cottage's walk path and were not walked separately.
 
 ## Conflicts and open decisions
 
