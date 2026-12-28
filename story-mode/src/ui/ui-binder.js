@@ -1116,6 +1116,7 @@ function bindUI({
   const minimap = createMinimap({
     container: document.getElementById('app') ?? document.body,
     onOpenWorldMap: () => toggleWorldMap(),
+    onNavigate: (point) => walkToMinimapPoint(point),
     getForageSpots: (zoneId) => foragingSystem.getForagingSpots(zoneId),
   });
 
@@ -2606,6 +2607,27 @@ function bindUI({
       worldGuides.setWalkTarget(walkAutopilot.hasTarget() ? marker : null);
     };
     stepTo(0);
+  }
+
+  // A click on the minimap walks there. It hands over zone-local points, so a
+  // streamed chunk's are moved back into the world first. The Village (and the
+  // chunks it hosts) plans on its own grid; other zones use the routed walk.
+  function walkToMinimapPoint(point) {
+    if (!canMovePlayer()) return;
+    const hosted = hostedZone(getCurrentZoneId());
+    const spot = hosted ? toChunkWorld(point, hosted.offset) : point;
+    const zone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
+    clearWalkTarget();
+    if (zone?.walkTo) {
+      if (!zone.walkTo(spot)) {
+        showToast('Path blocked', 1500, 'info');
+        return;
+      }
+    } else {
+      const walkable = clampToZoneBounds(standableWalkPoint(spot.x, spot.z));
+      queueRoutedWalk({ x: walkable.x, z: walkable.z, radius: 0.12, reportBlocked: true });
+    }
+    playSfx('ui_click');
   }
 
   function walkToInteractable(entry, source = 'tap') {

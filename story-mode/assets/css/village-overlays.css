@@ -168,8 +168,7 @@ body[data-zone="cottage_interior"] #hud-action {
   color: #1f160d;
 }
 
-.hud-minimap__btn:focus-visible,
-.hud-minimap__canvas-wrap:focus-visible {
+.hud-minimap__btn:focus-visible {
   outline: 2px solid var(--hud-leaf, #3d7a4f);
   outline-offset: 2px;
 }
@@ -181,7 +180,8 @@ body[data-zone="cottage_interior"] #hud-action {
   border-radius: 9px;
   overflow: hidden;
   background: #cfd9b8;
-  cursor: pointer;
+  cursor: crosshair;
+  touch-action: manipulation;
   line-height: 0;
 }
 

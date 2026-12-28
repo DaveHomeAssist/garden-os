@@ -95,10 +95,10 @@ function createVillagePrompt(container, onActivate) {
  * The village prompt card passes taps through (pointer-events: none), but the
  * pass-through lands on whatever HUD sits under the card. On a portrait phone
  * with the Move stick the card is shifted right (phone-controls.css) and its
- * right part lies over the minimap, so a tap on the card opened the world map
- * instead of walking. While the card is visible, a pointer gesture that starts
- * on the card body but lands on another element is handed to the scene canvas
- * at the same point, as if the card were not there. Taps on the Tap / E chip
+ * right part lies over the minimap, so a tap on the card would hit the map
+ * instead of the ground behind the card. While the card is visible, a pointer
+ * gesture that starts on the card body but lands on another element is handed
+ * to the scene canvas at the same point, as if the card were not there. Taps on the Tap / E chip
  * and taps that already reach the canvas are untouched.
  */
 export function passPromptTapsThroughHud(button, container, doc = globalThis.document) {

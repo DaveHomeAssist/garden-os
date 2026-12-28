@@ -279,12 +279,12 @@
 
 ## Story Mode follow-ups
 
-- [ ] **Q-020** — Finish right-click inspect coverage in Story Mode
-  - `status:` `claimed`
+- [x] **Q-020** — Finish right-click inspect coverage in Story Mode
+  - `status:` `done`
   - `claimed_by:` `claude:cloud`
   - `claimed_at:` `2026-12-28T05:15:00+00:00`
   - `lease_until:` `2026-12-28T07:15:00+00:00`
-  - `branch_or_pr:` `claude/project-thread-y7lqyw`
+  - `branch_or_pr:` `main` (direct push)
   - `done_when:` The right-click menu works in Story chapters, walks around the bed, opens an inspect sheet for bed cells, and covers the drawn scenery in the yard, cottage, village and outer zones.
 
 - [ ] **Q-022** — Walk to a spot by clicking the Story Mode minimap

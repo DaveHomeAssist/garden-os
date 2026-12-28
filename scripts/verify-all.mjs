@@ -224,6 +224,9 @@ async function runLocalVerification() {
     await runStep('Crop ID compatibility browser regression', nodeBin, ['tests/crop-id-compat-regression.mjs'], {
       env: browserEnv({ BASE_URL: baseUrl }),
     });
+    await runStep('Stale Painting tab conflict browser regression', nodeBin, ['tests/stale-tab-regression.mjs'], {
+      env: browserEnv({ BASE_URL: baseUrl }),
+    });
     await runStep('Precompiled root pages browser regression', nodeBin, ['tests/precompiled-root-pages-regression.mjs'], {
       env: browserEnv({ BASE_URL: baseUrl }),
     });
