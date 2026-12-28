@@ -10,6 +10,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ## [Unreleased]
 
+- Fixed the sprite viewer so unusual file and folder names always show as plain text.
 - Added the seed vendor booth to the Greenhouse and the notice board to Market Square in Story Mode, both from the world map spec. Right click (or long press) either one to inspect it.
 - Finished right-click inspect in Story Mode: the menu (long press on touch) now opens in Story chapters as well as Free Play, walks around the bed and houses instead of getting stuck, opens a full sheet for bed cells with score, best and weakest factor, light and soil, and covers scenery in the yard, cottage, Village and every outer zone.
 - Clicking or tapping the Story Mode minimap now walks the gardener to that spot, or to the station, exit, forage spot or neighbour under the pointer. The full World Map opens from the minimap's Map button or the M key.

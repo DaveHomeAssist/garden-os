@@ -227,6 +227,9 @@ async function runLocalVerification() {
     await runStep('Stale Painting tab conflict browser regression', nodeBin, ['tests/stale-tab-regression.mjs'], {
       env: browserEnv({ BASE_URL: baseUrl }),
     });
+    await runStep('Sprite viewer metadata browser regression', nodeBin, ['tests/sprite-viewer-metadata-regression.mjs'], {
+      env: browserEnv({ BASE_URL: baseUrl }),
+    });
     await runStep('Precompiled root pages browser regression', nodeBin, ['tests/precompiled-root-pages-regression.mjs'], {
       env: browserEnv({ BASE_URL: baseUrl }),
     });

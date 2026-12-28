@@ -968,6 +968,12 @@
       return new Intl.NumberFormat().format(value);
     }
 
+    /** File and folder names come from the user's disk, so they are escaped before any innerHTML. */
+    function escapeHtml(value) {
+      const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+      return String(value).replace(/[&<>"']/g, (char) => entities[char]);
+    }
+
     function formatBytes(bytes) {
       if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
       const units = ['B', 'KB', 'MB', 'GB'];
@@ -1100,7 +1106,7 @@
     function updateFolderOptions() {
       const folders = [...new Set(state.items.map((item) => item.folder))].sort((a, b) => a.localeCompare(b));
       refs.folderSelect.innerHTML = '<option value="all">All folders</option>'
-        + folders.map((folder) => `<option value="${folder}">${folder}</option>`).join('');
+        + folders.map((folder) => `<option value="${escapeHtml(folder)}">${escapeHtml(folder)}</option>`).join('');
       refs.folderSelect.value = folders.includes(state.folder) ? state.folder : 'all';
       if (!folders.includes(state.folder)) {
         state.folder = 'all';
@@ -1143,15 +1149,15 @@
       }
 
       refs.assetList.innerHTML = state.filtered.map((item) => `
-        <button class="asset-card ${item.id === state.selectedId ? 'is-active' : ''}" type="button" data-id="${item.id}">
+        <button class="asset-card ${item.id === state.selectedId ? 'is-active' : ''}" type="button" data-id="${escapeHtml(item.id)}">
           <div class="asset-thumb">
-            <img src="${item.url}" alt="${item.name}" loading="lazy" />
+            <img src="${item.url}" alt="${escapeHtml(item.name)}" loading="lazy" />
           </div>
           <div class="asset-meta">
-            <div class="asset-name">${item.name}</div>
-            <div class="asset-path">${item.path}</div>
+            <div class="asset-name">${escapeHtml(item.name)}</div>
+            <div class="asset-path">${escapeHtml(item.path)}</div>
             <div class="asset-tags">
-              <span class="tag">${item.folder}</span>
+              <span class="tag">${escapeHtml(item.folder)}</span>
               <span class="tag">${item.width} x ${item.height}</span>
               <span class="tag">${formatBytes(item.size)}</span>
             </div>
@@ -1219,9 +1225,9 @@
       refs.emptyView.style.display = 'none';
 
       refs.metaList.innerHTML = `
-        <dt>Path</dt><dd>${item.path}</dd>
-        <dt>Folder</dt><dd>${item.folder}</dd>
-        <dt>Type</dt><dd>${item.type || 'unknown'}</dd>
+        <dt>Path</dt><dd>${escapeHtml(item.path)}</dd>
+        <dt>Folder</dt><dd>${escapeHtml(item.folder)}</dd>
+        <dt>Type</dt><dd>${escapeHtml(item.type || 'unknown')}</dd>
         <dt>Size</dt><dd>${formatBytes(item.size)}</dd>
         <dt>Dimensions</dt><dd>${item.width} x ${item.height}</dd>
       `;
