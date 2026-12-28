@@ -287,6 +287,15 @@
   - `branch_or_pr:` `claude/project-thread-y7lqyw`
   - `done_when:` The right-click menu works in Story chapters, walks around the bed, opens an inspect sheet for bed cells, and covers the drawn scenery in the yard, cottage, village and outer zones.
 
+- [ ] **Q-022** — Walk to a spot by clicking the Story Mode minimap
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-minimap`
+  - `claimed_at:` `2026-12-28T05:15:33+00:00`
+  - `lease_until:` `2026-12-28T07:15:33+00:00`
+  - `branch_or_pr:` `claude/project-thread-gxx3h9`
+  - `done_when:` Clicking or tapping the minimap walks the gardener there in the Village, the cottage and the outer zones, and the World Map opens from its own Map button.
+  - `notes:` Shares `ui-binder.js` with Q-020: adds one `createMinimap` option and one new function, changes no existing walk helper.
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
