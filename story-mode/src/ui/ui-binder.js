@@ -70,6 +70,8 @@ import { planTagDodges, spriteScreenRect } from './hud-label-dodge.js';
 import { buildShortGoalText } from './plain-text.js';
 import { showInspectSheet } from './inspect-sheet.js';
 import { YARD_INSPECTABLES, buildInspectPayload } from '../data/yard-inspectables.js';
+import { buildSceneryPayload, findSceneryNear, getSceneryForZone } from '../data/scenery-inspectables.js';
+import { buildBedCellPayload } from '../data/bed-cell-inspect.js';
 import {
   COTTAGE_OUTSIDE_DOOR,
   COTTAGE_SPAWN,
@@ -711,7 +713,10 @@ function bindUI({
     document.removeEventListener('keydown', onFirstInteraction);
   }
   document.addEventListener('pointerdown', onFirstInteraction, { once: true, ...sessionSignal });
-  globalThis.addEventListener?.('garden-os:village-walk-tap', () => playSfx('ui_click'), sessionSignal);
+  globalThis.addEventListener?.('garden-os:village-walk-tap', () => {
+    clearWalkTarget(); // the new tap replaces any queued walk-then-act
+    playSfx('ui_click');
+  }, sessionSignal);
   document.addEventListener('keydown', onFirstInteraction, { once: true, ...sessionSignal });
 
   let registeredWorldInteractableIds = [];
@@ -924,6 +929,7 @@ function bindUI({
         interactionSystem.registerInteractable(interactableId, {
           position: item.position,
           radius: item.radius ?? 1.2,
+          passive: item.passive,
           label: () => `Inspect ${item.name}`,
           onInteract: () => openInspectObject(item.id),
         });
@@ -1116,11 +1122,6 @@ function bindUI({
   function clearWalkTarget() {
     walkAutopilot.clear();
     worldGuides.setWalkTarget(null);
-  }
-
-  function queueWalkAction(options) {
-    walkAutopilot.queue(options);
-    worldGuides.setWalkTarget(walkAutopilot.hasTarget() ? { x: options.x, z: options.z } : null);
   }
 
   function getMovementVector(dt = 1 / 60) {
@@ -1739,6 +1740,17 @@ function bindUI({
           }
         : null,
     });
+    inspectOpen = true;
+    syncToolHUDVisibility();
+    return true;
+  }
+
+  /** A sheet with nothing to pet: bed cells and scenery. */
+  function openReadOnlySheet(payload) {
+    if (!panelContainer || !payload) return false;
+    closePanelSheets();
+    if (audioInitialized) audioManager.playSFX('ui_click');
+    showInspectSheet(panelContainer, payload, { onClose: () => closeInspectSheet() });
     inspectOpen = true;
     syncToolHUDVisibility();
     return true;
@@ -2570,12 +2582,20 @@ function bindUI({
     syncCalvinInteractable(zoneId);
     syncAriaInteractable(zoneId);
     const start = playerController.getState()?.position ?? null;
-    const route = start
-      ? planWalkRoute(start, { x, z }, movementBlockersFor(zoneId), {
-        clearance: WALK_CLEARANCE,
-        bounds: movementBoundsFor(zoneId),
-      })
-      : [{ x, z }];
+    // The Village paths over its own walk grid (turned houses, plots, seams).
+    const villageRoute = start && shouldRenderActiveZone()
+      ? zoneManager?.getActiveZoneInstance?.()?.planPathTo?.({ x, z })
+      : null;
+    const route = villageRoute?.length
+      ? [...villageRoute, { x, z }]
+      : start
+        ? planWalkRoute(start, { x, z }, movementBlockersFor(zoneId), {
+          clearance: WALK_CLEARANCE,
+          bounds: movementBoundsFor(zoneId),
+        })
+        : [{ x, z }];
+    // The Village's own tap walk steers first, so it must not outlive this one.
+    if (villageRoute) zoneManager?.getActiveZoneInstance?.()?.clearWalk?.();
     const marker = { x, z };
     const stepTo = (index) => {
       const point = route[index];
@@ -2682,14 +2702,10 @@ function bindUI({
     viewport.addEventListener('pointerdown', handleTapPointerDown, { capture: true, signal: sessionListeners.signal });
   }
 
-  // ── RuneScape-style right-click menu (Free Play only) ──────────────────
+  // ── RuneScape-style right-click menu (Story and Free Play) ─────────────
   // Bed cells sit inside the collision blocker, so the player can never stand
-  // on one. The walk targets the cell center anyway: south-side rows come
-  // within the 1.5 arrival radius directly, and for far rows the wall pins
-  // the player straight in front of the cell (direction turns perpendicular
-  // to the wall, sliding stops), the stall timer fires, and the reach
-  // fallback performs the action from the bed edge — deterministic, unlike
-  // routing around the bed. Reach 2.75 covers the farthest row (2.35) with margin.
+  // on one. Cell actions walk round to the nearest bed edge that can reach the
+  // cell (bedEdgeForCell). Reach 2.75 covers the farthest row (2.35) with margin.
   const WALK_CLEARANCE = 0.25; // player radius 0.18 + margin
   const BED_CELL_ARRIVE_RADIUS = 1.5;
   const BED_CELL_REACH = 2.75;
@@ -2698,33 +2714,32 @@ function bindUI({
     return nearestPointOutsideBlockers(x, z, movementBlockersFor(getCurrentZoneId()), WALK_CLEARANCE);
   }
 
-  const worldContextMenu = isSandboxRules(state.campaign)
-    ? createWorldContextMenu({
-      onOutsideDismiss: (event) => {
-        if (event?.target && viewport?.contains(event.target)) {
-          armViewportClickSuppression(event);
-        }
-      },
-    })
-    : null;
+  const worldContextMenu = createWorldContextMenu({
+    onOutsideDismiss: (event) => {
+      if (event?.target && viewport?.contains(event.target)) {
+        armViewportClickSuppression(event);
+      }
+    },
+  });
 
-  function describeCellForExamine(cellIndex) {
-    const cell = state.season.grid[cellIndex];
-    if (!cell) return 'Just soil.';
-    if (!cell.cropId) {
-      return cell.carryForwardType === 'enriched'
-        ? 'An open patch of enriched soil. Something would grow well here.'
-        : 'An open patch of bed soil, ready for planting.';
-    }
-    const crop = getCropById(cell.cropId);
-    const details = [];
-    if (cell.protected) details.push('protected');
-    if (cell.mulched || cell.carryForwardType === 'enriched') details.push('mulched');
-    if (cell.damageState && cell.damageState !== 'healthy') {
-      details.push(String(cell.damageState).replace(/_/g, ' '));
-    }
-    const suffix = details.length ? ` Looks ${details.join(', ')}.` : '';
-    return `${crop?.emoji ?? '🌱'} ${crop?.name ?? 'A crop'}, growing steadily.${suffix}`;
+  // Where to stand to reach a bed cell: null when it is already in reach,
+  // otherwise the nearest spot on the bed's edge that reaches it.
+  function bedEdgeForCell(cell) {
+    const player = playerController.getState()?.position;
+    if (player && Math.hypot(cell.x - player.x, cell.z - player.z) <= BED_CELL_ARRIVE_RADIUS) return null;
+    const bed = movementBlockersFor(getCurrentZoneId()).find((b) => (
+      cell.x >= b.minX && cell.x <= b.maxX && cell.z >= b.minZ && cell.z <= b.maxZ
+    ));
+    if (!bed || !player) return { x: cell.x, z: cell.z };
+    return [
+      { x: cell.x, z: bed.maxZ + WALK_CLEARANCE },
+      { x: cell.x, z: bed.minZ - WALK_CLEARANCE },
+      { x: bed.minX - WALK_CLEARANCE, z: cell.z },
+      { x: bed.maxX + WALK_CLEARANCE, z: cell.z },
+    ]
+      .filter((spot) => Math.hypot(spot.x - cell.x, spot.z - cell.z) <= BED_CELL_REACH)
+      .sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0]
+      ?? { x: cell.x, z: cell.z };
   }
 
   function buildCellMenuOptions(cellIndex) {
@@ -2746,11 +2761,16 @@ function bindUI({
         if (cellActionStillValid()) action();
         return;
       }
-      queueWalkAction({
-        x: cellPosition.x,
-        z: cellPosition.z,
-        radius: BED_CELL_ARRIVE_RADIUS,
-        reachDistance: BED_CELL_REACH,
+      const stand = bedEdgeForCell(cellPosition);
+      if (!stand) {
+        if (cellActionStillValid()) action();
+        return;
+      }
+      queueRoutedWalk({
+        x: stand.x,
+        z: stand.z,
+        radius: 0.3,
+        reachDistance: 0.8,
         onArrive: action,
         stillValid: cellActionStillValid,
       });
@@ -2802,9 +2822,9 @@ function bindUI({
     }
 
     options.push({
-      verb: 'Examine',
+      verb: 'Inspect',
       target: cropName ?? 'Soil',
-      onSelect: () => showToast(describeCellForExamine(cellIndex), 2600, 'info'),
+      onSelect: () => openReadOnlySheet(buildBedCellPayload(cellIndex, state)),
     });
 
     return options;
@@ -2822,17 +2842,36 @@ function bindUI({
 
     return interactionSystem.listInteractables()
       .map((entry) => {
-        const projected = project(entry.anchor ?? entry.position);
-        if (!projected?.visible) return null;
-        const distancePx = Math.hypot(projected.x - pointX, projected.y - pointY);
+        let distancePx = Infinity;
+        (entry.tap?.heights ?? DEFAULT_TAP_HEIGHTS).forEach((y) => {
+          const projected = project({ x: entry.position.x, y, z: entry.position.z });
+          if (!projected?.visible) return;
+          distancePx = Math.min(distancePx, Math.hypot(projected.x - pointX, projected.y - pointY));
+        });
         return distancePx <= maxDistancePx ? { entry, distancePx } : null;
       })
       .filter(Boolean)
       .sort((a, b) => a.distancePx - b.distancePx);
   }
 
+  function findSceneryAtScreenPoint(clientX, clientY) {
+    const host = viewport ?? document.getElementById('viewport');
+    const rect = host?.getBoundingClientRect?.();
+    if (!rect) return [];
+    const zoneId = getCurrentZoneId();
+    const hosted = hostedZone(zoneId);
+    const inZone = shouldRenderActiveZone();
+    return findSceneryNear(
+      getSceneryForZone(zoneId),
+      { x: clientX - rect.left, y: clientY - rect.top },
+      (point) => {
+        const world = hosted ? { ...toChunkWorld(point, hosted.offset), y: point.y } : point;
+        return inZone ? zoneManager.projectWorldPosition?.(world) : scene.projectWorldPosition?.(world);
+      },
+    );
+  }
+
   function openWorldContextMenu(clientX, clientY) {
-    if (!worldContextMenu) return false;
     if (!gameInputEnabled || pauseController.isOpen() || cutsceneMachine.isActive() || interventionTargeting.isActive()) {
       return false;
     }
@@ -2845,36 +2884,40 @@ function bindUI({
       if (cellIndex >= 0) options.push(...buildCellMenuOptions(cellIndex));
     }
 
-    // Match the proximity-prompt path's gating: interactables are only
-    // offered during PLANNING (isProximityInteractionEnabled), so the menu
-    // must not open travel/forage routes the walk-up prompt refuses.
+    // Same gate as the walk-up prompt and click-to-walk, and the same route
+    // round the bed and houses (walkToInteractable).
     findInteractablesNearScreenPoint(clientX, clientY).slice(0, 4).forEach(({ entry }) => {
       const isDirect = Boolean(entry.id?.startsWith?.('inspect:') || entry.id?.startsWith?.('cottage:'));
-      if (!isDirect && state.season.phase !== PHASES.PLANNING) return;
+      if (!isDirect && !isProximityInteractionEnabled() && state.season.phase !== PHASES.PLANNING) return;
       options.push({
         verb: interactionSystem.resolveLabel(entry),
-        onSelect: () => {
-          queueWalkAction({
-            x: entry.position.x,
-            z: entry.position.z,
-            radius: Math.max(entry.radius ?? 0.6, 0.55),
-            onArrive: () => entry.onInteract?.({ source: 'context-menu', store, target: entry }),
-          });
-        },
+        onSelect: () => walkToInteractable(entry, 'context-menu'),
       });
     });
 
-    if (!inZone) {
-      const ground = scene.raycastGround?.(clientX, clientY);
-      if (ground) {
-        // Clicks onto the bed (or any blocker) walk to its edge instead of
-        // grinding against the wall until the stall timeout fires.
-        const walkable = standableWalkPoint(ground.x, ground.z);
-        options.push({
-          verb: 'Walk here',
-          onSelect: () => queueWalkAction({ x: walkable.x, z: walkable.z, radius: 0.12 }),
-        });
-      }
+    // Scenery is look-only, so it opens from where you stand.
+    findSceneryAtScreenPoint(clientX, clientY).forEach((entry) => {
+      options.push({
+        verb: 'Inspect',
+        target: entry.name,
+        onSelect: () => openReadOnlySheet(buildSceneryPayload(entry, state.season.season)),
+      });
+    });
+
+    const ground = raycastWalkGround(clientX, clientY);
+    if (ground) {
+      // Clicks onto the bed (or any blocker) walk to its edge instead of
+      // grinding against the wall until the stall timeout fires.
+      const village = inZone ? zoneManager?.getActiveZoneInstance?.() : null;
+      const walkable = clampToZoneBounds(standableWalkPoint(ground.x, ground.z));
+      options.push({
+        verb: 'Walk here',
+        onSelect: () => {
+          clearWalkTarget();
+          if (village?.walkTo) village.walkTo({ x: ground.x, z: ground.z });
+          else queueRoutedWalk({ x: walkable.x, z: walkable.z, radius: 0.12, reportBlocked: true });
+        },
+      });
     }
 
     if (!options.length) return false;
@@ -2885,7 +2928,6 @@ function bindUI({
   }
 
   function handleViewportContextMenu(event) {
-    if (!worldContextMenu) return;
     event.preventDefault();
     openWorldContextMenu(event.clientX, event.clientY);
   }
@@ -2928,7 +2970,6 @@ function bindUI({
   }
 
   function handleViewportPointerDownForMenu(event) {
-    if (!worldContextMenu) return;
     if (event.button === 2) {
       // Preserve the control that had keyboard focus so Escape can restore it
       // after a mouse-opened context menu closes.
@@ -2958,7 +2999,7 @@ function bindUI({
     }
   }
 
-  if (worldContextMenu && viewport) {
+  if (viewport) {
     viewport.addEventListener('contextmenu', handleViewportContextMenu);
     viewport.addEventListener('pointerdown', handleViewportPointerDownForMenu);
     viewport.addEventListener('pointerdown', handleViewportPointerDownCapture, true);

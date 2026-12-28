@@ -201,4 +201,17 @@ describe('InteractionSystem bed cell gating (12-04 list #3)', () => {
     interaction.setGridCellsEnabled(true);
     expect(interaction.update(0)?.type).toBe('cell');
   });
+
+  it('gives the walk-up prompt to a passive object only when nothing else is in reach', () => {
+    const player = { position: { x: 0, z: 0 } };
+    const interaction = new InteractionSystem(null, null, { getState: () => player }, []);
+    const at = (x) => ({ position: { x, z: 0 }, radius: 2, label: `at ${x}`, onInteract() {} });
+    interaction.registerInteractable('door', at(1.5));
+    interaction.registerInteractable('can', { ...at(0.2), passive: true });
+    expect(interaction.update(0).id).toBe('door');
+    interaction.unregisterInteractable('door');
+    expect(interaction.update(0).id).toBe('can');
+    interaction.registerInteractable('door', at(1.5));
+    expect(interaction.update(0).id).toBe('door');
+  });
 });

@@ -10,6 +10,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ## [Unreleased]
 
+- Finished right-click inspect in Story Mode: the menu (long press on touch) now opens in Story chapters as well as Free Play, walks around the bed and houses instead of getting stuck, opens a full sheet for bed cells with score, best and weakest factor, light and soil, and covers scenery in the yard, cottage, Village and every outer zone.
 - Added a phone check-in page (`mom-garden-survey.html`) where Mom records how 2026 went and what she wants from 2027, then texts the answers to David.
 - Kept sync credentials and destinations out of backups, added destination confirmation, preserved recovery details on failed revocation, and excluded archived tools from Pages.
 

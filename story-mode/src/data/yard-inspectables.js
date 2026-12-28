@@ -195,6 +195,72 @@ export const YARD_INSPECTABLES = Object.freeze([
       };
     },
   },
+  {
+    id: 'prop_harvest_corner',
+    name: 'Harvest Crate & Pots',
+    category: 'Yard Supplies',
+    icon: '🧺',
+    radius: 1.1,
+    passive: true,
+    position: { x: 2.85, y: 0, z: 2.3 },
+    describe(state) {
+      const planted = countPlantedCells(state);
+      const note = {
+        spring: 'The pots are waiting for whatever does not fit in the bed.',
+        summer: 'The crate goes back to the kitchen full most evenings.',
+        fall: 'The last of the harvest gets sorted here, keepers on the left.',
+        winter: 'Turned over so they do not fill with ice.',
+      }[currentSeason(state)] ?? 'Close enough to the bed to be useful.';
+      return {
+        description: `An empty wooden crate and two clay pots by the front corner of the bed. ${note}`,
+        facts: [
+          { label: 'Holds', value: 'Crate and two pots' },
+          { label: 'Growing Nearby', value: planted > 0 ? `${planted} planted` : 'Nothing yet' },
+        ],
+      };
+    },
+  },
+  {
+    id: 'prop_seed_sack',
+    name: 'Burlap Seed Sack',
+    category: 'Garden Supplies',
+    icon: '🌾',
+    radius: 1.05,
+    passive: true,
+    position: { x: -2.62, y: 0, z: 1.9 },
+    describe(state) {
+      const grid = state?.season?.grid ?? [];
+      const open = grid.length - countPlantedCells(state);
+      return {
+        description: 'A burlap sack slumped at the front corner of the bed, tied with garden twine and leaking a little.',
+        facts: [
+          { label: 'Open Cells', value: grid.length ? `${open} of ${grid.length}` : 'Unknown' },
+          { label: 'Tied With', value: 'Garden twine' },
+        ],
+      };
+    },
+  },
+  {
+    id: 'prop_doorstep_can',
+    name: 'Doorstep Watering Can',
+    category: 'Garden Tool',
+    icon: '💧',
+    radius: 1.0,
+    passive: true,
+    position: { x: -3.95, y: 0, z: -5.55 },
+    describe(state) {
+      const season = currentSeason(state);
+      return {
+        description: season === 'winter'
+          ? 'The smaller can, left empty by the back door so it does not freeze and split.'
+          : 'The smaller can, kept by the back door for the porch pots.',
+        facts: [
+          { label: 'Used For', value: 'Porch pots' },
+          { label: 'Season', value: SEASON_LABELS[season] ?? 'Spring' },
+        ],
+      };
+    },
+  },
 ]);
 
 export function buildCalvinInspectPayload(state, { petCount = 0 } = {}) {

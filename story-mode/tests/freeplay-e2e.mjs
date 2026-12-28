@@ -133,8 +133,8 @@ try {
   await p.mouse.click(c.screenX, c.screenY, { button: 'right' }); await p.waitForTimeout(900);
   const menu = await p.evaluate(() => document.querySelector('.world-context-menu')?.innerText?.replace(/\n+/g, ' | ') || null);
   log({ k: 'rightClickCell', menu }); await shot('rightclick-empty-cell');
-  const ex = p.locator('.world-context-menu button', { hasText: /Examine/ });
-  if (await ex.count()) { await ex.first().click(); await p.waitForTimeout(1200); log({ k: 'examine', toasts: (await toasts()).slice(-2) }); } else await p.keyboard.press('Escape');
+  const ex = p.locator('.world-context-menu button', { hasText: /^Inspect\s*Soil/ });
+  if (await ex.count()) { await ex.first().click(); await p.waitForTimeout(1200); log({ k: 'inspectCell', sheet: await p.evaluate(() => document.querySelector('#inspect-sheet')?.dataset.inspectId ?? null) }); await p.locator('#inspect-sheet [data-inspect-action="close"]').click(); await p.waitForTimeout(400); } else await p.keyboard.press('Escape');
   await p.mouse.click(120, 520, { button: 'right' }); await p.waitForTimeout(900);
   log({ k: 'rightClickGround', menu: await p.evaluate(() => document.querySelector('.world-context-menu')?.innerText?.replace(/\n+/g, ' | ') || null) }); await shot('rightclick-ground');
   await p.keyboard.press('Escape'); await p.waitForTimeout(600);

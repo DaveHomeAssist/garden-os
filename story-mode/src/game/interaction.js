@@ -87,6 +87,9 @@ function normalizeCustomInteractable(id, definition) {
       y: (definition.position?.y ?? 0) + 0.3,
       z: definition.position?.z ?? 0,
     },
+    // A passive object only takes the walk-up prompt when nothing else in reach
+    // wants it, so scenery never hides a door, a neighbour or a bed cell.
+    ...(definition.passive ? { passive: true } : {}),
     // Optional tap hints for click / tap to walk: heights to hit-test at
     // (small figures such as the cat) and whether a tap on it wins over the
     // bed cell drawn behind it.
@@ -263,7 +266,10 @@ class InteractionSystem {
       const distanceSquared = getDistanceSquared(playerPosition, candidate.position);
       const radius = candidate.radius ?? DEFAULT_INTERACTION_RADIUS;
       if (distanceSquared > radius * radius) continue;
-      if (distanceSquared >= bestDistanceSquared) continue;
+      const passive = Boolean(candidate.passive);
+      if (best && passive !== Boolean(best.passive)) {
+        if (passive) continue;
+      } else if (distanceSquared >= bestDistanceSquared) continue;
       best = candidate;
       bestDistanceSquared = distanceSquared;
     }
