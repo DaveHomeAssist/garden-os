@@ -197,12 +197,85 @@
 
 ## Security
 
-- [ ] **Q-019** Resolve four Daybreak priority findings
-  - status: claimed
+- [x] **Q-019** Resolve four Daybreak priority findings
+  - status: done
   - claimed_by: codex:air
   - claimed_at: 2026-12-26T10:10:11+00:00
-  - lease_until: 2026-12-26T12:10:11+00:00
+  - lease_until: none
   - Scope covers archived planner links, CI runner isolation, sync revocation and backup destinations. Verify with regression tests.
+  - notes: Done 2026-12-26 in [65e4997](https://github.com/DaveHomeAssist/garden-os/commit/65e4997) and [4104e4d](https://github.com/DaveHomeAssist/garden-os/commit/4104e4d), checks passed. Follow-up check: Q-021.
+
+- [ ] **DAYBREAK-authority-redis-growth** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-authority-redis-growth` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **DAYBREAK-cloudflare-session-allocation** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-cloudflare-session-allocation` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **DAYBREAK-concurrent-authority-actions** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-concurrent-authority-actions` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **DAYBREAK-content-pack-labels** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-content-pack-labels` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **DAYBREAK-public-add-item** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-public-add-item` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **DAYBREAK-sprite-viewer-metadata** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-sprite-viewer-metadata` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **DAYBREAK-sync-creation-limiter** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-sync-creation-limiter` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **Q-021** — Record the Cloudflare sync worker deployment state
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The deployment state is recorded in the matching Notion row.
+  - `notes:` Follow-up from Q-019; details are in Notion. Read only check; any deploy is a separate step.
 
 ## Story Mode follow-ups
 
