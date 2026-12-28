@@ -1494,6 +1494,9 @@ function gosBedToInternal(gosBed) {
   return {
     id: gosBed.id,
     name: gosBed.name || gosBed.id,
+    // Revision this copy was read at. Autosave sends it as expectedRevision so
+    // an out-of-date tab cannot silently overwrite a newer save.
+    revision: typeof gosBed.revision === 'number' && isFinite(gosBed.revision) ? gosBed.revision : 0,
     cols, rows,
     location: sunInternal === 'part' ? 'Part shade' : (sunInternal === 'shade' ? 'Shade' : 'Full sun'),
     sun: sunInternal,
@@ -3019,6 +3022,19 @@ function Painting({ tweak, onOpenTweaks }) {
   const [experimentVersion, setExperimentVersion] = React.useState(0);
   const restoreFocusRef = React.useRef(null);
   const skipAutosaveRef = React.useRef(false);
+  // bedId -> revision this tab last read or wrote. Falls back to the revision
+  // the bed was loaded at; cleared whenever beds are reloaded from storage.
+  const savedRevisionRef = React.useRef({});
+  const [staleConflict, setStaleConflict] = React.useState(null);
+  const expectedRevisionFor = React.useCallback((bedLike) => {
+    if (!bedLike) return 0;
+    const known = savedRevisionRef.current[bedLike.id];
+    return typeof known === 'number' ? known : (bedLike.revision || 0);
+  }, []);
+  const noteSavedRevision = React.useCallback((record) => {
+    if (record && record.id && typeof record.revision === 'number') savedRevisionRef.current[record.id] = record.revision;
+  }, []);
+  const isConcurrentWrite = (error) => !!(error && (error.code === 'CONCURRENT_WRITE' || error.name === 'ConcurrentWriteError'));
   const viewport = useViewportFlags();
   const notify = React.useCallback((message, type) => {
     setNotice({ message, type: type || 'info' });
@@ -3060,14 +3076,39 @@ function Painting({ tweak, onOpenTweaks }) {
     if (!list) return;
     const t = setTimeout(() => {
       try {
-        GosBed.write(internalToGosBed(activeBed, list));
+        noteSavedRevision(GosBed.write(internalToGosBed(activeBed, list), { expectedRevision: expectedRevisionFor(activeBed) }));
       } catch (e) {
+        if (isConcurrentWrite(e)) {
+          // Another tab saved this bed after we read it. Keep this tab's edits
+          // in memory and let the gardener choose; never overwrite silently.
+          setStaleConflict({ bedId: activeBed.id });
+          return;
+        }
         console.warn('GosBed.write failed:', e.message);
         try { alert(e.message); } catch (_) {}
       }
     }, 500);
     return () => clearTimeout(t);
-  }, [painted, activeBed, trial]);
+  }, [painted, activeBed, trial, expectedRevisionFor, noteSavedRevision]);
+
+  // A save from another tab (storage event) or a page restored from the
+  // back/forward cache (pageshow) can leave this tab holding an older copy.
+  React.useEffect(() => {
+    if (!activeBed || typeof GosBed === 'undefined' || !GosBed.read) return undefined;
+    const check = () => {
+      let stored = null;
+      try { stored = GosBed.read(activeBed.id); } catch (_) { stored = null; }
+      if (stored && (stored.revision || 0) !== expectedRevisionFor(activeBed)) setStaleConflict({ bedId: activeBed.id });
+    };
+    const onStorage = (event) => { if (event && event.key === 'gos.bed.' + activeBed.id) check(); };
+    const onPageShow = (event) => { if (event && event.persisted) check(); };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [activeBed, expectedRevisionFor]);
 
   React.useEffect(() => {
     const changed = trial && changedTrialCells(trial.baselinePainted, painted[trial.bedId] || []).size > 0;
@@ -3121,6 +3162,7 @@ function Painting({ tweak, onOpenTweaks }) {
   }, []);
 
   const handleCreatorComplete = () => {
+    savedRevisionRef.current = {};
     const fresh = loadActiveBedAsInternal();
     if (!fresh) return;
     const beds = loadAllBedsAsInternal();
@@ -3156,6 +3198,7 @@ function Painting({ tweak, onOpenTweaks }) {
   }, []);
 
   const refreshFromActiveBed = React.useCallback(() => {
+    savedRevisionRef.current = {};
     const fresh = loadActiveBedAsInternal();
     const beds = loadAllBedsAsInternal();
     setAllBeds(beds.length ? beds : (fresh ? [fresh] : []));
@@ -3295,6 +3338,7 @@ function Painting({ tweak, onOpenTweaks }) {
     try {
       const payload = internalToGosBed(activeBed, bedPainted);
       const saved = GosBed.write(payload, { expectedRevision: trial.baselineRevision });
+      noteSavedRevision(saved);
       const refreshed = gosBedToInternal(saved);
       skipAutosaveRef.current = true;
       setActiveBed(refreshed);
@@ -3409,9 +3453,10 @@ function Painting({ tweak, onOpenTweaks }) {
     setAllBeds(prev => prev.map(b => b.id === nextBed.id ? nextBed : b));
     if (typeof GosBed !== 'undefined') {
       try {
-        GosBed.write(internalToGosBed(nextBed, painted[activeBedId] || []));
+        noteSavedRevision(GosBed.write(internalToGosBed(nextBed, painted[activeBedId] || []), { expectedRevision: expectedRevisionFor(nextBed) }));
       } catch (e) {
-        console.warn('GosBed.write harvest failed:', e.message);
+        if (isConcurrentWrite(e)) setStaleConflict({ bedId: nextBed.id });
+        else console.warn('GosBed.write harvest failed:', e.message);
       }
     }
   };
@@ -3460,6 +3505,27 @@ function Painting({ tweak, onOpenTweaks }) {
       }
       return { ...prev, [activeBedId]: list };
     });
+  };
+
+  const reloadStaleBed = () => {
+    skipAutosaveRef.current = true;
+    refreshFromActiveBed();
+    setHistory([]);
+    setStaleConflict(null);
+    notify('Loaded the latest saved bed.', 'info');
+  };
+  const keepStaleEdits = () => {
+    if (!staleConflict || !activeBed || typeof GosBed === 'undefined') { setStaleConflict(null); return; }
+    try {
+      const stored = GosBed.read(activeBed.id);
+      savedRevisionRef.current[activeBed.id] = stored && typeof stored.revision === 'number' ? stored.revision : 0;
+      noteSavedRevision(GosBed.write(internalToGosBed(activeBed, painted[activeBed.id] || []), { expectedRevision: savedRevisionRef.current[activeBed.id] }));
+      setStaleConflict(null);
+      notify('Saved this tab\'s version over the other one.', 'info');
+    } catch (e) {
+      if (isConcurrentWrite(e)) setStaleConflict({ bedId: activeBed.id });
+      else notify(e.message || 'Could not save this tab\'s version.', 'error');
+    }
   };
 
   return (
@@ -3630,6 +3696,24 @@ function Painting({ tweak, onOpenTweaks }) {
           onClose={() => setExperimentsOpen(false)}
           onChanged={() => setExperimentVersion(value => value + 1)}
           notify={notify}/>
+      )}
+      {staleConflict && activeBed && staleConflict.bedId === activeBed.id && (
+        <div role="alert" data-testid="painting-stale-conflict" style={{
+          position: 'absolute', left: 14, right: 14, top: 14, zIndex: 95,
+          padding: '10px 12px', borderRadius: 8, background: T.bad, color: '#fff',
+          fontFamily: T.fontSans, fontSize: 12, boxShadow: '0 8px 24px rgba(44,27,11,0.25)',
+          display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8,
+        }}>
+          <span style={{ flex: '1 1 200px' }}>This bed changed in another tab. Your edits here are not saved yet.</span>
+          <button type="button" onClick={reloadStaleBed} style={{
+            minHeight: 44, padding: '6px 12px', borderRadius: 8, border: '1px solid #fff',
+            background: '#fff', color: T.bad, fontWeight: 700, cursor: 'pointer',
+          }}>Reload saved bed</button>
+          <button type="button" onClick={keepStaleEdits} style={{
+            minHeight: 44, padding: '6px 12px', borderRadius: 8, border: '1px solid #fff',
+            background: 'transparent', color: '#fff', fontWeight: 700, cursor: 'pointer',
+          }}>Keep my edits</button>
+        </div>
       )}
       {notice && <div role={notice.type === 'error' ? 'alert' : 'status'} aria-live="polite" data-testid="painting-notice" style={{
         position: 'absolute', left: 14, right: 14, bottom: 70, zIndex: 90,

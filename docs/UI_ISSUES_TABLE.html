@@ -1190,6 +1190,18 @@
       "fix": "Doctor's crop picker skips in-bed crops it does not list (cherry_tom, basil, pepper, onion, oni, spi, chv...). Fixing it means extending the legacy-to-canonical mapping or loading the spec catalog there. Held: legacy crop ID cleanup needs Dave's explicit go and an approved mapping.",
       "location": "garden-doctor-v5.html; how-it-thinks-v5.html",
       "added": "2026-12-20"
+    },
+    {
+      "id": "074",
+      "severity": "P2",
+      "status": "done",
+      "area": "Data",
+      "tool": "painting",
+      "title": "Stale Painting tab silently overwrote newer bed saves",
+      "fix": "Painting autosave and harvest writes now pass the revision the tab last read or wrote as expectedRevision. On a conflict (other tab closed, lock older than 2 hours, or a Planner edit) nothing is saved and a banner offers Reload saved bed or Keep my edits; storage and pageshow events raise the same banner. Session lock unchanged. Covered by tests/stale-tab-regression.mjs.",
+      "location": "garden-painting.html; tests/stale-tab-regression.mjs",
+      "added": "2026-12-20",
+      "resolved": "2026-12-28"
     }
   ]
 }
