@@ -251,11 +251,11 @@
   - `notes:` See `garden-os/DAYBREAK-public-add-item` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
 
 - [ ] **DAYBREAK-sprite-viewer-metadata** — Daybreak follow-up (details in Notion)
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2026-12-28T06:11:00+00:00`
+  - `lease_until:` `2026-12-28T08:11:00+00:00`
+  - `branch_or_pr:` `claude/project-thread-y7lqyw`
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
   - `notes:` See `garden-os/DAYBREAK-sprite-viewer-metadata` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
 
