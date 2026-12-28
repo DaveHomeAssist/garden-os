@@ -4,7 +4,7 @@
 // (Space only if the click misses while the panel animates).
 // Fails (exit 1) on: Plant hidden after a season rollover (the old softlock), a stuck phase,
 // a counter other than "0 / 32" at start, scene cells != 32, campaign-only text
-// ("Year 3 of 3", "Chapter closed", "Paths n", "Zone:", "Quests n/3", festival toasts), or page errors.
+// (tests/freeplay-strings.mjs), a season whose festival is not announced exactly once, or page errors.
 // Usage (from story-mode/):
 //   npm run build && npx vite preview --port 4317 --strictPort
 //   GOS_URL=http://localhost:4317/garden-os/story-mode/ npm run e2e:freeplay
@@ -13,6 +13,7 @@ import { writeFileSync, appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { festivalToastFailures, findCampaignText } from './freeplay-strings.mjs';
 const URL = process.env.GOS_URL || 'http://localhost:4317/garden-os/story-mode/';
 const OUT = process.env.GOS_OUT || join(tmpdir(), 'gos-freeplay-e2e'); mkdirSync(OUT, { recursive: true });
 const SEASONS = Number(process.env.SEASONS || 3);
@@ -160,8 +161,7 @@ try {
   await shot('before-refresh'); const sPre = await st();
   log({ k: 'preRefresh', season: sPre.season, chapter: sPre.chapter, history: sPre.campaign?.seasonHistory ?? sPre.seasonHistory ?? null, inv: JSON.stringify(sPre.inventory ?? sPre.pantry ?? null).slice(0, 400) });
   const allToasts = await toasts(); const logText = require_log();
-  const banned = /Year 3 of 3|Chapter closed|Winter chapter|Paths \d|Zone:|Quests \d\/3|Festival is on|Festival Grounds/;
-  log({ k: 'CHECK_strings', bannedInToasts: allToasts.filter((t) => banned.test(t)), bannedInLog: (logText.match(new RegExp(banned.source, 'g')) || []).slice(0, 10), plantingToasts: allToasts.filter((t) => /planted/.test(t)).length, keyUses, endYear: await p.evaluate(() => document.getElementById('cal-year')?.textContent?.trim()), endHelper: await p.evaluate(() => document.getElementById('phase-helper')?.textContent?.trim()) });
+  log({ k: 'CHECK_strings', bannedInToasts: allToasts.filter((t) => findCampaignText(t).length), bannedInLog: findCampaignText(logText).slice(0, 10), festivalFailures: festivalToastFailures(allToasts, seasons.map((s) => s.season)), plantingToasts: allToasts.filter((t) => /planted/.test(t)).length, keyUses, endYear: await p.evaluate(() => document.getElementById('cal-year')?.textContent?.trim()), endHelper: await p.evaluate(() => document.getElementById('phase-helper')?.textContent?.trim()) });
   log({ k: 'summary', min: ((Date.now() - tStart) / 60000).toFixed(1), seasons: seasons.map((s) => ({ i: s.i, season: s.season, sec: s.sec, events: s.events.length, planted: s.planted, harvest: s.harvest?.slice(0, 200) })), errs: errs.slice(0, 20) });
 } catch (e) { log({ k: 'ERROR', msg: e.message.split('\n')[0] }); await shot('ERROR'); }
 finally { writeFileSync(`${OUT}/seasons.json`, JSON.stringify(seasons, null, 2)); writeFileSync(`${OUT}/errors.json`, JSON.stringify(errs, null, 2)); await b.close(); }
@@ -177,6 +177,7 @@ for (const r of rows) {
   }
   if (r.k === 'CHECK_strings') {
     if (r.bannedInToasts.length || r.bannedInLog.length) failures.push(`campaign text in Free Play: ${[...r.bannedInToasts, ...r.bannedInLog].join(' | ')}`);
+    failures.push(...r.festivalFailures);
   }
 }
 if (seasons.length < SEASONS) failures.push(`finished ${seasons.length}/${SEASONS} seasons`);

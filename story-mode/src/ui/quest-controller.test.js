@@ -6,6 +6,7 @@ import { getInventoryItemCount } from '../game/inventory.js';
 import { QuestEngine, QuestStates } from '../game/quest-engine.js';
 import { PHASES, createGameState } from '../game/state.js';
 import { Actions, Store } from '../game/store.js';
+import { evaluateZoneAccess } from '../scene/zone-manager.js';
 import { createQuestController } from './quest-controller.js';
 
 function setup({ mutate, zone = 'village' } = {}) {
@@ -148,6 +149,16 @@ describe('quest controller', () => {
     });
     controller.evaluateNow();
     expect(store.getState().campaign.activeFestival?.id).toBe('growth_surge');
+  });
+
+  it('announces a festival once in Free Play and opens the Festival Grounds for it', () => {
+    harness = setup({ mutate: (state) => { state.campaign.mode = 'sandbox'; state.campaign.sandbox = true; } });
+    const { store, controller, toasts } = harness;
+    expect(evaluateZoneAccess('festival_grounds', { ...store.getState(), campaign: { ...store.getState().campaign, activeFestival: null } }).allowed).toBe(false);
+    controller.evaluateNow();
+    controller.evaluateNow();
+    expect(toasts).toEqual(['Bloom Festival is on! The Festival Grounds are open this season.']);
+    expect(evaluateZoneAccess('festival_grounds', store.getState()).allowed).toBe(true);
   });
 
   it('caps active quests at three and lets the player drop one from the log', () => {
