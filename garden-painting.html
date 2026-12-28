@@ -647,6 +647,24 @@ function cellLocationLabel(cell) {
   return cell.bedLocation || cell.label || ('Row ' + (cell.r + 1));
 }
 
+// A painted cell whose cropId this page's catalog does not list (a spec ID such
+// as cherry_tom or basil saved by the Planner) must still render as planted,
+// never as an empty cell that a brush stroke would silently overwrite. Build
+// its chip from the snapshot GosBed saved with the cell; no ID is remapped.
+function snapshotCropForCell(cell) {
+  if (!cell || !cell.crop) return null;
+  const name = String(cell.displayName || cell.crop);
+  const icon = typeof cell.cropIcon === 'string' && cell.cropIcon.trim()
+    ? cell.cropIcon.trim().slice(0, 4)
+    : name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || '??';
+  const color = /^#[0-9a-f]{6}$/i.test(cell.cropColor || '') ? cell.cropColor : '#888888';
+  return { name, mono: icon, color, unknown: true };
+}
+
+function cropForCell(cell) {
+  return (cell && CROPS[cell.crop]) || snapshotCropForCell(cell);
+}
+
 function cellDisplayName(cell) {
   const crop = cell && CROPS[cell.crop];
   return (cell && (cell.displayName || cell.cropName)) || (crop && crop.name) || 'Empty cell';
@@ -1111,7 +1129,7 @@ function BedGrid({ bed, painted, onCellTap, onCellEnter, selected, changedCells,
           {bed.shape.flatMap((row, r) => row.map((v, c) => {
             if (!v) return <div key={r + '-' + c} style={{ background: 'transparent' }}/>;
             const cell = cellAt(r, c);
-            const crop = cell && CROPS[cell.crop];
+            const crop = cropForCell(cell);
             const isSel = selected && selected.r === r && selected.c === c;
             const ghost = !cell && ghostCrop && CROPS[ghostCrop];
             return (
@@ -1504,6 +1522,8 @@ function gosBedToInternal(gosBed) {
         r: cell.r,
         c: cell.c,
         crop: p.cropId,
+        cropIcon: p.cropIcon,
+        cropColor: p.cropColor,
         id: p.id,
         displayName: p.displayName || p.cropName,
         varietyName: p.varietyName,
@@ -1553,8 +1573,8 @@ function internalToGosBed(activeBed, internalPaintedArr) {
         cell: cellStr,
         cropId: p.crop,
         cropName: (p.displayName || (c && c.name)) || p.crop,
-        cropIcon: (c && c.mono) || '',
-        cropColor: (c && c.color) || '#888',
+        cropIcon: (c && c.mono) || p.cropIcon || '',
+        cropColor: (c && c.color) || p.cropColor || '#888',
       };
       if (prior) {
         ['id','displayName','varietyName','status','bedLocation','sourceBedName',
@@ -3626,8 +3646,13 @@ function InspectBox({ bed, bedPainted, selected, tool, brush, setBrush, setTool,
   if (selected && tool === 'inspect') {
     const cell = bedPainted.find(p => p.r === selected.r && p.c === selected.c);
     if (cell) {
-      const cr = CROPS[cell.crop];
+      // cropForCell: a crop ID this page does not list (a spec ID saved by the
+      // Planner) reads from its saved snapshot instead of crashing the card.
+      const cr = cropForCell(cell);
       const variety = cellVarietyLabel(cell);
+      const facts = cr && !cr.unknown
+        ? [cr.family, cr.sun && cr.sun + ' sun', cr.daysToMaturity && cr.daysToMaturity + 'd to maturity']
+        : ['Crop details not in this page\'s list'];
       return (
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -3643,7 +3668,7 @@ function InspectBox({ bed, bedPainted, selected, tool, brush, setBrush, setTool,
             </Label>
           </div>
           <Body size={11} color={T.textSoft} style={{ marginTop: 4, display: 'block' }}>
-            {cropPaletteLabel(cell.crop)} - {cr.family} - {cr.sun} sun - {cr.daysToMaturity}d to maturity
+            {[cropPaletteLabel(cell.crop)].concat(facts).filter(Boolean).join(' - ')}
           </Body>
         </div>
       );

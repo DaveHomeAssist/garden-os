@@ -55,14 +55,14 @@
   - `done_when:` With Skills docked on tablet, yard prompts (Enter Cottage, Inspect Cottage Doorstep Pots, Cottage, Rain Barrel) stay fully on screen, legible and tappable, and the objective banner does not run under the docked panel.
   - `notes:` Fixed in `45b172c` (Dec 22, 2026 ~1:20 AM ET). Cause of the left clip: a placed prompt appearing from `[hidden]` kept the old centring `translate(-50%, -105%)` while its transform transition stayed pending (style `left: 6px`, drawn at x -114), so it sat half a width too far left. `hud-interactions.css` no longer transitions transform on `.is-placed`. Cause of the panel overlap: placement used the full viewport width. `interaction-prompt.js` now finds a right-docked sheet in `#panel-container` (`dockedRightPanelLeft`) and clamps the prompt to the open area (`keepPromptClearOfDock`, left >= 6 and right <= dock left - 6); on tablet/desktop a prompt that then sits under the left HUD cards (status card, objective line) steps off them with `dodgeHudRects`. 9 unit tests added. Local Playwright (touch, Skills docked, vite port 4328): 1180x820, 19 samples over Garden Tool Corner, Cedar Wheelbarrow, Enter Cottage, Fence-Post Birdhouse, Copper Watering Can: min left 6, max right 834 vs panel left 840, 0 transformed, 0 covered; Birdhouse and Watering Can shifted left of the panel (right edge 834). 820x1180: `Tap Pet ARIA` at x 352-474 vs panel left 480 (before x 631-753, behind the panel), fully visible in screenshot. Objective banner ends x 377 / 368, clear of the panel. npm test 174 files / 1530 tests passed; npm run build passed.
 
-- [ ] **Q-005** — NPC schedule mismatches
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+- [x] **Q-005** — NPC schedule mismatches
+  - `status:` `done`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-28T00:11:00-05:00`
+  - `lease_until:` `2026-12-28T02:11:00-05:00`
+  - `branch_or_pr:` `main` `8ba6a78`
   - `done_when:` NPC presence in the Village and yard matches the NPC schedule data for each time/season slot, with a test covering the mismatches found.
-  - `notes:` Checked by Q-001 (Dec 21, 2026) on `8bad649`: audited `data/npcs.js` schedules vs `resolveNpcPresence` for all 7 NPCs x 4 seasons, Story and Sandbox. Differences: Maya spring/summer (meadow), Old Gus fall/winter (forest_edge), Maya fall (market_square), Lila winter (greenhouse), Maya winter (no schedule) all stand in the Village instead. `npc-presence.js` documents this as the intended fallback when the scheduled zone is locked. The plan pages name no specific mismatch. npc-presence tests pass. Stays open until the intended schedule source is confirmed; not a confirmed defect.
+  - `notes:` Checked by Q-001 (Dec 21, 2026) on `8bad649`: audited `data/npcs.js` schedules vs `resolveNpcPresence` for all 7 NPCs x 4 seasons, Story and Sandbox. Differences: Maya spring/summer (meadow), Old Gus fall/winter (forest_edge), Maya fall (market_square), Lila winter (greenhouse), Maya winter (no schedule) all stand in the Village instead. `npc-presence.js` documents this as the intended fallback when the scheduled zone is locked. The plan pages name no specific mismatch. npc-presence tests pass. Stays open until the intended schedule source is confirmed; not a confirmed defect. Done Dec 28, 2026 ~12:12 AM ET (Dave's Dec 28 12:05 AM ET request via Sgt Pepper). Re-audited on `71543b9`: 7 NPCs x 4 seasons x Story, Keep Gardening and Free Play, with scheduled zones locked and unlocked. No real mismatch. With zones unlocked, Story and Keep Gardening presence equals the `data/npcs.js` schedule zone and position for every slot; the only exception is Maya in winter, who has no schedule and waits in her yard, as `npcs.js` documents. With zones locked, NPCs scheduled outside the Village wait at their Village slot, the fallback documented in `npc-presence.js` and world-map.md section 7. Free Play keeps all seven at their Village resident spots in every season. Schedules are per season only; there are no time-of-day slots. Every schedule zone exists in `WORLD_MAP.json`. The Village story neighbours (`village-residents-view.js`), the meadow, forest edge, greenhouse and market scenes, and the quest tracker/objective zones (`quest-controller.js`) all read `getNPCsPresentInZone` / `resolveNpcPresence`. Data note, not changed: `WORLD_MAP.json` npcSlots list Maya in the greenhouse (winter) and Lila in the market (spring/summer), plus festival slots, which no schedule uses; slots only supply positions when a schedule names that NPC in that zone. Added `story-mode/src/scene/npc-schedule-matrix.test.js` (24 tests). npm test 179 files / 1579 tests passed; npm run build passed.
 
 - [ ] **Q-006** — Clover Street dead end at x=41 (Meadow seam)
   - `status:` `blocked`
@@ -197,12 +197,85 @@
 
 ## Security
 
-- [ ] **Q-019** Resolve four Daybreak priority findings
-  - status: claimed
+- [x] **Q-019** Resolve four Daybreak priority findings
+  - status: done
   - claimed_by: codex:air
   - claimed_at: 2026-12-26T10:10:11+00:00
-  - lease_until: 2026-12-26T12:10:11+00:00
+  - lease_until: none
   - Scope covers archived planner links, CI runner isolation, sync revocation and backup destinations. Verify with regression tests.
+  - notes: Done 2026-12-26 in [65e4997](https://github.com/DaveHomeAssist/garden-os/commit/65e4997) and [4104e4d](https://github.com/DaveHomeAssist/garden-os/commit/4104e4d), checks passed. Follow-up check: Q-021.
+
+- [ ] **DAYBREAK-authority-redis-growth** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-authority-redis-growth` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **DAYBREAK-cloudflare-session-allocation** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-cloudflare-session-allocation` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **DAYBREAK-concurrent-authority-actions** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-concurrent-authority-actions` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **DAYBREAK-content-pack-labels** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-content-pack-labels` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **DAYBREAK-public-add-item** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-public-add-item` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **DAYBREAK-sprite-viewer-metadata** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-sprite-viewer-metadata` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **DAYBREAK-sync-creation-limiter** — Daybreak follow-up (details in Notion)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
+  - `notes:` See `garden-os/DAYBREAK-sync-creation-limiter` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+
+- [ ] **Q-021** — Record the Cloudflare sync worker deployment state
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The deployment state is recorded in the matching Notion row.
+  - `notes:` Follow-up from Q-019; details are in Notion. Read only check; any deploy is a separate step.
 
 ## Story Mode follow-ups
 
@@ -213,6 +286,15 @@
   - `lease_until:` `2026-12-28T07:15:00+00:00`
   - `branch_or_pr:` `claude/project-thread-y7lqyw`
   - `done_when:` The right-click menu works in Story chapters, walks around the bed, opens an inspect sheet for bed cells, and covers the drawn scenery in the yard, cottage, village and outer zones.
+
+- [ ] **Q-022** — Walk to a spot by clicking the Story Mode minimap
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-minimap`
+  - `claimed_at:` `2026-12-28T05:15:33+00:00`
+  - `lease_until:` `2026-12-28T07:15:33+00:00`
+  - `branch_or_pr:` `claude/project-thread-gxx3h9`
+  - `done_when:` Clicking or tapping the minimap walks the gardener there in the Village, the cottage and the outer zones, and the World Map opens from its own Map button.
+  - `notes:` Shares `ui-binder.js` with Q-020: adds one `createMinimap` option and one new function, changes no existing walk helper.
 
 ## Conflicts and open decisions
 

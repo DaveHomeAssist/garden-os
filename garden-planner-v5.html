@@ -172,6 +172,16 @@ const LEGACY_CROP_IDS = {
   car: 'carrot', pep: 'pepper', cuc: 'slicing_cucumber', kal: 'kale',
   oni: 'onion', spi: 'spinach', chv: 'chives', mar: 'marigold',
 };
+// Lookup-only reverse of LEGACY_CROP_IDS (spec ID -> legacy fallback key), so a
+// bed saved with spec IDs (cherry_tom, basil, pepper...) still resolves when the
+// spec catalog cannot load. It never adds keys to FALLBACK_CROPS or CROPS: the
+// brush list and the catalog key order stay as they were, and stored cells are
+// never rewritten. The mapping is the one above, not a new one.
+const FALLBACK_LOOKUP = Object.keys(LEGACY_CROP_IDS).reduce((acc, legacy) => {
+  const canonical = LEGACY_CROP_IDS[legacy];
+  if (!FALLBACK_CROPS[canonical]) acc[canonical] = legacy;
+  return acc;
+}, {});
 const SPEC_ALIASES = Object.keys(LEGACY_CROP_IDS).reduce((acc, legacy) => {
   acc[legacy] = LEGACY_CROP_IDS[legacy];
   return acc;
@@ -254,7 +264,9 @@ function cacheCatalog(crops) {
   } catch (_) {}
 }
 function getCrop(cropId) {
-  return CROPS[cropId] || null;
+  if (CROPS[cropId]) return CROPS[cropId];
+  const legacy = Object.prototype.hasOwnProperty.call(FALLBACK_LOOKUP, cropId) ? FALLBACK_LOOKUP[cropId] : null;
+  return (legacy && CROPS[legacy]) || null;
 }
 function unknownCrop(cropId) {
   return {
@@ -354,7 +366,7 @@ function bedFromGos(gosBed, now) {
       c: cell.c,
       crop: p.cropId,
       id: p.id,
-      displayName: p.displayName || p.cropName || (CROPS[p.cropId] && CROPS[p.cropId].name) || p.cropId,
+      displayName: p.displayName || p.cropName || (getCrop(p.cropId) && getCrop(p.cropId).name) || p.cropId,
       varietyName: p.varietyName,
       status: p.status,
       bedLocation: p.bedLocation,
