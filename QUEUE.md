@@ -296,6 +296,24 @@
   - `done_when:` Clicking or tapping the minimap walks the gardener there in the Village, the cottage and the outer zones, and the World Map opens from its own Map button.
   - `notes:` Done Dec 28, 2026 in `0d2de99`, deployed with Q-020 in `9d2d1ed` (Tests and Pages green). Clicking the minimap walks there, snapping to a station, exit, forage spot or neighbour under the pointer; the World Map opens from the Map button or M. Checked in a local browser in the Village (desktop and 390x844 touch) and the cottage; the Meadow and other outer zones share the cottage's walk path and were not walked separately.
 
+- [ ] **Q-023** — Draw the seed vendor booth and market notice board
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2026-12-28T05:58:00+00:00`
+  - `lease_until:` `2026-12-28T07:58:00+00:00`
+  - `branch_or_pr:` `claude/project-thread-y7lqyw`
+  - `done_when:` Both `specs/WORLD_MAP.json` objects are drawn in their zones, open an inspect sheet by right click, and have regression tests on `main`.
+  - `notes:` Follow-up from Q-020. Touches the Greenhouse and Market Square scenes and the scenery inspect data only.
+
+- [ ] **Q-024** — Fix the Free Play season test failure on festival pop-ups
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2026-12-28T05:58:00+00:00`
+  - `lease_until:` `2026-12-28T07:58:00+00:00`
+  - `branch_or_pr:` `claude/project-thread-y7lqyw`
+  - `done_when:` The cause is identified and fixed in the right layer, with a focused regression and the season checks still running.
+  - `notes:` The failure predates Q-020 (reproduced at `e354236`).
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
