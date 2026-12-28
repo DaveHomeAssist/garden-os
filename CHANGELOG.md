@@ -10,6 +10,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ## [Unreleased]
 
+- Clicking or tapping the Story Mode minimap now walks the gardener to that spot, or to the station, exit, forage spot or neighbour under the pointer. The full World Map opens from the minimap's Map button or the M key.
 - Added a phone check-in page (`mom-garden-survey.html`) where Mom records how 2026 went and what she wants from 2027, then texts the answers to David.
 - Kept sync credentials and destinations out of backups, added destination confirmation, preserved recovery details on failed revocation, and excluded archived tools from Pages.
 - When the Planner cannot load its crop list, it no longer marks plantings saved under the full crop names (tomato, basil, lettuce, radish, pepper, cucumber, onion, spinach, chives and marigold) as "Unknown crop". Painting now shows plantings it does not list instead of drawing their squares as empty, and its Details tool opens on them instead of blanking the page. Saved crop IDs and their saved icon and color stay as they were.

@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // The collapse choice is remembered (HUD declutter); start each test fresh.
 beforeEach(() => { try { localStorage.removeItem('gos-minimap-collapsed'); } catch { /* no storage */ } });
@@ -8,9 +13,17 @@ import {
   buildMinimapSceneData,
   createMinimap,
   forageSpotMarkers,
+  minimapToWorld,
   resolveMinimapViewport,
   worldToMinimap,
 } from './minimap.js';
+
+function stubCanvas() {
+  const ctx = new Proxy({}, { get: (target, key) => (key in target ? target[key] : () => {}), set: (target, key, value) => { target[key] = value; return true; } });
+  const original = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = () => ctx;
+  return () => { HTMLCanvasElement.prototype.getContext = original; };
+}
 
 describe('zone minimap data & projection', () => {
   it('builds roads, buildings, home plot, and stations for the Free Play Village', () => {
@@ -128,13 +141,6 @@ describe('minimap matches the zone (backlog: minimap inconsistencies)', () => {
 });
 
 describe('minimap markers: station letters, home house, hover names', () => {
-  function stubCanvas() {
-    const ctx = new Proxy({}, { get: (target, key) => (key in target ? target[key] : () => {}), set: (target, key, value) => { target[key] = value; return true; } });
-    const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = () => ctx;
-    return () => { HTMLCanvasElement.prototype.getContext = original; };
-  }
-
   it('gives each Village station a letter and a name, and flags the home plot', () => {
     const data = buildMinimapSceneData('village');
     const byKind = Object.fromEntries(data.stations.map((s) => [s.kind, s]));
@@ -148,7 +154,7 @@ describe('minimap markers: station letters, home house, hover names', () => {
     expect(cottage.stations.every((s) => s.initial && s.name)).toBe(true);
   });
 
-  it('shows a name tag when a mouse hovers a marker, never for touch, and keeps tap-to-open', () => {
+  it('shows a name tag when a mouse hovers a marker, never for touch', () => {
     const restore = stubCanvas();
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -173,16 +179,95 @@ describe('minimap markers: station letters, home house, hover names', () => {
       expect(wrap.title).toBe('');
       move('touch', 76, 76);
       expect(tip.hidden).toBe(true);
-      expect(wrap.title).toBe('Open World Map (M)');
+      expect(wrap.title).toBe('Click a spot to walk there');
       move('mouse', 76, 76);
       wrap.dispatchEvent(new Event('pointerleave'));
       expect(tip.hidden).toBe(true);
-      wrap.click();
-      expect(onOpenWorldMap).toHaveBeenCalledTimes(1);
     } finally {
       minimap.dispose();
       host.remove();
       restore();
     }
+  });
+});
+
+describe('click the minimap to walk there', () => {
+  it('turns a canvas point back into the world point it was drawn from', () => {
+    const viewport = resolveMinimapViewport({ minX: -50, maxX: 41, minZ: -29, maxZ: 41 }, { x: 30, z: -20 });
+    const pixel = worldToMinimap(22.5, -11, viewport, 152, 9);
+    const world = minimapToWorld(pixel.x, pixel.y, viewport, 152, 9);
+    expect(world.x).toBeCloseTo(22.5, 6);
+    expect(world.z).toBeCloseTo(-11, 6);
+  });
+
+  function mount() {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const onNavigate = vi.fn();
+    const onOpenWorldMap = vi.fn();
+    const minimap = createMinimap({ container: host, onNavigate, onOpenWorldMap });
+    minimap.update({ zoneId: 'village', zoneName: 'The Village', activeZone: { npcFigures: [] }, playerState: { position: { x: 0, z: 0 }, facing: 0 } });
+    const canvas = minimap.element.querySelector('canvas');
+    // Drawn at 76 CSS px, half the canvas size, and away from the page corner.
+    canvas.getBoundingClientRect = () => ({ left: 100, top: 200, width: 76, height: 76, right: 176, bottom: 276 });
+    const click = (x, y) => canvas.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
+    return { minimap, onNavigate, onOpenWorldMap, click, done() { minimap.dispose(); host.remove(); } };
+  }
+
+  it('reports the clicked world spot and leaves the World Map shut', () => {
+    const map = mount();
+    try {
+      map.click(138, 238);
+      expect(map.onNavigate).toHaveBeenCalledTimes(1);
+      expect(map.onNavigate.mock.calls[0][0].x).toBeCloseTo(0, 4);
+      expect(map.onNavigate.mock.calls[0][0].z).toBeCloseTo(0, 4);
+      map.click(155, 238);
+      expect(map.onNavigate.mock.calls[1][0].x).toBeGreaterThan(5);
+      expect(map.onNavigate.mock.calls[1][0].z).toBeCloseTo(0, 4);
+      expect(map.onOpenWorldMap).not.toHaveBeenCalled();
+    } finally { map.done(); }
+  });
+
+  it('keeps a click on the map rim inside the drawn world', () => {
+    const map = mount();
+    try {
+      map.click(100, 200);
+      const spot = map.onNavigate.mock.calls[0][0];
+      expect(spot.x).toBeCloseTo(-26, 4);
+      expect(spot.z).toBeCloseTo(-26, 4);
+    } finally { map.done(); }
+  });
+
+  it('opens the World Map from a button that says Map', () => {
+    const map = mount();
+    try {
+      const button = map.minimap.element.querySelector('.hud-minimap__btn--map');
+      expect(button.textContent).toBe('Map');
+      button.click();
+      expect(map.onOpenWorldMap).toHaveBeenCalledTimes(1);
+      expect(map.onNavigate).not.toHaveBeenCalled();
+    } finally { map.done(); }
+  });
+
+  it('snaps a click on a named marker to that marker', () => {
+    const restore = stubCanvas();
+    const map = mount();
+    try {
+      const shed = buildMinimapSceneData('village').stations.find((s) => s.kind === 'open_tools');
+      const viewport = resolveMinimapViewport(buildMinimapSceneData('village').bounds, { x: 0, z: 0 });
+      const pixel = worldToMinimap(shed.x, shed.z, viewport, 152, 9);
+      map.click(100 + (pixel.x + 3) / 2, 200 + pixel.y / 2);
+      expect(map.onNavigate).toHaveBeenCalledWith({ x: shed.x, z: shed.z });
+    } finally { map.done(); restore(); }
+  });
+});
+
+describe('minimap walk wiring', () => {
+  const binder = readFileSync(resolve(__dirname, 'ui-binder.js'), 'utf8');
+  it('routes minimap clicks through the walk code, guarded like any other walk', () => {
+    expect(binder).toMatch(/onNavigate: \(point\) => walkToMinimapPoint\(point\)/);
+    const body = binder.slice(binder.indexOf('function walkToMinimapPoint'), binder.indexOf('function walkToInteractable'));
+    expect(body).toMatch(/if \(!canMovePlayer\(\)\) return/);
+    expect(body).toMatch(/toChunkWorld/);
   });
 });

@@ -4,8 +4,9 @@
  * Forest Edge, Market Square, Riverside, Greenhouse, Festival Grounds).
  *
  * Uses zero WebGL draw calls so the Village V0 phone budget gate stays
- * untouched, degrades gracefully in jsdom/headless tests, and lets players
- * click to open the full World Map (M) or collapse to a compact corner pill.
+ * untouched, and degrades gracefully in jsdom/headless tests. A click or tap on
+ * the map walks the gardener to that spot; the Map button (or M) opens the full
+ * World Map, and the - button folds it to a compact corner pill.
  */
 import WORLD_MAP from 'specs/WORLD_MAP.json';
 import { getVillageLayout, VILLAGE_ZONE_ID } from '../scene/village/village-layout.js';
@@ -21,6 +22,7 @@ import { getNPC } from '../data/npcs.js';
 const DEFAULT_CANVAS_SIZE = 152;
 const VILLAGE_VIEW_HALF_SPAN = 26;
 const REDRAW_INTERVAL_MS = 120;
+const MAP_PADDING = 9;
 
 const NEIGHBORHOOD_ROADS = Object.freeze([
   { points: [[0, -6], [0, 6]], width: 1.8, sidewalkWidth: 0 },
@@ -109,6 +111,17 @@ export function worldToMinimap(x, z, viewport, size = DEFAULT_CANVAS_SIZE, paddi
     x: offsetX + (x - viewport.minX) * scale,
     y: offsetY + (z - viewport.minZ) * scale,
     scale,
+  };
+}
+
+/** Inverse of worldToMinimap, kept inside the drawn world: a rim click walks to the edge. */
+export function minimapToWorld(px, py, viewport, size = DEFAULT_CANVAS_SIZE, padding = 8) {
+  const origin = worldToMinimap(viewport.minX, viewport.minZ, viewport, size, padding);
+  const x = viewport.minX + (px - origin.x) / origin.scale;
+  const z = viewport.minZ + (py - origin.y) / origin.scale;
+  return {
+    x: Math.min(viewport.maxX, Math.max(viewport.minX, x)),
+    z: Math.min(viewport.maxZ, Math.max(viewport.minZ, z)),
   };
 }
 
@@ -390,7 +403,7 @@ function drawDiamond(ctx, x, y, radius, fill, stroke) {
 }
 
 // HUD declutter (Dec 2026): on phones the minimap starts collapsed to its
-// corner pill (zone name, M for the World Map, + to open). One tap on + opens
+// corner pill (zone name, Map for the World Map, + to open). One tap on + opens
 // it; the choice is remembered. Larger screens start open as before.
 export const MINIMAP_COLLAPSED_KEY = 'gos-minimap-collapsed';
 export const MINIMAP_PHONE_QUERY = '(max-width: 430px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px)';
@@ -410,6 +423,7 @@ export function initialMinimapCollapsed({ storage = globalThis.localStorage, mat
 export function createMinimap({
   container = globalThis.document?.getElementById?.('app') ?? globalThis.document?.body,
   onOpenWorldMap = null,
+  onNavigate = null,
   worldMap = WORLD_MAP,
   villageLayout = null,
   getForageSpots = null,
@@ -444,8 +458,8 @@ export function createMinimap({
   const worldMapBtn = document.createElement('button');
   worldMapBtn.type = 'button';
   worldMapBtn.className = 'hud-minimap__btn hud-minimap__btn--map';
-  worldMapBtn.textContent = 'M';
-  worldMapBtn.setAttribute('aria-label', 'Open full world map (M)');
+  worldMapBtn.textContent = 'Map';
+  worldMapBtn.setAttribute('aria-label', 'Map: open the full World Map (M)');
   worldMapBtn.title = 'Open World Map (M)';
 
   const toggleBtn = document.createElement('button');
@@ -459,11 +473,13 @@ export function createMinimap({
   actions.append(worldMapBtn, toggleBtn);
   header.append(titleEl, actions);
 
-  const canvasWrap = document.createElement('button');
-  canvasWrap.type = 'button';
+  // Pointer-only, so not a button: a focused one would swallow E / Space / Enter
+  // after a click. Keyboard players walk with WASD and open the World Map with M.
+  const canvasWrap = document.createElement('div');
   canvasWrap.className = 'hud-minimap__canvas-wrap';
-  canvasWrap.setAttribute('aria-label', 'Open full world map');
-  canvasWrap.title = 'Open World Map (M)';
+  canvasWrap.setAttribute('role', 'img');
+  canvasWrap.setAttribute('aria-label', 'Map of this place. Click or tap a spot to walk there.');
+  canvasWrap.title = 'Click a spot to walk there';
 
   const canvas = document.createElement('canvas');
   canvas.className = 'hud-minimap__canvas';
@@ -499,6 +515,7 @@ export function createMinimap({
   let lastNpcCount = 0;
   let lastForageCount = 0;
   let marks = [];
+  let drawnViewport = null;
   const wrapTitle = canvasWrap.title;
 
   function setCollapsed(next) {
@@ -525,33 +542,51 @@ export function createMinimap({
     tipEl.hidden = true;
     canvasWrap.title = wrapTitle;
   }
-  // Mouse and pen only: a finger has no hover, and a tap must open the World Map.
-  const handleTipMove = (event) => {
-    if (event.pointerType === 'touch' || !marks.length) { hideTip(); return; }
+  function canvasPoint(event) {
     const rect = canvas.getBoundingClientRect();
-    if (!rect.width) { hideTip(); return; }
-    const px = ((event.clientX - rect.left) / rect.width) * DEFAULT_CANVAS_SIZE;
-    const py = ((event.clientY - rect.top) / rect.height) * DEFAULT_CANVAS_SIZE;
+    if (!rect.width || !rect.height) return null;
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * DEFAULT_CANVAS_SIZE,
+      y: ((event.clientY - rect.top) / rect.height) * DEFAULT_CANVAS_SIZE,
+    };
+  }
+  function nearestMark(point, accept = () => true) {
     let hit = null;
     marks.forEach((mark) => {
-      const d = Math.hypot(mark.x - px, mark.y - py);
-      if (d <= mark.r && (!hit || d < hit.d)) hit = { d, mark };
+      const d = Math.hypot(mark.x - point.x, mark.y - point.y);
+      if (d <= mark.r && accept(mark) && (!hit || d < hit.d)) hit = { d, mark };
     });
+    return hit?.mark ?? null;
+  }
+  // Walk to the clicked spot, or to the station, exit, forage spot or neighbour under it.
+  const handleNavigate = (event) => {
+    const point = canvasPoint(event);
+    if (!point || !drawnViewport || typeof onNavigate !== 'function') return;
+    const mark = nearestMark(point, (entry) => entry.at);
+    onNavigate(mark ? { ...mark.at } : minimapToWorld(point.x, point.y, drawnViewport, DEFAULT_CANVAS_SIZE, MAP_PADDING));
+  };
+  // Mouse and pen only: a finger has no hover.
+  const handleTipMove = (event) => {
+    if (event.pointerType === 'touch' || !marks.length) { hideTip(); return; }
+    const point = canvasPoint(event);
+    const hit = point ? nearestMark(point) : null;
     if (!hit) { hideTip(); return; }
-    tipEl.textContent = hit.mark.text;
+    tipEl.textContent = hit.text;
     tipEl.hidden = false;
-    // The native "Open World Map" title would stack on top of the name tag.
+    // The native title would stack on top of the name tag.
     canvasWrap.title = '';
   };
   const handleTipLeave = () => hideTip();
 
   worldMapBtn.addEventListener('click', handleOpenMap);
-  canvasWrap.addEventListener('click', handleOpenMap);
+  canvasWrap.addEventListener('click', handleNavigate);
   canvasWrap.addEventListener('pointermove', handleTipMove);
   canvasWrap.addEventListener('pointerleave', handleTipLeave);
   toggleBtn.addEventListener('click', handleToggle);
 
   function renderCanvas(sceneData, playerState, npcs, objectiveTarget, forage = []) {
+    const viewport = resolveMinimapViewport(sceneData.bounds, playerState?.position);
+    drawnViewport = viewport;
     let ctx = null;
     try { ctx = canvas.getContext('2d'); } catch { ctx = null; }
     if (!ctx || typeof ctx.fillRect !== 'function') return;
@@ -568,8 +603,7 @@ export function createMinimap({
     const nextMarks = [];
 
     const size = DEFAULT_CANVAS_SIZE;
-    const viewport = resolveMinimapViewport(sceneData.bounds, playerState?.position);
-    const project = (x, z) => worldToMinimap(x, z, viewport, size, 9);
+    const project = (x, z) => worldToMinimap(x, z, viewport, size, MAP_PADDING);
 
     // 1. Ground fill
     ctx.fillStyle = sceneData.zoneId === COTTAGE_ZONE_ID
@@ -677,7 +711,7 @@ export function createMinimap({
       ctx.strokeStyle = '#fff9ec';
       ctx.lineWidth = 1.25;
       ctx.stroke();
-      nextMarks.push({ x: p.x, y: p.y, r: 7, text: exit.label ? `Exit: ${String(exit.label).replace(/_/g, ' ')}` : 'Exit' });
+      nextMarks.push({ x: p.x, y: p.y, r: 7, at: { x: exit.x, z: exit.z }, text: exit.label ? `Exit: ${String(exit.label).replace(/_/g, ' ')}` : 'Exit' });
     });
 
     // 6. Stations / shops / forage spots
@@ -685,10 +719,10 @@ export function createMinimap({
       const p = project(station.x, station.z);
       if (station.initial) {
         drawLetterDiamond(ctx, p.x, p.y, 6.2, station.initial);
-        nextMarks.push({ x: p.x, y: p.y, r: 9, text: station.name ?? station.label ?? 'Station' });
+        nextMarks.push({ x: p.x, y: p.y, r: 9, at: { x: station.x, z: station.z }, text: station.name ?? station.label ?? 'Station' });
       } else {
         drawDiamond(ctx, p.x, p.y, 4.4, '#e8c44a', '#4a3418');
-        nextMarks.push({ x: p.x, y: p.y, r: 8, text: station.label ?? 'Spot' });
+        nextMarks.push({ x: p.x, y: p.y, r: 8, at: { x: station.x, z: station.z }, text: station.label ?? 'Spot' });
       }
     });
     // Live forage spots: the objective counts them, so the map shows them.
@@ -696,7 +730,7 @@ export function createMinimap({
     forage.forEach((spot) => {
       const p = project(spot.x, spot.z);
       drawDiamond(ctx, p.x, p.y, 4.4, spot.available ? '#e8c44a' : 'rgba(232, 196, 74, 0.35)', '#4a3418');
-      nextMarks.push({ x: p.x, y: p.y, r: 8, text: spot.available ? 'Forage spot' : 'Forage spot (resting)' });
+      nextMarks.push({ x: p.x, y: p.y, r: 8, at: { x: spot.x, z: spot.z }, text: spot.available ? 'Forage spot' : 'Forage spot (resting)' });
     });
 
     // 7. Objective pin. Off the window, it sits on the edge as an arrow.
@@ -735,7 +769,7 @@ export function createMinimap({
       ctx.lineWidth = isGus ? 1.5 : 1.1;
       ctx.stroke();
 
-      nextMarks.push({ x: p.x, y: p.y, r: 7, text: getNPC(npc.npcId)?.name ?? 'Neighbour' });
+      nextMarks.push({ x: p.x, y: p.y, r: 7, at: { x: npc.x, z: npc.z }, text: getNPC(npc.npcId)?.name ?? 'Neighbour' });
       if (npc.marker === 'offer' || npc.marker === 'ready') {
         ctx.beginPath();
         ctx.arc(p.x + 3.4, p.y - 3.4, 2.7, 0, Math.PI * 2);
@@ -801,6 +835,8 @@ export function createMinimap({
       cachedSceneData = buildMinimapSceneData(zoneId, { activeZone, worldMap, villageLayout });
       lastDrawAt = -Infinity;
       lastPoseKey = '';
+      marks = [];
+      drawnViewport = null;
     }
     if (!cachedSceneData) {
       root.hidden = true;
@@ -848,7 +884,7 @@ export function createMinimap({
       worldMapBtn.removeEventListener('click', handleOpenMap);
       canvasWrap.removeEventListener('pointermove', handleTipMove);
       canvasWrap.removeEventListener('pointerleave', handleTipLeave);
-      canvasWrap.removeEventListener('click', handleOpenMap);
+      canvasWrap.removeEventListener('click', handleNavigate);
       toggleBtn.removeEventListener('click', handleToggle);
       root.remove();
     },
