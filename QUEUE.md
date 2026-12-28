@@ -56,10 +56,10 @@
   - `notes:` Fixed in `45b172c` (Dec 22, 2026 ~1:20 AM ET). Cause of the left clip: a placed prompt appearing from `[hidden]` kept the old centring `translate(-50%, -105%)` while its transform transition stayed pending (style `left: 6px`, drawn at x -114), so it sat half a width too far left. `hud-interactions.css` no longer transitions transform on `.is-placed`. Cause of the panel overlap: placement used the full viewport width. `interaction-prompt.js` now finds a right-docked sheet in `#panel-container` (`dockedRightPanelLeft`) and clamps the prompt to the open area (`keepPromptClearOfDock`, left >= 6 and right <= dock left - 6); on tablet/desktop a prompt that then sits under the left HUD cards (status card, objective line) steps off them with `dodgeHudRects`. 9 unit tests added. Local Playwright (touch, Skills docked, vite port 4328): 1180x820, 19 samples over Garden Tool Corner, Cedar Wheelbarrow, Enter Cottage, Fence-Post Birdhouse, Copper Watering Can: min left 6, max right 834 vs panel left 840, 0 transformed, 0 covered; Birdhouse and Watering Can shifted left of the panel (right edge 834). 820x1180: `Tap Pet ARIA` at x 352-474 vs panel left 480 (before x 631-753, behind the panel), fully visible in screenshot. Objective banner ends x 377 / 368, clear of the panel. npm test 174 files / 1530 tests passed; npm run build passed.
 
 - [ ] **Q-005** — NPC schedule mismatches
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-28T00:11:00-05:00`
+  - `lease_until:` `2026-12-28T02:11:00-05:00`
   - `branch_or_pr:` `none`
   - `done_when:` NPC presence in the Village and yard matches the NPC schedule data for each time/season slot, with a test covering the mismatches found.
   - `notes:` Checked by Q-001 (Dec 21, 2026) on `8bad649`: audited `data/npcs.js` schedules vs `resolveNpcPresence` for all 7 NPCs x 4 seasons, Story and Sandbox. Differences: Maya spring/summer (meadow), Old Gus fall/winter (forest_edge), Maya fall (market_square), Lila winter (greenhouse), Maya winter (no schedule) all stand in the Village instead. `npc-presence.js` documents this as the intended fallback when the scheduled zone is locked. The plan pages name no specific mismatch. npc-presence tests pass. Stays open until the intended schedule source is confirmed; not a confirmed defect.
