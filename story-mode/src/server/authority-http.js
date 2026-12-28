@@ -25,10 +25,14 @@ async function readJson(request) {
   if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
     throw new PayloadTooLargeError('Request body too large.');
   }
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) {
+  // Count UTF-8 bytes, not UTF-16 code units: a body of multi-byte characters
+  // can be up to three times its string length, so text.length let bodies of
+  // up to ~192 KB past the 64 KB cap.
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (bytes.byteLength > MAX_BODY_BYTES) {
     throw new PayloadTooLargeError('Request body too large.');
   }
+  const text = new TextDecoder().decode(bytes);
   if (!text.trim()) return {};
   return JSON.parse(text);
 }
