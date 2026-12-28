@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { getNPCsPresentInZone } from '../npc-presence.js';
-import { makeNpcMesh, makeQuestSiteMesh } from './zone-interactables.js';
+import { makeNpcMesh, makeQuestSiteMesh, makeSeedVendorBoothMesh } from './zone-interactables.js';
+import { GREENHOUSE_SEED_VENDOR } from './zone-props-layout.js';
 import { getQuestSitesForZone } from '../../data/quest-sites.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
 import { createZoneFollowCamera } from './zone-camera.js';
@@ -65,6 +66,9 @@ export function createGreenhouse(store, tracker) {
   // Water barrel
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 0.9, 10), new THREE.MeshStandardMaterial({ color: 0x4466aa, roughness: 0.8 }));
   barrel.position.set(-4, 0.45, -3.5); root.add(barrel);
+
+  const seedVendor = makeSeedVendorBoothMesh(GREENHOUSE_SEED_VENDOR);
+  seedVendor.name = 'greenhouse-seed-vendor'; root.add(seedVendor);
 
   const state = store.getState();
 

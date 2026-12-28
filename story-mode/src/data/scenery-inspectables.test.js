@@ -10,9 +10,6 @@ import {
 import { YARD_INSPECTABLES } from './yard-inspectables.js';
 import { YARD_TREES } from '../scene/yard-art/yard-layout.js';
 
-// Authored in the world map but not drawn in the zone, so there is nothing to click.
-const NOT_DRAWN = ['greenhouse:seed_vendor_booth', 'market_square:market_notice_board'];
-
 describe('scenery inspectables', () => {
   it('covers every zone in the world map', () => {
     Object.keys(WORLD_MAP.zones).forEach((zoneId) => {
@@ -21,7 +18,7 @@ describe('scenery inspectables', () => {
     expect(getSceneryForZone('nowhere')).toEqual([]);
   });
 
-  it('stands for every outer-zone world map object that is drawn', () => {
+  it('stands for every outer-zone world map object', () => {
     const missing = [];
     Object.entries(WORLD_MAP.zones).forEach(([zoneId, zone]) => {
       if (zoneId === 'player_plot') return;
@@ -30,7 +27,7 @@ describe('scenery inspectables', () => {
         if (!covered.includes(id)) missing.push(`${zoneId}:${id}`);
       });
     });
-    expect(missing).toEqual(NOT_DRAWN);
+    expect(missing).toEqual([]);
   });
 
   it('has unique ids, real points and full content in every season', () => {

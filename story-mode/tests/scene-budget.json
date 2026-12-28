@@ -71,10 +71,10 @@
         "shadowTriangles": 0
       },
       "greenhouse": {
-        "calls": 24,
-        "triangles": 406,
-        "wideCalls": 23,
-        "wideTriangles": 342,
+        "calls": 25,
+        "triangles": 562,
+        "wideCalls": 24,
+        "wideTriangles": 498,
         "shadowCalls": 0,
         "shadowTriangles": 0
       },
@@ -145,10 +145,10 @@
         "shadowTriangles": 0
       },
       "greenhouse": {
-        "calls": 24,
-        "triangles": 406,
-        "wideCalls": 23,
-        "wideTriangles": 342,
+        "calls": 25,
+        "triangles": 562,
+        "wideCalls": 24,
+        "wideTriangles": 498,
         "shadowCalls": 0,
         "shadowTriangles": 0
       },

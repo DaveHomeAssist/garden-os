@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { SEASON_PALETTE, applyBase } from './season-palette.js';
 import { getNPCsPresentInZone } from '../npc-presence.js';
-import { makeNpcMesh } from './zone-interactables.js';
+import { makeNoticeBoardMesh, makeNpcMesh } from './zone-interactables.js';
+import { MARKET_NOTICE_BOARD } from './zone-props-layout.js';
 import { createTradePanel } from '../../ui/trade-panel.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
 import { createZoneFollowCamera } from './zone-camera.js';
@@ -52,6 +53,9 @@ export function createMarketSquare(store, tracker) {
   fp.position.set(0, 1.0, 0); root.add(fp);
   const wr = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.15, 8, 24), new THREE.MeshStandardMaterial({ color: 0x4488cc, roughness: 0.3 }));
   wr.rotation.x = -Math.PI / 2; wr.position.set(0, 0.55, 0); root.add(wr);
+
+  const noticeBoard = makeNoticeBoardMesh(MARKET_NOTICE_BOARD);
+  noticeBoard.name = 'market-notice-board'; root.add(noticeBoard);
 
   // Lantern posts
   [[-7, -7], [7, -7], [-7, 7], [7, 7]].forEach(([x, z]) => {

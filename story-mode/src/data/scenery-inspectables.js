@@ -9,6 +9,7 @@
  * Points are zone-local metres; `y` is the height to hit-test at.
  */
 import { getVillageLayout } from '../scene/village/village-layout.js';
+import { GREENHOUSE_SEED_VENDOR, MARKET_NOTICE_BOARD } from '../scene/zones/zone-props-layout.js';
 import { YARD_BUSHES, YARD_TREES } from '../scene/yard-art/yard-layout.js';
 
 const DEFAULT_HEIGHTS = Object.freeze([0.3]);
@@ -162,6 +163,10 @@ const GREENHOUSE = [
   item('greenhouse_barrel', 'Greenhouse Water Barrel', 'Greenhouse', '🛢️', pointsAt([[-4, -3.5]], [0.3, 0.8]),
     'A blue barrel kept full indoors, so the water is never a shock to warm roots.',
     [['Water', 'Room temperature'], ['Kept', 'By the back wall']]),
+  item('greenhouse_seed_vendor', 'Seed Vendor Booth', 'Greenhouse', '🫙',
+    pointsAt([-0.6, 0, 0.6].map((dx) => [GREENHOUSE_SEED_VENDOR.x + dx, GREENHOUSE_SEED_VENDOR.z]), [0.6, 1.5]),
+    'Jars of rare and exotic seed under a purple awning, each with a handwritten label. Nobody is minding the counter, so for now it is a place to look.',
+    [['Specialty', 'Rare and exotic seeds'], ['Counter', 'Unattended']], { specIds: ['seed_vendor_booth'] }),
 ];
 
 const FESTIVAL_GROUNDS = [
@@ -198,6 +203,10 @@ const MARKET_SQUARE = [
     fall: 'A few leaves turning in the basin.',
     winter: 'Turned down to a trickle so the pipe will not freeze.',
   }, [['Stone', 'Grey'], ['Meet here', 'Everyone does']]),
+  item('market_notice_board_look', 'Market Notice Board', 'Market Square', '📌',
+    pointsAt([-0.4, 0, 0.4].map((dx) => [MARKET_NOTICE_BOARD.x + dx, MARKET_NOTICE_BOARD.z]), [0.4, 1.05]),
+    'Delivery requests from the neighbors, pinned three deep. The ones you can take on are posted on the board back on the Village street.',
+    [['Posted', 'Neighbor delivery requests'], ['Take one on', 'Village notice board']], { specIds: ['market_notice_board'] }),
 ];
 
 /** Village scenery is placed by id or asset from village-placements.json, so it cannot drift from the models. */
