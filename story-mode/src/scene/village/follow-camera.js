@@ -183,6 +183,8 @@ export function createFollowRig(options = {}) {
   let orbitedSinceLatch = false;
   let initialised = false;
   let offset = followOffset({ ...cfg, yaw });
+  // Zone-return handoff: camera starts at the outgoing pose and damps onto the follow rig.
+  let handoffCam = null;
 
   function refreshOffset() { offset = followOffset({ ...cfg, yaw }); }
 
@@ -214,7 +216,18 @@ export function createFollowRig(options = {}) {
     if (Number.isFinite(opts.yaw)) yaw = wrapAngle(opts.yaw);
     else if (opts.resetYaw) yaw = wrapAngle(cfg.yaw ?? 0);
     refreshOffset();
+    handoffCam = null;
     initialised = true;
+  }
+
+  /**
+   * Keep the outgoing zone camera pose and yaw, then let update() damp onto
+   * the Village follow rig. Used when fade-travel returns from an outer zone.
+   */
+  function seedHandoff({ yaw: nextYaw, camera: camPos, player } = {}) {
+    if (!player || !camPos) return;
+    snap(player, Number.isFinite(nextYaw) ? { yaw: nextYaw } : {});
+    handoffCam = { x: camPos.x, y: camPos.y, z: camPos.z };
   }
 
   function updateYaw(dt, speed) {
@@ -308,7 +321,21 @@ export function createFollowRig(options = {}) {
       lead.z += (gz - lead.z) * kl;
 
       updateYaw(d, speed);
+      if (handoffCam) {
+        const dest = (() => {
+          const at = aim();
+          return { x: at.x + offset.x, y: at.y + offset.y, z: at.z + offset.z };
+        })();
+        const k = dampFactor(cfg.stiffness, d);
+        handoffCam.x += (dest.x - handoffCam.x) * k;
+        handoffCam.y += (dest.y - handoffCam.y) * k;
+        handoffCam.z += (dest.z - handoffCam.z) * k;
+        if (Math.hypot(dest.x - handoffCam.x, dest.y - handoffCam.y, dest.z - handoffCam.z) < 0.04) {
+          handoffCam = null;
+        }
+      }
     },
+    seedHandoff,
     getTarget: () => ({ ...target }),
     getLead: () => ({ ...lead }),
     getVelocity: () => ({ ...vel }),
@@ -335,6 +362,11 @@ export function createFollowRig(options = {}) {
     /** Apply to a three.js camera. */
     apply(camera) {
       const at = aim();
+      if (handoffCam) {
+        camera.position.set(handoffCam.x, handoffCam.y, handoffCam.z);
+        camera.lookAt(at.x, at.y, at.z);
+        return;
+      }
       camera.position.set(at.x + offset.x, at.y + offset.y, at.z + offset.z);
       camera.lookAt(at.x, at.y, at.z);
     },

@@ -40,6 +40,38 @@ describe('follow camera', () => {
     expect(createFollowRig().getAzimuth()).toBe(0);
   });
 
+  it('seeds a zone-return handoff and damps onto the follow pose without snapping', () => {
+    const rig = createFollowRig({ headingFollow: false });
+    const camera = { position: { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } }, lookAt() {} };
+    rig.snap({ x: 0, z: 0 });
+    const rest = rig.getPosition();
+    rig.seedHandoff({
+      yaw: Math.PI / 2,
+      player: { x: -9, z: -4.5 },
+      camera: { x: 2, y: 8.6, z: 3.6 },
+    });
+    rig.apply(camera);
+    expect(rig.getAzimuth()).toBeCloseTo(Math.PI / 2, 9);
+    expect(camera.position.x).toBeCloseTo(2, 6);
+    expect(camera.position.z).toBeCloseTo(3.6, 6);
+    const dest = followOffset({ ...FOLLOW_DEFAULTS, yaw: Math.PI / 2 });
+    const destPos = { x: -9 + dest.x, z: -4.5 + dest.z };
+    const startGap = Math.hypot(camera.position.x - destPos.x, camera.position.z - destPos.z);
+    rig.update({ x: -9, z: -4.5 }, 1 / 60);
+    rig.apply(camera);
+    const midGap = Math.hypot(camera.position.x - destPos.x, camera.position.z - destPos.z);
+    expect(midGap).toBeGreaterThan(0.2);
+    expect(midGap).toBeLessThan(startGap);
+    expect(rest.z).toBeGreaterThan(0);
+    for (let i = 0; i < 180; i += 1) {
+      rig.update({ x: -9, z: -4.5 }, 1 / 60);
+      rig.apply(camera);
+    }
+    const settled = followOffset({ ...FOLLOW_DEFAULTS, yaw: Math.PI / 2 });
+    expect(camera.position.x).toBeCloseTo(-9 + settled.x, 1);
+    expect(camera.position.z).toBeCloseTo(-4.5 + settled.z, 1);
+  });
+
   it('keeps the 50° / 11 m rig on desktop and phone landscape', () => {
     for (const aspect of [16 / 9, 1280 / 800, 844 / 390, 1]) {
       const frame = resolveFollowFrame(aspect);

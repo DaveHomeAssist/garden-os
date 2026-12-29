@@ -118,6 +118,11 @@ function resolveZoneSpawnPoint(fromZone, toZone) {
   if ((fromZone === 'village' || fromZone === 'neighborhood') && toZone === 'player_plot' && forwardExit?.spawnPoint) {
     return clonePosition(forwardExit.spawnPoint);
   }
+  // Festival Grounds: the reverse exit sits behind the stage wall. Map travel
+  // uses the same open-side arrival as walking in from the Village path.
+  if (toZone === 'festival_grounds' && forwardExit?.spawnPoint) {
+    return clonePosition(forwardExit.spawnPoint);
+  }
 
   const reverseExit = (WORLD_ZONE_INTERACTABLES[toZone] ?? []).find((entry) => entry.zoneId === fromZone);
   if (reverseExit?.position) {

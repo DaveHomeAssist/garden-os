@@ -450,3 +450,35 @@ describe('ZoneManager hosted exits (seamless)', () => {
   });
 });
 
+describe('ZoneManager camera handoff', () => {
+  it('seeds the Village follow camera from the outer-zone camera on return', async () => {
+    const manager = new ZoneManager({ render: vi.fn() }, { dispatch: vi.fn() }, { disposeAll: vi.fn() });
+    const seeded = [];
+    manager.registerZone('outer_follow', () => ({
+      scene: {},
+      camera: { position: { x: 0, y: 8.6, z: 3.6 }, aspect: 16 / 9, updateProjectionMatrix: vi.fn() },
+      getCameraAzimuth: () => 0.4,
+      getPlayerPosition: () => ({ x: 0, y: 0, z: 10 }),
+      setSpawnPoint: vi.fn(),
+    }));
+    manager.registerZone('village', () => ({
+      scene: {},
+      camera: { aspect: 16 / 9, updateProjectionMatrix: vi.fn() },
+      setSpawnPoint: vi.fn(),
+      seedCameraHandoff: (handoff) => seeded.push(handoff),
+    }));
+    const enter = manager.transitionTo('outer_follow', { x: 0, z: 10 });
+    await vi.runAllTimersAsync();
+    await enter;
+    const back = manager.transitionTo('village', { x: -9, z: -4.5 });
+    await vi.runAllTimersAsync();
+    await back;
+    expect(seeded).toHaveLength(1);
+    expect(seeded[0]).toMatchObject({
+      yaw: 0.4,
+      position: { x: 0, y: 8.6, z: 3.6 },
+      player: { x: 0, y: 0, z: 10 },
+    });
+  });
+});
+

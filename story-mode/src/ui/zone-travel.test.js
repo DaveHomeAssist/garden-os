@@ -20,6 +20,12 @@ describe('zone-travel', () => {
     expect(resolveZoneSpawnPoint('village', 'player_plot')).toEqual({ y: 0, ...exit.spawnPoint });
   });
 
+  it('arrives on the open side of the Festival Grounds stage', () => {
+    const exit = getZoneExitPoints('village').find(({ destination }) => destination === 'festival_grounds');
+    expect(resolveZoneSpawnPoint('village', 'festival_grounds')).toEqual({ y: 0, ...exit.spawnPoint });
+    expect(resolveZoneSpawnPoint('village', 'festival_grounds').z).toBeGreaterThan(-7.4);
+  });
+
   it('recovers a save inside the bed and preserves a valid saved position', () => {
     const arrival = resolveZoneSpawnPoint('village', 'player_plot');
     expect(resolveSavedSpawnPoint('player_plot', { x: 0, z: 0 })).toEqual(arrival);
