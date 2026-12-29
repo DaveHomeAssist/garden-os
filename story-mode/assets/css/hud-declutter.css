@@ -211,3 +211,37 @@ body[data-story-screen="play"] #phase-helper.is-dismissed {
     top: calc(128px + env(safe-area-inset-top, 0px));
   }
 }
+
+/* Portrait phones (live playtest Dec 29, 390x844): the arrival toast
+   ("Entered The Village. ...") wraps to ~7 lines in the column right of the
+   Move stick and, stacked above the minimap, grew up over the gardener in the
+   middle of the screen, so only the feet showed at Village arrival and on the
+   way out of the home garden. Put phone toasts in the top band instead, full
+   width under the objective line (fewer lines), and under the hint banner
+   while that is showing. Desktop and landscape are unchanged. */
+@media (max-width: 600px) and (orientation: portrait) {
+  body[data-design-language="field-kit"][data-story-screen="play"] #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.tool-hud.is-visible) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.tool-hud.is-visible) #app:has(> .touch-stick) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.hud-minimap:not([hidden])) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.tool-hud.is-visible):has(.hud-minimap:not([hidden])) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.tool-hud.is-visible):has(.hud-minimap:not([hidden])) #app:has(> .touch-stick) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.hud-minimap:not([hidden])):has(#village-prompt.is-visible) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.tool-hud.is-visible):has(.hud-minimap:not([hidden])):has(#village-prompt.is-visible) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(.tool-hud.is-visible):has(.hud-minimap:not([hidden])):has(#village-prompt.is-visible) #app:has(> .touch-stick) #toast-container {
+    top: calc(var(--hud-objective-bottom, calc(200px + env(safe-area-inset-top, 0px))) + 8px);
+    bottom: auto;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    transform: none;
+  }
+
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(#phase-helper.is-visible:not(.is-dismissed)) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(#phase-helper.is-visible:not(.is-dismissed)):has(.tool-hud.is-visible) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(#phase-helper.is-visible:not(.is-dismissed)):has(.hud-minimap:not([hidden])) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(#phase-helper.is-visible:not(.is-dismissed)):has(.tool-hud.is-visible):has(.hud-minimap:not([hidden])) #app:has(> .touch-stick) #toast-container,
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(#phase-helper.is-visible:not(.is-dismissed)):has(.tool-hud.is-visible):has(.hud-minimap:not([hidden])):has(#village-prompt.is-visible) #app:has(> .touch-stick) #toast-container {
+    top: calc(var(--hud-objective-bottom, calc(200px + env(safe-area-inset-top, 0px))) + 76px);
+  }
+}
