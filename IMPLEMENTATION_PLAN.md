@@ -170,7 +170,7 @@ Historical Phase 1 architecture: browser-only root tools, localStorage persisten
   - Support fit (1x) — trellis row presence vs crop requirement
   - Shade tolerance (1x) — `shadeScore` adjustment
   - Access fit (1x) — based on cell position + crop height
-  - Season fit (1x) — season × cool-season flag logic
+  - Season fit (1x) — crop's own season multiplier, 1 + sm × 4
   - Structural bonus — trellis row, protected zone, critter-safe, succession
 - Show adjacency score separately (companion/conflict/water compatibility)
 - Display as a stacked bar or factor list with +/- contributions

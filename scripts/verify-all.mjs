@@ -230,6 +230,9 @@ async function runLocalVerification() {
     await runStep('Painting erase and undo browser regression', nodeBin, ['tests/painting-undo-metadata-regression.mjs'], {
       env: browserEnv({ BASE_URL: baseUrl }),
     });
+    await runStep('Season fit rule browser regression', nodeBin, ['tests/season-fit-rule-regression.mjs'], {
+      env: browserEnv({ BASE_URL: baseUrl }),
+    });
     await runStep('Sprite viewer metadata browser regression', nodeBin, ['tests/sprite-viewer-metadata-regression.mjs'], {
       env: browserEnv({ BASE_URL: baseUrl }),
     });

@@ -866,7 +866,7 @@
             "supFit": { "const": "1–5, weight 1x. Checks hasVerticalSupport vs habit/trellisRequired." },
             "shadeFit": { "const": "0–5, weight 1x. Crop shadeScore, reduced if light < sunMin." },
             "accFit": { "const": "3–5, weight 1x. Low/very-low crops get access bonus from cell position." },
-            "seaFit": { "const": "1–5, weight 1x. Season × coolSeason cross-reference." },
+            "seaFit": { "const": "1–5, weight 1x. clamp(1 + seasonalMultipliers[season] × 4, 1, 5)." },
             "structBonus": { "const": "Additive -2 to +3. Trellis row, protected zone, critter-safe, succession." },
             "adjScore": { "const": "Additive -2 to +2. Companion, conflict, same-crop, tall-tall, water mismatch." }
           }

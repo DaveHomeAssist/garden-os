@@ -117,16 +117,8 @@ function computeScoreBreakdown(ck, cell, inputs) {
   const shadeFit = l < c.sunMin ? Math.max(1, c.shadeScore * .6) : c.shadeScore;
   const accFit = (c.tall === false) ? 3 + (cell.accessScore || 0) * 2 : 3;
 
-  let seaFit = 5;
-  if ((inputs.season === 'latesummer' || inputs.season === 'summer') && c.coolSeason) seaFit = inputs.season === 'latesummer' ? 1 : 2;
-  if (inputs.season === 'spring' && !c.coolSeason) seaFit = 3;
-  if (inputs.season === 'fall' && c.coolSeason) seaFit = 5;
-  if (inputs.season === 'fall' && !c.coolSeason) seaFit = 2;
-  if (c.seasonalMultipliers) {
-    const seasonMap = { spring: 'spring', latesummer: 'summer', summer: 'summer', fall: 'fall' };
-    const sk = seasonMap[inputs.season] || 'summer';
-    seaFit = 1.0 + c.seasonalMultipliers[sk] * 4.0;
-  }
+  const seasonKey = inputs.season === 'latesummer' ? 'summer' : inputs.season;
+  const seaFit = clamp(1 + (c.seasonalMultipliers?.[seasonKey] ?? 0.5) * 4, 1, 5);
 
   const weightedCore = (sunFit * 2 + supFit + shadeFit + accFit + seaFit) / 3;
   return { sunFit, supFit, shadeFit, accFit, seaFit, weightedCore };

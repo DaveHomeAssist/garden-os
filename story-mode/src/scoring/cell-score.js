@@ -121,26 +121,14 @@ export function accessFit(crop, row, col, totalRows = ROWS, totalCols = COLS, wa
 }
 
 /**
- * Factor 5: Season Fit — categorical score based on cool-season flag.
- * Matches SCORING_RULES.md §4 Factor 5 exactly.
+ * Factor 5: Season Fit — the crop's own multiplier for the season, on a 1-5 scale.
+ * Matches SCORING_RULES.md section 5c. A season the crop lists no multiplier
+ * for (winter) is neutral.
  */
 export function seasonFit(crop, season) {
-  if (season === 'spring') {
-    return crop.coolSeason ? 5.0 : 3.0;
-  }
-  if (season === 'summer') {
-    return crop.coolSeason ? 2.0 : 5.0;
-  }
-  if (season === 'latesummer') {
-    return crop.coolSeason ? 1.0 : 5.0;
-  }
-  if (season === 'fall') {
-    return crop.coolSeason ? 5.0 : 2.0;
-  }
-  if (season === 'winter') {
-    return crop.coolSeason ? 3.0 : 1.0;
-  }
-  return 3.0;
+  const multipliers = crop.seasonalMultipliers || crop.sm || {};
+  const key = season === 'latesummer' ? 'summer' : season;
+  return clamp(1.0 + (multipliers[key] ?? 0.5) * 4.0, 1, 5);
 }
 
 /**
@@ -195,13 +183,7 @@ export function scoreCell(cellIndex, grid, siteConfig, season) {
   const sup = supportFit(crop, hasVerticalSupport, isInTrellisRow);
   const shd = shadeFit(crop, effectiveLight);
   const acc = accessFit(crop, row, col, rows, cols, wallSide);
-
-  // Seasonal multiplier baked into seaFit (planner model):
-  // seaFit = 1.0 + sm * 4.0 (range 1.0-5.0)
-  const smMap = crop.seasonalMultipliers || crop.sm || {};
-  const seasonalKey = season === 'latesummer' ? 'summer' : season;
-  const smVal = smMap[seasonalKey] ?? 0.5;
-  const sea = clamp(1.0 + smVal * 4.0, 1, 5);
+  const sea = seasonFit(crop, season);
 
   const adj = adjacencyScore(cell.cropId, cellIndex, grid);
 

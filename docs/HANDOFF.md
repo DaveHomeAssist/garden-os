@@ -260,8 +260,8 @@ Dev pages use their own visual language:
 | `tall` | Access fit + adjacency tall-tall penalty |
 | `water` (1-3) | Soil fatigue + adjacency water mismatch |
 | `companions` / `conflicts` | Adjacency bonuses (+0.5) / penalties (-1.2) |
-| `coolSeason` | Season fit factor |
-| `seasonalMultipliers` | Per-season score scaling (0.0-1.0) |
+| `coolSeason` | Cool-season label; does not set season fit |
+| `seasonalMultipliers` | Season fit factor (0.0-1.0 per season, scored as 1 + sm × 4) |
 | `eventVulnerabilities` | Tags for event damage |
 
 ### 8 Factions
@@ -305,8 +305,8 @@ Grid: 8 cols × 4 rows (32 cells, row-major index). Wall orientation affects sha
 
 ```
 weightedCore = (sunFit × 2 + supFit + shadeFit + accFit + seaFit) / 3
-preAdjScore = weightedCore × crop.seasonalMultipliers[season]
-cellScore = clamp(preAdjScore + adjScore, 0, 10)
+seaFit = clamp(1 + crop.seasonalMultipliers[season] × 4, 1, 5)
+cellScore = clamp(weightedCore + adjScore, 0, 10)
 ```
 
 ### Bed Score Aggregation

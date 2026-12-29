@@ -993,11 +993,11 @@ function sunFit(crop,L){
 function supFit(crop,row){if(crop.support)return TRELLIS.has(row)?5:1;return 3}
 function shadeFit(crop,L){return L<crop.sunMin?Math.max(1,crop.shadeScore*.6):crop.shadeScore}
 function accFit(crop,row){const as=row/(ROWS-1);return crop.tall?3:3+as*2}
+// SCORING_RULES.md section 5c: the crop's own multiplier sets season fit, and
+// nothing else. latesummer uses summer; a season with no multiplier is neutral.
 function seaFit(crop,season){
-  if(season==='spring')return crop.coolSeason?5:3;
-  if(season==='summer')return crop.coolSeason?2:5;
-  if(season==='fall')return crop.coolSeason?5:2;
-  return 3;
+  const sm=crop.sm[season==='latesummer'?'summer':season]??0.5;
+  return clamp(1+sm*4,1,5);
 }
 function adjScore(idx,cid,grid){
   const crop=C[cid];let raw=0;
@@ -1018,9 +1018,7 @@ function scoreCell(idx,grid,season){
   const sf=sunFit(crop,L),sp=supFit(crop,row),sh=shadeFit(crop,L),ac=accFit(crop,row),se=seaFit(crop,season);
   const adj=adjScore(idx,cell.cropId,grid);
   const core=(sf*2+sp+sh+ac+se)/3;
-  const sm=crop.sm[season]||1;
-  const preAdj=core*sm;
-  const cs=clamp(preAdj+adj,0,10);
+  const cs=clamp(core+adj,0,10);
   const em=cell.eventModifier||0;
   const mb=cell.interventionFlag==='mulched'?.5:0;
   const cp=cell.interventionFlag==='companion_patched'?1:0;

@@ -159,27 +159,17 @@ else:
 
 ### Factor 5: Season Fit (`seaFit`)
 
-Whether the crop suits the selected planting season.
+Whether the crop suits the selected planting season, read from the crop's own multiplier for that season.
 
 ```
-if season == "spring":
-    if crop.coolSeason:    seaFit = 5.0
-    else:                  seaFit = 3.0
-
-if season == "summer":
-    if crop.coolSeason:    seaFit = 2.0
-    else:                  seaFit = 5.0
-
-if season == "latesummer":
-    if crop.coolSeason:    seaFit = 1.0
-    else:                  seaFit = 5.0
-
-if season == "fall":
-    if crop.coolSeason:    seaFit = 5.0
-    else:                  seaFit = 2.0
+sm = crop.seasonalMultipliers[site.season]             // latesummer uses the summer multiplier
+                                                       // no multiplier for the season: 0.5
+seaFit = clamp(1.0 + sm * 4.0, 1, 5)
 ```
 
-**Design rationale**: Cool-season crops dominate spring/fall. Warm-season crops dominate summer. Late summer is the hardest season for cool crops. This creates distinct seasonal metas.
+The multiplier acts only here and never scales the weighted core. See section 5c for the reasoning.
+
+**Design rationale**: Most cool-season crops peak in spring and fall and most warm-season crops in summer, but each crop sets its own strength per season. The `coolSeason` flag does not change this factor.
 
 ---
 

@@ -333,16 +333,14 @@ STEP 2: COMPUTE 6 FACTORS (per planted cell)
   supportFit      ← f(crop.support, hasVertSupport)                    → 1–5
   shadeFit        ← f(crop.shadeScore, effectiveLight)                 → 0–5
   accessFit       ← f(crop.tall, row)                                  → 3–5
-  seasonFit       ← f(crop.coolSeason, season)                         → 1–5
+  seasonFit       ← 1 + crop.seasonalMultipliers[season] × 4           → 1–5
   adjacencyScore  ← sum of neighbor interactions                       → -2 to +2
 
 STEP 3: WEIGHTED CORE
   weightedCore    ← (sunFit × 2 + supFit + shadeFit + accFit + seaFit) / 3
-  seasonalMult    ← crop.seasonalMultipliers[season]                   → 0–1
-  preAdjScore     ← weightedCore × seasonalMult
 
 STEP 4: MODIFIERS
-  cellScore       ← clamp(preAdjScore + adjacencyScore, 0, 10)
+  cellScore       ← clamp(weightedCore + adjacencyScore, 0, 10)
   + cell.eventModifier    (from event mechanical effects)
   + cell.interventionBonus (mulch +0.5, companion patch +1.0)
   - cell.soilFatigue      (carry-forward, -0.3 per consecutive heavy-feeder season, cap -0.9)

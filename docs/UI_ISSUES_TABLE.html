@@ -1218,13 +1218,14 @@
     {
       "id": "076",
       "severity": "P3",
-      "status": "open",
+      "status": "done",
       "area": "Data",
       "tool": "specs",
       "title": "Scoring spec gives two different season fit rules",
-      "fix": "SCORING_RULES.md Factor 5 lists fixed cool/warm values per season, while section 5c sets seaFit = clamp(1 + sm * 4, 1, 5) from each crop's multiplier. Story Mode scores by 5c and How It Thinks now describes 5c; the v4 season simulator and Fairness Tester still use the Factor 5 table. Needs Dave to confirm 5c before the spec and those two tools change.",
+      "fix": "Dave chose section 5c on Dec 29, 2026: seaFit = clamp(1 + sm * 4, 1, 5) from each crop's own multiplier, applied inside season fit only. Factor 5 in the spec now says the same, and the v4 season simulator and Fairness Tester score by it instead of a cool/warm table plus a second scaling of the whole score. Story Mode scores are unchanged. Covered by tests/season-fit-rule-regression.mjs.",
       "location": "specs/SCORING_RULES.md; garden-league-simulator-v4.html; fairness-tester.html",
-      "added": "2026-12-29"
+      "added": "2026-12-29",
+      "resolved": "2026-12-29"
     },
     {
       "id": "077",
@@ -1248,6 +1249,17 @@
       "location": "story-mode/src/ui/interaction-prompt.js; story-mode/src/ui/ui-binder.js",
       "added": "2026-12-29",
       "resolved": "2026-12-29"
+    },
+    {
+      "id": "079",
+      "severity": "P3",
+      "status": "open",
+      "area": "Data",
+      "tool": "fairness-tester",
+      "title": "Fairness Tester season flexibility no longer separates crops",
+      "fix": "The test counts a season as viable at a best score of 5.0 or more. That line was set when the multiplier scaled the whole score. Under the section 5c rule all 20 built-in crops pass in all three seasons (none did before), so the count and the 3-season alert for new crops say nothing. Needs a new cutoff.",
+      "location": "fairness-tester.html (runFlexTest)",
+      "added": "2026-12-29"
     }
   ]
 }

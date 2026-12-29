@@ -116,37 +116,31 @@ describe('accessFit', () => {
 // ── Factor 5: Season Fit ─────────────────────────────────────────────────────
 
 describe('seasonFit', () => {
-  const cool = { coolSeason: true };
-  const warm = { coolSeason: false };
+  // SCORING_RULES.md section 5c: 1 + multiplier * 4, clamped to 1-5.
+  const crop = { coolSeason: true, seasonalMultipliers: { spring: 1, summer: 0.3, fall: 0.85 } };
 
-  it('spring: cool=5.0, warm=3.0', () => {
-    expect(seasonFit(cool, 'spring')).toBe(5.0);
-    expect(seasonFit(warm, 'spring')).toBe(3.0);
+  it("uses the crop's own multiplier for the season", () => {
+    expect(seasonFit(crop, 'spring')).toBe(5);
+    expect(seasonFit(crop, 'summer')).toBeCloseTo(2.2);
+    expect(seasonFit(crop, 'fall')).toBeCloseTo(4.4);
   });
 
-  it('summer: cool=2.0, warm=5.0', () => {
-    expect(seasonFit(cool, 'summer')).toBe(2.0);
-    expect(seasonFit(warm, 'summer')).toBe(5.0);
+  it('latesummer uses the summer multiplier', () => {
+    expect(seasonFit(crop, 'latesummer')).toBe(seasonFit(crop, 'summer'));
   });
 
-  it('latesummer: cool=1.0, warm=5.0', () => {
-    expect(seasonFit(cool, 'latesummer')).toBe(1.0);
-    expect(seasonFit(warm, 'latesummer')).toBe(5.0);
+  it('ignores the cool-season flag', () => {
+    expect(seasonFit({ ...crop, coolSeason: false }, 'spring')).toBe(5);
   });
 
-  it('fall: cool=5.0, warm=2.0', () => {
-    expect(seasonFit(cool, 'fall')).toBe(5.0);
-    expect(seasonFit(warm, 'fall')).toBe(2.0);
+  it('is neutral when the crop has no multiplier for the season', () => {
+    expect(seasonFit(crop, 'winter')).toBe(3);
+    expect(seasonFit({}, 'spring')).toBe(3);
   });
 
-  it('winter: cool=3.0, warm=1.0', () => {
-    expect(seasonFit(cool, 'winter')).toBe(3.0);
-    expect(seasonFit(warm, 'winter')).toBe(1.0);
-  });
-
-  it('unknown season defaults to 3.0', () => {
-    expect(seasonFit(cool, 'monsoon')).toBe(3.0);
-    expect(seasonFit(warm, 'monsoon')).toBe(3.0);
+  it('stays within 1-5', () => {
+    expect(seasonFit({ seasonalMultipliers: { spring: 0 } }, 'spring')).toBe(1);
+    expect(seasonFit({ seasonalMultipliers: { spring: 1.4 } }, 'spring')).toBe(5);
   });
 });
 

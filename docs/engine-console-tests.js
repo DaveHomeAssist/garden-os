@@ -345,9 +345,9 @@ window.__gardenEngineTestBridge={
     const api = bridge();
     const crops = constants().C;
     eq(api.seaFit(crops.lettuce, "spring"), 5, "cool crop spring mismatch");
-    eq(api.seaFit(crops.lettuce, "summer"), 2, "cool crop summer mismatch");
+    eq(api.seaFit(crops.lettuce, "summer"), 1 + crops.lettuce.sm.summer * 4, "cool crop summer mismatch");
     eq(api.seaFit(crops.cherry_tom, "summer"), 5, "warm crop summer mismatch");
-    eq(api.seaFit(crops.cherry_tom, "fall"), 2, "warm crop fall mismatch");
+    eq(api.seaFit(crops.cherry_tom, "fall"), 1 + crops.cherry_tom.sm.fall * 4, "warm crop fall mismatch");
     eq(api.seaFit(crops.lettuce, "winter"), 3, "winter fallback mismatch");
     return "spring/summer/fall/winter cases verified";
   }

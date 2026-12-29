@@ -113,10 +113,8 @@ accFit(crop, row):
   - Non-tall crop in row 3 → should return 5 (front)
 
 seaFit(crop, season):
-  - Cool-season crop in spring → 5
-  - Cool-season crop in summer → 2
-  - Warm-season crop in spring → 3
-  - Warm-season crop in summer → 5
+  - Any crop in spring, summer or fall → clamp(1 + crop.sm[season] * 4, 1, 5)
+  - Late summer → same as summer
   - Any crop in winter → 3
 
 adjScore(idx, cropId, grid):

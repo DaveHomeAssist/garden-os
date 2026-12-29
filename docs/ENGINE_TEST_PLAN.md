@@ -19,7 +19,7 @@
 | `supFit(crop, row)` | crop object, row index | 1, 3, or 5 | Binary trellis check |
 | `shadeFit(crop, L)` | crop object, light value | 0–5 | Shade tolerance rating |
 | `accFit(crop, row)` | crop object, row index | 3–5 | Front row bonus for short crops |
-| `seaFit(crop, season)` | crop object, season string | 2–5 | Cool vs warm season fit |
+| `seaFit(crop, season)` | crop object, season string | 1–5 | Crop's own season multiplier, 1 + sm × 4 |
 | `adjScore(idx, cropId, grid)` | cell index, crop ID, grid | -2 to +2 | Companion/conflict/crowding |
 
 ### Aggregation Layer (3 pure functions)
@@ -174,7 +174,7 @@ Paste into browser DevTools on the simulator page. Call `runAllTests()`. Returns
 - `sunFit()`: all 20 crops × 11 light levels → all results in [0, 5]
 - `supFit()`: support crop in trellis = 5, not in trellis = 1, non-support = 3
 - `accFit()`: tall crops stay flat at 3; non-tall crops rise from 3 in row 0 to 5 in row 3
-- `seaFit()`: cool crop in spring = 5, summer = 2; warm crop reversed
+- `seaFit()`: 1 + crop.sm[season] × 4 for every crop; winter = 3
 - `adjScore()`: positive for companions, negative for conflicts, clamped to [-2, 2]
 
 #### P1 — Intervention Safety

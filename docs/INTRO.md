@@ -111,10 +111,10 @@ Deterministic. Same inputs always produce the same output.
 2. **Support Fit (weight 1x):** Climbers (`support: true`) score 5.0 in trellis rows, 1.0 elsewhere (hard constraint). Non-climbers neutral at 3.0.
 3. **Shade Tolerance (weight 1x):** Based on crop's shadeScore (1-5). Shade-lovers thrive in low light; sun-demanding crops suffer.
 4. **Access Fit (weight 1x):** Short crops score higher in front (accessible) rows. Tall crops indifferent.
-5. **Season Fit (weight 1x):** Cool-season crops score 5.0 in spring/fall, penalized in summer. Warm-season crops inverse.
+5. **Season Fit (weight 1x):** Each crop's own multiplier for the season, scored as 1 + multiplier × 4 (1 to 5).
 6. **Adjacency (additive, -2 to +2):** Companions +0.5 each, conflicts -1.2 each, tall-tall -0.75, monoculture -0.2, water mismatch (|delta| ≥ 2) -0.5. Summed across 4 orthogonal neighbors, clamped.
 
-**Cell score:** `clamp((sunFit×2 + supFit + shadeFit + accFit + seaFit) / 3 × seasonalMultiplier + adjScore, 0, 10)`
+**Cell score:** `clamp((sunFit×2 + supFit + shadeFit + accFit + seaFit) / 3 + adjScore, 0, 10)`
 
 **Bed score:** `cellAvg + diversityBonus + tallPenalty + trellisPenalty - fillPenalty + recipeBonus`. Grades: A ≥ 8.5, B ≥ 7.0, C ≥ 5.5, D ≥ 4.0, F < 4.0.
 

@@ -386,7 +386,7 @@ baseScore = clamp(0, 10, rawScore + structuralBonus + adjacencyScore)
 | `supportFit` | 1x | 1.0 -- 5.0 | `hasVerticalSupport` vs crop `habit`/`trellisRequired` |
 | `shadeFit` | 1x | 0.0 -- 5.0 | crop `shadeScore`, reduced when light < `sunMin` |
 | `accessFit` | 1x | 3.0 -- 5.0 | cell position relative to front/door side, scaled by crop height |
-| `seasonFit` | 1x | 1.0 -- 5.0 | bed `season` vs crop `coolSeason` flag |
+| `seasonFit` | 1x | 1.0 -- 5.0 | crop `seasonalMultipliers` for the bed `season`: `clamp(1 + sm * 4, 1, 5)` (SCORING_RULES.md section 5c) |
 | `structuralBonus` | additive | -2.0 -- +3.0 | trellis row, protected zone, critter-safe, succession |
 | `adjacencyScore` | additive | -2.0 -- +2.0 | companion, conflict, same-crop, tall-tall, water mismatch |
 
