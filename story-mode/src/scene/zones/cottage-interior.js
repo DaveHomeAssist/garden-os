@@ -213,6 +213,7 @@ export function createCottageInterior(store, tracker) {
   const followCamera = createZoneFollowCamera(camera, {
     diorama: true,
     headingFollow: false,
+    orbit: false,
     baseOffset: { x: 0, y: 6.4, z: 7.4 },
     lookHeight: 0.75,
     clampX: 2.1,

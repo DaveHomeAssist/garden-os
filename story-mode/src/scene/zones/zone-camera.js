@@ -52,7 +52,8 @@ export function createZoneFollowCamera(camera, options = {}) {
   let yawRate = 0;
   let headingFollow = Boolean(headingFollowDefault);
   let manualIdle = Infinity;
-  let orbitEnabled = true;
+  const orbitAllowed = options.orbit !== false;
+  let orbitEnabled = orbitAllowed;
   let inputLatch = null;
   let orbitedSinceLatch = false;
   const target = { x: 0, y: lookHeight, z: 0 };
@@ -169,7 +170,7 @@ export function createZoneFollowCamera(camera, options = {}) {
       orbitedSinceLatch = true;
       apply();
     },
-    setOrbitEnabled(on) { orbitEnabled = Boolean(on); },
+    setOrbitEnabled(on) { orbitEnabled = orbitAllowed && Boolean(on); },
     setHeadingFollow(on) { headingFollow = Boolean(on); if (!headingFollow) yawRate = 0; },
   };
 }

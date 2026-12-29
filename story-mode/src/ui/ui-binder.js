@@ -475,7 +475,8 @@ function bindUI({
   const touchControls = createTouchControls(document.getElementById('app'), {
     onOrbitDelta(dTheta, dPhi) {
       const activeZone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
-      if (activeZone?.orbitCamera) {
+      if (shouldRenderActiveZone()) {
+        if (!activeZone?.orbitCamera) return;
         // Touch overlay reports pixel deltas scaled by 0.005. Follow cameras
         // use the Village mapping: a full-width drag is half a turn.
         const width = zoneManager?.renderer?.domElement?.clientWidth || window.innerWidth || 1;
@@ -1200,7 +1201,7 @@ function bindUI({
     const dir = (held('camera_left') ? 1 : 0) - (held('camera_right') ? 1 : 0);
     if (!dir) return;
     const delta = dir * CAMERA_ORBIT_KEY_RATE * Math.min(0.1, Math.max(0, dt));
-    if (activeZone?.orbitCamera) activeZone.orbitCamera(delta);
+    if (shouldRenderActiveZone()) activeZone?.orbitCamera?.(delta);
     else scene.orbitCamera?.(delta);
   }
 

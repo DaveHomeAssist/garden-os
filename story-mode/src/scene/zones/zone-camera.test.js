@@ -60,6 +60,21 @@ describe('zone follow camera', () => {
     expect(camera.aspect).toBeCloseTo(390 / 844, 5);
   });
 
+  it('keeps cottage orbit locked so indoor walls cannot hide the gardener', () => {
+    const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 60);
+    const rig = createZoneFollowCamera(camera, {
+      diorama: true,
+      headingFollow: false,
+      orbit: false,
+      clampX: 2.1,
+      clampZ: 1.7,
+    });
+    rig.snap({ x: 0, z: 0 });
+    rig.setOrbitEnabled(true);
+    rig.orbit(Math.PI);
+    expect(rig.getAzimuth()).toBe(0);
+  });
+
   it('damps independently of frame rate', () => {
     const run = (fps) => {
       const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 100);
