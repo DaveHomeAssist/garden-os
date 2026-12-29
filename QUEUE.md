@@ -250,12 +250,12 @@
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
   - `notes:` See `garden-os/DAYBREAK-public-add-item` in DB, Agent Work Queue. Blocked 2026-12-29: the fix needs a design change larger than this follow-up; reason is in Notion.
 
-- [ ] **DAYBREAK-sprite-viewer-metadata** — Daybreak follow-up (details in Notion)
-  - `status:` `claimed`
+- [x] **DAYBREAK-sprite-viewer-metadata** — Daybreak follow-up (details in Notion)
+  - `status:` `done`
   - `claimed_by:` `claude:cloud`
   - `claimed_at:` `2026-12-28T06:11:00+00:00`
   - `lease_until:` `2026-12-28T08:11:00+00:00`
-  - `branch_or_pr:` `claude/project-thread-y7lqyw`
+  - `branch_or_pr:` `main` (direct push, `2c87985`)
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
   - `notes:` See `garden-os/DAYBREAK-sprite-viewer-metadata` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
 
