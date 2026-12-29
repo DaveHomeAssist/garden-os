@@ -241,6 +241,15 @@
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
   - `notes:` [7b8f7b9](https://github.com/DaveHomeAssist/garden-os/commit/7b8f7b9b090ac0082af8bd193ca25a91d4af9bc4), regression test added.
 
+- [ ] **DAYBREAK-server-foraging** — Server-checked foraging (supersedes blocked DAYBREAK-public-add-item)
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-29T08:57:49-05:00`
+  - `lease_until:` `2026-12-29T10:57:49-05:00`
+  - `branch_or_pr:` `main`
+  - `done_when:` The authority decides forage outcomes itself (spot and zone, cooldown, loot roll from the content pack tables, foraging level from server-held state), the public add-item path no longer grants client-named items, client foraging uses the server-checked path when an authority is configured, offline play and saves are unchanged, with regression tests on `main`. Approved by Dave Dec 29, 2026 8:54 AM ET as its own job.
+  - `notes:` Added 2026-12-29. Supersedes `DAYBREAK-public-add-item`, which was blocked earlier today pending this design change.
+
 - [ ] **DAYBREAK-public-add-item** — Daybreak follow-up (details in Notion)
   - `status:` `blocked`
   - `claimed_by:` `none`
