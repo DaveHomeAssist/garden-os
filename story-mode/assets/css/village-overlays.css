@@ -70,6 +70,19 @@ body:has(.harvest-reveal) #hud-minimap {
   display: none !important;
 }
 
+/* Phone: the body-level objective line (#hud-objective, z-index 24) paints
+   above #app (isolated), so it covered the x of the tall Village sheets (seed
+   box, seed stand, compost bin) and took the tap. A tap there pressed the
+   objective, which queued a walk toward it that ran once the sheet closed.
+   Step the objective aside while a Village sheet is open, like the minimap
+   above; it comes back when the sheet closes. */
+body:has(#shop-panel) #hud-objective,
+body:has(#compost-panel) #hud-objective,
+body:has(#neighbour-plot-sheet) #hud-objective {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Corner zone minimap (Village + Story Mode outer zones) */
 .hud-minimap {
   position: fixed;
