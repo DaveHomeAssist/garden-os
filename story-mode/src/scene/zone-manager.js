@@ -42,6 +42,18 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function captureFollowHandoff(instance, fromZone) {
+  if (!instance || !fromZone || fromZone === 'player_plot' || fromZone === 'village') return null;
+  const cam = instance.camera?.position;
+  const player = instance.getPlayerPosition?.();
+  if (!cam || !player) return null;
+  return {
+    yaw: instance.getCameraAzimuth?.() ?? 0,
+    position: { x: cam.x, y: cam.y, z: cam.z },
+    player: { x: player.x ?? 0, y: player.y ?? 0, z: player.z ?? 0 },
+  };
+}
+
 function isInsideBounds(position, bounds) {
   if (!position || !bounds) return false;
   return (
@@ -337,6 +349,10 @@ export class ZoneManager {
     this.setOverlayOpacity(1);
     await wait(FADE_DURATION_MS);
 
+    const cameraHandoff = zoneId === 'village'
+      ? captureFollowHandoff(this.activeZoneInstance, fromZone)
+      : null;
+
     this.clearActiveZoneInteractables();
     this.activeZoneInstance?.dispose?.();
     this.activeZoneTracker?.disposeAll?.();
@@ -356,6 +372,7 @@ export class ZoneManager {
     this.resize(width, height);
     this.triggerArmed = false;
     this.activeZoneInstance?.setSpawnPoint?.(spawnPoint);
+    if (cameraHandoff) this.activeZoneInstance?.seedCameraHandoff?.(cameraHandoff);
     this.activeZoneInstance?.setSeason?.(
       this.store?.getState?.()?.season?.season
         ?? this.store?.getState?.()?.campaign?.currentSeason

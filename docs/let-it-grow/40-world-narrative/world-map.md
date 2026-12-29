@@ -36,7 +36,7 @@ docs. This page names no house numbers.
 | Riverside | `riverside` | wetland |  | Quest: `gus_river_path` completed | x -8..8, z -12..12 | (-6, 0) | `meadow` |
 | Forest Edge | `forest_edge` | woodland |  | Reputation: old_gus friend (50) | x -10..10, z -10..10 | (8, 0) | `village`, `greenhouse` |
 | The Greenhouse | `greenhouse` | indoor |  | Skill: crafting level 5 | x -6..6, z -8..8 | (0, 6) | `forest_edge` |
-| Festival Grounds | `festival_grounds` | festive |  | Event: a festival is running | x -12..12, z -12..12 | (0, -10) | `village` |
+| Festival Grounds | `festival_grounds` | festive |  | Event: a festival is running | x -12..12, z -12..12 | (0, 10) | `village` |
 | Market Square | `market_square` | urban |  | Skill: social level 2 | x -8..8, z -6..6 | (0, 5) | `village` |
 | The Village | `village` | town | yes | Open | x -50..41, z -29..41 | (-18.46, 14.18) | `player_plot`, `meadow`, `forest_edge`, `market_square`, `festival_grounds` |
 

@@ -1110,6 +1110,24 @@ export function createVillageScene({
       spawnPoint = point ? { ...layout.spawn, ...point } : { ...layout.spawn };
       setPlayerPose({ x: spawnPoint.x, z: spawnPoint.z, facingY: spawnPoint.facing ?? layout.spawn.facing }, { resetYaw: true });
     },
+    /**
+     * Seed the follow camera from the zone just left: same yaw, and the same
+     * camera offset from the gardener, then damp onto the Village follow pose.
+     */
+    seedCameraHandoff(handoff) {
+      if (!handoff?.position || !handoff.player) return;
+      const player = playerState.position;
+      rig.seedHandoff({
+        yaw: handoff.yaw,
+        player,
+        camera: {
+          x: player.x + (handoff.position.x - handoff.player.x),
+          y: (player.y ?? 0) + (handoff.position.y - (handoff.player.y ?? 0)),
+          z: player.z + (handoff.position.z - handoff.player.z),
+        },
+      });
+      rig.apply(camera);
+    },
     getPlayerPose,
     setPlayerPose,
     playPlayerAction(kind, opts = {}) {
