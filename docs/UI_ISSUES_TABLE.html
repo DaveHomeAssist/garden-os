@@ -1236,6 +1236,18 @@
       "fix": "Painting autosaves shortly after a bed opens, and the save gives any planting without a plantedAt date today's date. Held: Dave is choosing whether undated crops should stay undated.",
       "location": "garden-painting.html",
       "added": "2026-12-29"
+    },
+    {
+      "id": "078",
+      "severity": "P2",
+      "status": "done",
+      "area": "Input",
+      "tool": "story-mode",
+      "title": "Calvin's prompt blocked planting on the bed squares behind it",
+      "fix": "When Calvin or ARIA wandered past the bed, the floating Inspect prompt covered several squares and took their clicks, opening the pet's card instead of planting. With a crop in hand, a click on the prompt over a bed square now plants that square. E, keyboard activation and clicks off the bed still use the prompt. Covered by interaction-prompt.test.js and the full-bed check in tests/freeplay-e2e.mjs.",
+      "location": "story-mode/src/ui/interaction-prompt.js; story-mode/src/ui/ui-binder.js",
+      "added": "2026-12-29",
+      "resolved": "2026-12-29"
     }
   ]
 }

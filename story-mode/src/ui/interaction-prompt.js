@@ -189,7 +189,11 @@ export function promptHudRects(container) {
   return out;
 }
 
-function createInteractionPrompt({ container, onActivate }) {
+/**
+ * @param {(clientX:number, clientY:number) => boolean} [claimClick]  gets a pointer click on the
+ *   prompt first; true means the scene behind the prompt used it and the prompt does not fire.
+ */
+function createInteractionPrompt({ container, onActivate, claimClick = null }) {
   const button = document.createElement('button');
   const hint = document.createElement('span');
   const label = document.createElement('span');
@@ -214,6 +218,9 @@ function createInteractionPrompt({ container, onActivate }) {
   button.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
+    // Enter, Space and assistive tech click at 0,0: those always mean the prompt itself.
+    const { clientX, clientY } = event;
+    if ((clientX || clientY) && claimClick?.(clientX, clientY)) return;
     onActivate?.();
   });
 

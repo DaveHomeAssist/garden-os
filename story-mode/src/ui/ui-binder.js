@@ -520,6 +520,7 @@ function bindUI({
     onActivate: () => {
       activateHighlightedInteraction('prompt');
     },
+    claimClick: plantThroughPrompt,
   });
 
   const dialoguePanel = createDialoguePanel(dialogueRoot);
@@ -1322,6 +1323,17 @@ function bindUI({
     if (!feet?.visible || !head) return null;
     const tall = Math.max(24, feet.y - head.y);
     return { x: feet.x, top: head.y, bottom: feet.y + 6, halfWidth: Math.max(20, tall * 0.38) };
+  }
+
+  // Calvin and ARIA wander past the bed and their prompt floats over its squares.
+  // With a crop in hand, a click there plants the square behind the prompt
+  // (E still works the prompt, and so does a click anywhere off the bed).
+  function plantThroughPrompt(clientX, clientY) {
+    if (state.season.phase !== PHASES.PLANNING || !state.selectedCropId || shouldRenderActiveZone()) return false;
+    if (toolHUD && getSelectedToolId() !== 'plant') return false;
+    if (interactionSystem.getHighlighted()?.type === 'cell') return false;
+    const cellIndex = scene.raycastCell?.(clientX, clientY) ?? -1;
+    return cellIndex >= 0 && handleCellInteraction(cellIndex, 'pointer');
   }
 
   function activateHighlightedInteraction(source) {
