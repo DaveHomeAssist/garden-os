@@ -771,6 +771,14 @@ function createMemorySessionStore() {
       sessions.set(state.sessionId, cloneValue(state));
       return cloneValue(state);
     },
+    // Saves only if the stored session is still the one the update was built
+    // from. Runs without awaiting, so it is atomic within this process.
+    async compareAndSet(state, expected) {
+      const current = sessions.get(state.sessionId);
+      if (current && (current.tick !== expected.tick || current.checksum !== expected.checksum)) return false;
+      sessions.set(state.sessionId, cloneValue(state));
+      return true;
+    },
     sessions,
   };
 }
@@ -841,6 +849,20 @@ function resolveNonNegativeIntEnv(name, fallback, env = process.env) {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
+const SESSION_COMPARE_AND_SET_SCRIPT = [
+  'local current = redis.call("GET", KEYS[1])',
+  'if current then',
+  '  local ok, saved = pcall(cjson.decode, current)',
+  '  if not ok or tostring(saved.tick) ~= ARGV[2] or saved.checksum ~= ARGV[3] then return 0 end',
+  'end',
+  'if tonumber(ARGV[4]) > 0 then',
+  '  redis.call("SET", KEYS[1], ARGV[1], "EX", ARGV[4])',
+  'else',
+  '  redis.call("SET", KEYS[1], ARGV[1])',
+  'end',
+  'return 1',
+].join('\n');
+
 function createUpstashSessionStore({
   keyPrefix = process.env.GOS_AUTHORITY_REDIS_PREFIX ?? 'gos:story-authority',
   ttlSeconds = resolveNonNegativeIntEnv('GOS_AUTHORITY_SESSION_TTL_SECONDS', DEFAULT_SESSION_TTL_SECONDS),
@@ -861,6 +883,22 @@ function createUpstashSessionStore({
       if (ttlSeconds > 0) command.push('EX', String(ttlSeconds));
       await upstashCommand(config, command);
       return cloneValue(state);
+    },
+    // Saves only if the stored session still has the tick and checksum the
+    // update was built from, checked and written in one Redis script.
+    async compareAndSet(state, expected) {
+      if (!state?.sessionId) return false;
+      const result = await upstashCommand(config, [
+        'EVAL',
+        SESSION_COMPARE_AND_SET_SCRIPT,
+        '1',
+        keyFor(state.sessionId),
+        stableStringify(state),
+        String(expected.tick),
+        String(expected.checksum),
+        String(ttlSeconds),
+      ]);
+      return Number(result) === 1;
     },
   };
 }
@@ -2131,7 +2169,31 @@ function createAuthorityService({
       nextState.ledger.acks[ackKey] = signedAck;
     }
     nextState.ledger.acks = keepRecentAcks(nextState.ledger.acks);
-    await sessionStore.set(nextState);
+    const saved = typeof sessionStore.compareAndSet === 'function'
+      ? await sessionStore.compareAndSet(nextState, { checksum: previousState.checksum, tick: previousState.tick })
+      : (await sessionStore.set(nextState), true);
+    if (!saved) {
+      const ack = createRejectedAck({
+        actionId: envelope?.id,
+        actionType: envelope?.type,
+        checksum: previousState.checksum,
+        code: 'SESSION_CHANGED',
+        message: 'The session changed while this action was applied. Refresh and retry.',
+        serverTime,
+        sessionId: previousState.sessionId,
+        stateVersion: previousState.version,
+        tick: previousState.tick,
+      }, hmacSecret);
+      await ledgerStore.append(ledgerActionEntry({
+        ack,
+        duplicate: false,
+        envelope,
+        previousState,
+        serverTime,
+        state: previousState,
+      }));
+      return { ack, duplicate: false, ok: false, session: sessionSummary(previousState) };
+    }
     await ledgerStore.append(ledgerActionEntry({
       ack: signedAck,
       duplicate: result.duplicate,

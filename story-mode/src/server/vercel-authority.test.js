@@ -43,6 +43,18 @@ function createRedisFetchHarness() {
       records.set(key, [...(records.get(key) ?? []), value]);
       return Response.json({ result: records.get(key).length });
     }
+    if (operation === 'EVAL') {
+      const [, , , sessionKey, nextValue, expectedTick, expectedChecksum] = command;
+      const current = records.get(sessionKey);
+      if (current) {
+        const parsed = JSON.parse(current);
+        if (String(parsed.tick) !== expectedTick || parsed.checksum !== expectedChecksum) {
+          return Response.json({ result: 0 });
+        }
+      }
+      records.set(sessionKey, nextValue);
+      return Response.json({ result: 1 });
+    }
     if (operation === 'INCR') {
       const next = (Number(records.get(key)) || 0) + 1;
       records.set(key, next);
@@ -181,7 +193,7 @@ describe('vercel authority handler', () => {
       'EXPIRE',
       'INCR',
       'GET',
-      'SET',
+      'EVAL',
       'RPUSH',
       'LTRIM',
       'RPUSH',
