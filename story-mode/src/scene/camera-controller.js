@@ -46,6 +46,10 @@ export function createCameraController(camera, domElement) {
   let targetPose = null;
   let followStiffness = GARDEN_FOLLOW_STIFFNESS;
   let followEnabled = false;
+  // The canvas is shared with the other zones: while one of them is on screen
+  // its drags, wheel and pinches must not move the hidden garden view.
+  let inputGate = null;
+  const acceptsInput = () => !inputGate || Boolean(inputGate());
 
   function updateOrbit() {
     camera.position.set(
@@ -65,6 +69,7 @@ export function createCameraController(camera, domElement) {
   // For touch events, only start orbit if touch is in the right 60% of the screen.
   // This leaves the left 40% free for the virtual joystick.
   const onPointerDown = (e) => {
+    if (!acceptsInput()) return;
     if (e.pointerType === 'touch' && e.isPrimary) {
       if (e.clientX < window.innerWidth * 0.4) return;
       isDragging = true;
@@ -80,6 +85,7 @@ export function createCameraController(camera, domElement) {
 
   const onPointerMove = (e) => {
     if (!isDragging) return;
+    if (!acceptsInput()) { isDragging = false; return; }
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
     lastX = e.clientX;
@@ -113,8 +119,9 @@ export function createCameraController(camera, domElement) {
       const dy = e.touches[0].clientY - e.touches[1].clientY;
       const dist = Math.sqrt(dx * dx + dy * dy);
       const delta = pinchDist - dist;
-      radius = Math.max(GARDEN_ZOOM.min, Math.min(GARDEN_ZOOM.max, radius + delta * GARDEN_ZOOM.pinch));
       pinchDist = dist;
+      if (!acceptsInput()) return;
+      radius = Math.max(GARDEN_ZOOM.min, Math.min(GARDEN_ZOOM.max, radius + delta * GARDEN_ZOOM.pinch));
       targetPose = null;
       updateOrbit();
     }
@@ -124,6 +131,7 @@ export function createCameraController(camera, domElement) {
   // Mouse wheel zoom
   const onWheel = (e) => {
     e.preventDefault();
+    if (!acceptsInput()) return;
     radius = Math.max(GARDEN_ZOOM.min, Math.min(GARDEN_ZOOM.max, radius + e.deltaY * GARDEN_ZOOM.wheel));
     targetPose = null;
     updateOrbit();
@@ -186,6 +194,8 @@ export function createCameraController(camera, domElement) {
       targetPose = null;
       updateOrbit();
     },
+    /** `gate()` false = ignore pointer, wheel and pinch input. Null clears it. */
+    setInputGate(gate) { inputGate = typeof gate === 'function' ? gate : null; },
     getTarget() { return target; },
     dispose() {
       disposers.forEach((dispose) => dispose());

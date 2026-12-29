@@ -1261,6 +1261,18 @@
       "location": "fairness-tester.html (runFlexTest)",
       "added": "2026-12-29",
       "resolved": "2026-12-30"
+    },
+    {
+      "id": "080",
+      "severity": "P1",
+      "status": "done",
+      "area": "Input",
+      "tool": "story-mode",
+      "title": "Story Mode camera moved when it should not (PR 145 review)",
+      "fix": "Five fixes: mouse drag and wheel in another zone no longer move the hidden garden camera; a phone swipe no longer turns the Village camera while it is locked for a conversation; modifier combos such as Cmd+Z and losing window focus no longer leave keys held; changing walking direction in an outer zone re-reads the camera angle; touch drags get a 10 px allowance so a shaky tap does not turn the view. Camera follow is unchanged. Covered by unit tests and tests/camera-input-e2e.mjs. Not yet checked on a real phone or Mac.",
+      "location": "story-mode/src/scene/camera-controller.js; story-mode/src/scene/zones/zone-camera.js; story-mode/src/scene/village/village-scene.js; story-mode/src/input/input-manager.js; story-mode/src/input/touch-controls.js; story-mode/src/ui/ui-binder.js",
+      "added": "2026-12-29",
+      "resolved": "2026-12-30"
     }
   ]
 }

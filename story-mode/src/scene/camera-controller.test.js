@@ -141,4 +141,61 @@ describe('camera-controller', () => {
     expect(camera.position.distanceTo(before)).toBeLessThan(1e-6);
     controller.dispose();
   });
+
+  // PR 145 review, Dec 29 2026: the zones share the garden canvas, so orbiting
+  // the Meadow also turned the hidden garden view (69 degrees in one drag).
+  describe('while another zone is on screen', () => {
+    const mouse = (type, x, y) => new PointerEvent(type, { pointerType: 'mouse', button: 0, clientX: x, clientY: y });
+    const pinch = (type, gap) => Object.assign(new Event(type), {
+      touches: [{ clientX: 100, clientY: 100 }, { clientX: 100 + gap, clientY: 100 }],
+    });
+    function setup() {
+      const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+      const element = document.createElement('div');
+      const controller = createCameraController(camera, element);
+      let garden = true;
+      controller.setInputGate(() => garden);
+      return { camera, element, controller, show: (on) => { garden = on; } };
+    }
+
+    it('ignores drag, wheel and pinch, then takes them again back in the garden', () => {
+      const { camera, element, controller, show } = setup();
+      const before = camera.position.clone();
+      show(false);
+      element.dispatchEvent(mouse('pointerdown', 400, 300));
+      element.dispatchEvent(mouse('pointermove', 640, 360));
+      element.dispatchEvent(mouse('pointerup', 640, 360));
+      element.dispatchEvent(new WheelEvent('wheel', { deltaY: 300, cancelable: true }));
+      element.dispatchEvent(pinch('touchstart', 100));
+      element.dispatchEvent(pinch('touchmove', 180));
+      expect(camera.position.distanceTo(before)).toBeLessThan(1e-9);
+      expect(controller.getAzimuth()).toBe(0);
+
+      show(true);
+      element.dispatchEvent(mouse('pointerdown', 400, 300));
+      element.dispatchEvent(mouse('pointermove', 500, 300));
+      expect(controller.getAzimuth()).toBeCloseTo(-0.5, 9);
+      controller.dispose();
+    });
+
+    it('drops a drag that is still down when the zone changes', () => {
+      const { element, controller, show } = setup();
+      element.dispatchEvent(mouse('pointerdown', 400, 300));
+      show(false);
+      element.dispatchEvent(mouse('pointermove', 500, 300));
+      show(true);
+      element.dispatchEvent(mouse('pointermove', 600, 300));
+      expect(controller.getAzimuth()).toBe(0);
+      controller.dispose();
+    });
+
+    it('still stops the page from scrolling on wheel', () => {
+      const { element, controller, show } = setup();
+      show(false);
+      const wheel = new WheelEvent('wheel', { deltaY: 300, cancelable: true });
+      element.dispatchEvent(wheel);
+      expect(wheel.defaultPrevented).toBe(true);
+      controller.dispose();
+    });
+  });
 });

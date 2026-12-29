@@ -486,6 +486,7 @@ function bindUI({
       scene.applyCameraOrbitDelta?.(dTheta, dPhi);
     },
   });
+  scene.setCameraInputGate?.(() => !shouldRenderActiveZone());
   const unbindZoneOrbit = bindFollowOrbit(zoneManager?.renderer?.domElement, {
     isEnabled: () => {
       if (!canMovePlayer() || !shouldRenderActiveZone()) return false;
@@ -1184,7 +1185,7 @@ function bindUI({
     // the gardener, so it hands back the yaw from when this move started
     // (held keys walk a straight line while the view swings round).
     const azimuth = activeZone?.getCameraInputAzimuth
-      ? activeZone.getCameraInputAzimuth(true)
+      ? activeZone.getCameraInputAzimuth(true, { x, z })
       : activeZone?.getCameraAzimuth
         ? activeZone.getCameraAzimuth()
         : (scene.getCameraAzimuth?.() ?? 0);
@@ -3936,6 +3937,7 @@ function bindUI({
     touchStick.dispose();
     touchControls.dispose();
     unbindZoneOrbit();
+    scene.setCameraInputGate?.(null);
     simulationWorker.dispose();
     calendarEl.remove();
     dialoguePanel?.destroy();

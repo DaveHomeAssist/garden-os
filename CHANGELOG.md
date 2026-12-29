@@ -10,6 +10,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ## [Unreleased]
 
+- Fixed Story Mode camera controls: dragging or scrolling in another zone no longer turns the garden view, a phone swipe no longer turns the Village view during a conversation, Z and X no longer stick after Cmd+Z or switching windows, rolling from one direction key to the next in an outer zone walks the way the screen shows, and a slightly shaky phone tap no longer nudges the view.
 - Raised the Fairness Tester's season flexibility cutoff from 5.0 to 6.0, so cherry tomato, cucumber, pepper and zucchini now show as summer-only instead of every crop passing in every season.
 - Replaced the remaining Village graybox buildings and plots with town-kit models: seed box, tool shed, seed stand, shop, all seven houses with varied roofs and doors, hedges, and garden lots, keeping every footprint, trigger and collision the same.
 - Replaced the Village compost bin's plain brown cube with a slatted cedar bin that matches the town-kit houses, keeping the same spot, size and compost prompt.

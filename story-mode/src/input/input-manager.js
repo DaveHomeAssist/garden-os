@@ -72,6 +72,7 @@ export class InputManager {
 
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleKeyUp = this.handleKeyUp.bind(this);
+    this.releaseHeldKeys = this.releaseHeldKeys.bind(this);
     this.handlePointerMove = this.handlePointerMove.bind(this);
     this.handlePointerLeave = this.handlePointerLeave.bind(this);
     this.handlePointerDown = this.handlePointerDown.bind(this);
@@ -81,6 +82,8 @@ export class InputManager {
 
     this.keyboardTarget.addEventListener('keydown', this.handleKeyDown);
     this.keyboardTarget.addEventListener('keyup', this.handleKeyUp);
+    // No keyup arrives once the window has lost focus.
+    window.addEventListener('blur', this.releaseHeldKeys);
     this.pointerTarget.addEventListener('pointermove', this.handlePointerMove);
     this.pointerTarget.addEventListener('pointerleave', this.handlePointerLeave);
     this.pointerTarget.addEventListener('pointerdown', this.handlePointerDown);
@@ -182,13 +185,20 @@ export class InputManager {
       return;
     }
 
-    this.heldKeys.add(key);
+    // macOS sends no keyup for letters while Cmd is down, so Cmd+Z would leave Z
+    // held for good. Shortcuts are never held keys, and Cmd lets go of the rest.
+    if (key === 'Meta') this.releaseHeldKeys();
+    else if (!event.metaKey && !event.ctrlKey && !event.altKey) this.heldKeys.add(key);
 
     for (const [actionName, bindings] of this.actionBindings) {
       if (!bindings.keys.some((binding) => matchesKeyBinding(event, binding))) continue;
       const handled = this.emitAction(actionName, 'keyboard', event);
       if (handled) break;
     }
+  }
+
+  releaseHeldKeys() {
+    this.heldKeys.clear();
   }
 
   handleKeyUp(event) {
@@ -250,6 +260,7 @@ export class InputManager {
   dispose() {
     this.keyboardTarget.removeEventListener('keydown', this.handleKeyDown);
     this.keyboardTarget.removeEventListener('keyup', this.handleKeyUp);
+    window.removeEventListener('blur', this.releaseHeldKeys);
     this.pointerTarget.removeEventListener('pointermove', this.handlePointerMove);
     this.pointerTarget.removeEventListener('pointerleave', this.handlePointerLeave);
     this.pointerTarget.removeEventListener('pointerdown', this.handlePointerDown);

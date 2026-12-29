@@ -105,7 +105,7 @@ export function bindFollowOrbit(element, {
 export function zoneFollowCameraApi(followCamera) {
   return {
     getCameraAzimuth: () => followCamera.getAzimuth?.() ?? 0,
-    getCameraInputAzimuth: (moving) => followCamera.getInputAzimuth?.(moving) ?? followCamera.getAzimuth?.() ?? 0,
+    getCameraInputAzimuth: (moving, dir) => followCamera.getInputAzimuth?.(moving, dir) ?? followCamera.getAzimuth?.() ?? 0,
     orbitCamera: (delta) => followCamera.orbit?.(delta),
     setCameraOrbitEnabled: (on) => followCamera.setOrbitEnabled?.(on),
     setCameraHeadingFollow: (on) => followCamera.setHeadingFollow?.(on),

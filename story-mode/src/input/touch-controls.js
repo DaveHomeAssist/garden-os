@@ -35,6 +35,7 @@ export function createTouchControls(container, { onOrbitDelta } = {}) {
   let lastX = 0;
   let lastY = 0;
   let down = null;
+  let orbiting = false;
 
   // The overlay covers the right 60% of the screen and used to swallow every
   // tap there (village tap-to-move on phones did nothing). Forward a tap to
@@ -105,18 +106,29 @@ export function createTouchControls(container, { onOrbitDelta } = {}) {
     lastX = e.clientX;
     lastY = e.clientY;
     down = { x: e.clientX, y: e.clientY, t: performance.now() };
+    orbiting = false;
     overlay.setPointerCapture?.(e.pointerId);
     e.preventDefault();
   }
 
   function onPointerMove(e) {
     if (e.pointerId !== activeId) return;
+    e.preventDefault();
+    if (!orbiting) {
+      // Still a tap: a finger always drifts a little.
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+      if (moved <= TAP_MAX_MOVE_PX) return;
+      // The drag starts at the edge of the allowance: no jump, and a flick
+      // that arrives as one big move still turns the view.
+      orbiting = true;
+      lastX = down.x + (e.clientX - down.x) * (TAP_MAX_MOVE_PX / moved);
+      lastY = down.y + (e.clientY - down.y) * (TAP_MAX_MOVE_PX / moved);
+    }
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
     lastX = e.clientX;
     lastY = e.clientY;
     onOrbitDelta?.(dx * ORBIT_SENSITIVITY, dy * ORBIT_SENSITIVITY);
-    e.preventDefault();
   }
 
   function onPointerEnd(e) {
@@ -124,7 +136,7 @@ export function createTouchControls(container, { onOrbitDelta } = {}) {
     activeId = null;
     const start = down;
     down = null;
-    if (e.type !== 'pointerup' || !start) return;
+    if (e.type !== 'pointerup' || !start || orbiting) return;
     if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > TAP_MAX_MOVE_PX) return;
     if (performance.now() - start.t > TAP_MAX_MS) return;
     forwardTap(e);

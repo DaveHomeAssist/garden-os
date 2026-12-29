@@ -366,4 +366,20 @@ describe('village view drag orbit', () => {
     expect(village.getCameraAzimuth()).toBe(yaw);
     village.dispose();
   });
+
+  // PR 145 review, Dec 29 2026: phones orbit through the touch overlay, which
+  // calls orbitCamera directly, so a swipe turned the view mid-conversation.
+  it('orbitCamera (keys and the touch overlay) respects the camera lock', () => {
+    const village = scene(fakeCanvas());
+    village.orbitCamera(0.4);
+    const yaw = village.getCameraAzimuth();
+    expect(yaw).toBeCloseTo(0.4, 9);
+    village.setCameraOrbitEnabled(false);
+    village.orbitCamera(0.5);
+    expect(village.getCameraAzimuth()).toBe(yaw);
+    village.setCameraOrbitEnabled(true);
+    village.orbitCamera(0.5);
+    expect(village.getCameraAzimuth()).toBeCloseTo(0.9, 9);
+    village.dispose();
+  });
 });

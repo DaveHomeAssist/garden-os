@@ -28,6 +28,10 @@ export const ZONE_CAMERA_DEFAULTS = Object.freeze({
   velocityRate: FOLLOW_DEFAULTS.velocityRate,
 });
 
+// A held move keeps its yaw until the raw input turns by more than this. Under
+// the 45 degrees between neighbouring key directions, over a thumb's wobble.
+const RELATCH_ANGLE = 40 * Math.PI / 180;
+
 export function createZoneFollowCamera(camera, options = {}) {
   const diorama = options.diorama === true;
   const baseOffset = { ...ZONE_CAMERA_DEFAULTS.baseOffset, ...(options.baseOffset ?? {}) };
@@ -55,6 +59,7 @@ export function createZoneFollowCamera(camera, options = {}) {
   const orbitAllowed = options.orbit !== false;
   let orbitEnabled = orbitAllowed;
   let inputLatch = null;
+  let latchHeading = null; // raw input heading the latch was taken for
   let orbitedSinceLatch = false;
   const target = { x: 0, y: lookHeight, z: 0 };
   const prev = { x: 0, z: 0 };
@@ -157,9 +162,21 @@ export function createZoneFollowCamera(camera, options = {}) {
     update,
     getTarget: () => ({ ...target }),
     getAzimuth: () => yaw,
-    getInputAzimuth(moving) {
-      if (!moving) { inputLatch = null; return yaw; }
-      if (inputLatch === null || orbitedSinceLatch) { inputLatch = yaw; orbitedSinceLatch = false; }
+    /**
+     * Yaw to map held movement with, latched so a steady hold walks a straight
+     * line while the camera swings. `dir` is the raw input ({ x, z }): a new
+     * direction (D rolled into W) latches again, so it means what is on screen.
+     */
+    getInputAzimuth(moving, dir = null) {
+      if (!moving) { inputLatch = null; latchHeading = null; return yaw; }
+      const heading = dir && (dir.x || dir.z) ? Math.atan2(dir.x, dir.z) : null;
+      const turned = heading !== null && latchHeading !== null
+        && Math.abs(wrapAngle(heading - latchHeading)) > RELATCH_ANGLE;
+      if (inputLatch === null || orbitedSinceLatch || turned) {
+        inputLatch = yaw;
+        latchHeading = heading;
+        orbitedSinceLatch = false;
+      }
       return inputLatch;
     },
     orbit(delta) {

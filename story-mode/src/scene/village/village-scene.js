@@ -1206,8 +1206,8 @@ export function createVillageScene({
     getCameraAzimuth: () => rig.getAzimuth(),
     /** Yaw to map held movement with (latched while a move is held; see follow-camera.js). */
     getCameraInputAzimuth: (moving) => rig.getInputAzimuth(moving),
-    /** Manual orbit (keys / drag), radians. */
-    orbitCamera: (delta) => rig.orbit(delta),
+    /** Manual orbit (keys / touch overlay), radians. Ignored while camera input is locked. */
+    orbitCamera(delta) { if (orbitEnabled) rig.orbit(delta); },
     setCameraOrbitEnabled(on) { orbitEnabled = Boolean(on); if (!on && pointerDown?.orbiting) pointerDown = null; },
     setCameraHeadingFollow: (on) => rig.setHeadingFollow(on),
     /** Emit-only: listener(phase: 'enter'|'leave', trigger: { id, type, prompt, target?, exit?, radius, position }). Returns unsubscribe. */
