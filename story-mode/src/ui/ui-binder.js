@@ -27,6 +27,7 @@ import { createWorldContextMenu } from './context-menu.js';
 import { createWalkAutopilot, nearestPointOutsideBlockers } from '../game/walk-autopilot.js';
 import { createWorldGuides, raycastGroundPlane } from '../scene/world-guides.js';
 import { cameraRelativeInput } from '../scene/village/follow-camera.js';
+import { bindFollowOrbit } from '../scene/camera-feel.js';
 import { createWayfindingChip } from './wayfinding-hud.js';
 import { pointerPoint, siteForRequirement, zoneDisplayName } from './wayfinding.js';
 import { planWalkRoute } from '../game/walk-route.js';
@@ -473,7 +474,27 @@ function bindUI({
   touchStick.mount(document.getElementById('app'));
   const touchControls = createTouchControls(document.getElementById('app'), {
     onOrbitDelta(dTheta, dPhi) {
+      const activeZone = shouldRenderActiveZone() ? zoneManager?.getActiveZoneInstance?.() : null;
+      if (shouldRenderActiveZone()) {
+        if (!activeZone?.orbitCamera) return;
+        // Touch overlay reports pixel deltas scaled by 0.005. Follow cameras
+        // use the Village mapping: a full-width drag is half a turn.
+        const width = zoneManager?.renderer?.domElement?.clientWidth || window.innerWidth || 1;
+        activeZone.orbitCamera(-((dTheta / 0.005) / width) * Math.PI);
+        return;
+      }
       scene.applyCameraOrbitDelta?.(dTheta, dPhi);
+    },
+  });
+  const unbindZoneOrbit = bindFollowOrbit(zoneManager?.renderer?.domElement, {
+    isEnabled: () => {
+      if (!canMovePlayer() || !shouldRenderActiveZone()) return false;
+      const zoneId = zoneManager?.getActiveZone?.();
+      if (!zoneId || zoneId === VILLAGE_ZONE_ID) return false;
+      return Boolean(zoneManager?.getActiveZoneInstance?.()?.orbitCamera);
+    },
+    orbit: (delta) => {
+      zoneManager?.getActiveZoneInstance?.()?.orbitCamera?.(delta);
     },
   });
   const letItGrowInteractionMode = isLetItGrowInteractionMode(state);
@@ -1169,15 +1190,19 @@ function bindUI({
     return cameraRelativeInput(x, z, azimuth);
   }
 
-  // Village camera orbit keys (Z / X by default). Half a turn every two seconds.
+  // Camera orbit keys (Z / X by default) in the garden, Village and outer zones.
+  // Half a turn every two seconds.
   const CAMERA_ORBIT_KEY_RATE = Math.PI / 2;
   function updateCameraOrbitKeys(dt, enabled) {
     const activeZone = shouldRenderActiveZone() ? zoneManager.getActiveZoneInstance?.() : null;
     activeZone?.setCameraOrbitEnabled?.(enabled);
-    if (!enabled || !activeZone?.orbitCamera) return;
+    if (!enabled) return;
     const held = (id) => keymap.getKeys(id).some((key) => inputManager.isKeyHeld(key));
     const dir = (held('camera_left') ? 1 : 0) - (held('camera_right') ? 1 : 0);
-    if (dir) activeZone.orbitCamera(dir * CAMERA_ORBIT_KEY_RATE * Math.min(0.1, Math.max(0, dt)));
+    if (!dir) return;
+    const delta = dir * CAMERA_ORBIT_KEY_RATE * Math.min(0.1, Math.max(0, dt));
+    if (shouldRenderActiveZone()) activeZone?.orbitCamera?.(delta);
+    else scene.orbitCamera?.(delta);
   }
 
   function getCellInteractionLabel(cellIndex) {
@@ -3898,6 +3923,7 @@ function bindUI({
     toolHUD?.dispose();
     touchStick.dispose();
     touchControls.dispose();
+    unbindZoneOrbit();
     simulationWorker.dispose();
     calendarEl.remove();
     dialoguePanel?.destroy();

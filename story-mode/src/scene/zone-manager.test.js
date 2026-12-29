@@ -42,6 +42,23 @@ describe('ZoneManager', () => {
     expect(second.updateProjectionMatrix).toHaveBeenCalled();
   });
 
+  it('fits a newly entered zone camera to the current viewport, including portrait', async () => {
+    const manager = new ZoneManager({ render: vi.fn() }, { dispatch: vi.fn() }, { disposeAll: vi.fn() });
+    manager.resize(390, 844);
+    const fitted = [];
+    manager.registerZone('camera_fit_zone', () => ({
+      scene: {},
+      camera: { aspect: 16 / 9, updateProjectionMatrix: vi.fn() },
+      fitCamera(aspect) { fitted.push(aspect); },
+    }));
+    const transition = manager.transitionTo('camera_fit_zone');
+    await vi.runAllTimersAsync();
+    await transition;
+    expect(fitted.at(-1)).toBeCloseTo(390 / 844);
+    manager.resize(1440, 900);
+    expect(fitted.at(-1)).toBeCloseTo(1440 / 900);
+  });
+
   it('uses the actual canvas viewport when a zone activates before the first resize callback', async () => {
     const manager = new ZoneManager({ domElement: { clientWidth: 375, clientHeight: 812 }, render: vi.fn() }, { dispatch: vi.fn() });
     const camera = { aspect: 16 / 9, updateProjectionMatrix: vi.fn() };

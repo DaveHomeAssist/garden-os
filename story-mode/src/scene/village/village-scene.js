@@ -34,6 +34,7 @@ import { buildVillageSigns } from './village-signs.js';
 import { makeQuestSiteMesh } from '../zones/zone-interactables.js';
 import { createTriggerTracker } from './village-triggers.js';
 import { createFollowRig, dampFactor, resolveFollowFrame, segmentHitsOrientedBox, treeInViewCorridor } from './follow-camera.js';
+import { headingFollowWanted as headingFollowWantedShared } from '../camera-feel.js';
 import { buildWalkGrid, findPath, createPathWalker, hasLineOfSight } from '../../game/village-path.js';
 import { createWalkTargetRing } from './walk-target-ring.js';
 import { resolveArtQuality, getArtQualityPreset } from '../yard-art/art-quality.js';
@@ -220,12 +221,7 @@ function colorHex(hex) { return new THREE.Color(hex); }
  * has ?camera=fixed (the old fixed-yaw camera, for comparison and comfort).
  */
 export function headingFollowWanted(env = globalThis) {
-  try {
-    if (env.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return false;
-    const search = env.location?.search ?? '';
-    if (new URLSearchParams(search).get('camera') === 'fixed') return false;
-  } catch { /* no window: tests */ }
-  return true;
+  return headingFollowWantedShared(env);
 }
 
 export function createVillageScene({

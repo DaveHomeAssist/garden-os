@@ -5,6 +5,7 @@ import { makeNpcMesh, makeForageSpotMesh, makeQuestSiteMesh } from './zone-inter
 import { getQuestSitesForZone } from '../../data/quest-sites.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
 import { createZoneFollowCamera } from './zone-camera.js';
+import { zoneFollowCameraApi } from '../camera-feel.js';
 
 const ZONE_DEF = {
   id: 'meadow', name: 'Meadow', biome: 'grassland',
@@ -95,6 +96,7 @@ export function createMeadow(store, tracker) {
     scene, camera, interactables, spawnPoints: { ...ZONE_DEF.spawnPoint }, zoneId: ZONE_DEF.id,
     setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; followCamera.snap(playerPosition); } },
     fitCamera(aspect) { followCamera.fit(aspect); },
+    ...zoneFollowCameraApi(followCamera),
     getPlayerPosition() { return { ...playerPosition }; },
     setPlayerPosition(pos) { if (pos) playerPosition = { ...pos }; },
     setSeason(season) {

@@ -440,6 +440,7 @@ export class ZoneManager {
     if (!camera) return;
     camera.aspect = width / height;
     camera.updateProjectionMatrix?.();
+    this.activeZoneInstance?.fitCamera?.(width / height);
   }
 
   projectWorldPosition(worldPosition) {

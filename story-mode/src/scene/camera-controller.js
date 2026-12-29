@@ -1,7 +1,12 @@
 /**
  * Camera Controller — orbit + pinch-zoom for mobile, preset poses.
+ *
+ * Pose and follow easing use the shared exponential damp (1 - exp(-k * dt)),
+ * converted from the old 60 Hz lerp factors so the garden still settles at
+ * the same pace on a 60 Hz display and no longer races on 120/144 Hz.
  */
 import * as THREE from 'three';
+import { dampFactor, stiffnessFromHz60 } from './camera-feel.js';
 
 const POSES = {
   overview: { position: [0, 3.45, 5.35], target: [0, 0.44, -0.18] },
@@ -9,6 +14,24 @@ const POSES = {
   side:     { position: [3.7, 2.65, 3.5], target: [0.15, 0.4, -0.14] },
   birds:    { position: [0, 6.5, 2.2], target: [0, 0.1, -0.15] },
 };
+
+export const GARDEN_ZOOM = Object.freeze({
+  min: 4.4,
+  max: 11.5,
+  wheel: 0.01,
+  pinch: 0.02,
+});
+
+const POSE_LERP_60 = 0.1;
+const FOLLOW_LERP_60 = 0.12;
+export const GARDEN_POSE_STIFFNESS = stiffnessFromHz60(POSE_LERP_60);
+export const GARDEN_FOLLOW_STIFFNESS = stiffnessFromHz60(FOLLOW_LERP_60);
+
+function followStiffnessFromOption(strength) {
+  if (!Number.isFinite(strength)) return GARDEN_FOLLOW_STIFFNESS;
+  if (strength > 0 && strength < 1) return stiffnessFromHz60(strength);
+  return strength;
+}
 
 export function createCameraController(camera, domElement) {
   const target = new THREE.Vector3(0, 0.44, -0.18);
@@ -21,8 +44,7 @@ export function createCameraController(camera, domElement) {
   let phi = 1.08;
   let radius = 6.55;
   let targetPose = null;
-  let lerpSpeed = 0.1;
-  let followStrength = 0.12;
+  let followStiffness = GARDEN_FOLLOW_STIFFNESS;
   let followEnabled = false;
 
   function updateOrbit() {
@@ -91,7 +113,7 @@ export function createCameraController(camera, domElement) {
       const dy = e.touches[0].clientY - e.touches[1].clientY;
       const dist = Math.sqrt(dx * dx + dy * dy);
       const delta = pinchDist - dist;
-      radius = Math.max(4.4, Math.min(11.5, radius + delta * 0.02));
+      radius = Math.max(GARDEN_ZOOM.min, Math.min(GARDEN_ZOOM.max, radius + delta * GARDEN_ZOOM.pinch));
       pinchDist = dist;
       targetPose = null;
       updateOrbit();
@@ -102,7 +124,7 @@ export function createCameraController(camera, domElement) {
   // Mouse wheel zoom
   const onWheel = (e) => {
     e.preventDefault();
-    radius = Math.max(4.4, Math.min(11.5, radius + e.deltaY * 0.01));
+    radius = Math.max(GARDEN_ZOOM.min, Math.min(GARDEN_ZOOM.max, radius + e.deltaY * GARDEN_ZOOM.wheel));
     targetPose = null;
     updateOrbit();
   };
@@ -128,19 +150,17 @@ export function createCameraController(camera, domElement) {
       if (!nextTarget) return;
       followTarget.copy(nextTarget);
       if (typeof options.strength === 'number') {
-        followStrength = options.strength;
+        followStiffness = followStiffnessFromOption(options.strength);
       }
       followEnabled = options.enabled ?? true;
     },
     clearFollowTarget() {
       followEnabled = false;
     },
-    // lerpSpeed and followStrength are tuned per 60 Hz frame; convert them to
-    // the actual frame time so easing speed doesn't depend on refresh rate.
     update(dt = 1 / 60) {
-      const frames = Math.max(0, dt) * 60;
+      const step = Math.max(0, dt);
       if (targetPose) {
-        const k = 1 - Math.pow(1 - lerpSpeed, frames);
+        const k = dampFactor(GARDEN_POSE_STIFFNESS, step);
         camera.position.lerp(targetPose.position, k);
         target.lerp(targetPose.target, k);
         camera.lookAt(target);
@@ -149,13 +169,20 @@ export function createCameraController(camera, domElement) {
           targetPose = null;
         }
       } else if (followEnabled) {
-        target.lerp(followTarget, 1 - Math.pow(1 - followStrength, frames));
+        target.lerp(followTarget, dampFactor(followStiffness, step));
         updateOrbit();
       }
     },
     applyOrbitDelta(dTheta, dPhi) {
       theta -= dTheta;
       phi = Math.max(0.48, Math.min(1.34, phi - dPhi));
+      targetPose = null;
+      updateOrbit();
+    },
+    /** Manual yaw orbit (Z / X), radians. Positive turns the view left, matching the Village. */
+    orbitCamera(delta) {
+      if (!Number.isFinite(delta) || delta === 0) return;
+      theta += delta;
       targetPose = null;
       updateOrbit();
     },
