@@ -323,6 +323,15 @@
   - `done_when:` Enter on a focused backpack tab, Close, Use or Drop button works that button instead of using the selected item, with regression tests on `main`.
   - `notes:` From Dave's Dec 29, 2026 request to deploy all green work. The fix sat on `codex/backpack-keyboard` (`4921cad`, Nov 1) and never had a PR; the bug was still on `main`. npm test 187 files / 1623 tests, build, and village-e2e passed.
 
+- [ ] **Q-026** — Finish the requests dropped since Dec 11
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2026-12-29T11:48:01+00:00`
+  - `lease_until:` `2026-12-29T13:48:01+00:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` Painting keeps planting details through erase and undo, How It Thinks states the season fit the game scores with, CLAUDE.md matches Dave's push rule, minimap click-to-walk is checked in every outer zone, and the three-season Free Play test passes.
+  - `notes:` From Dave's Dec 29, 2026 request to finish what was forgotten. Touches `garden-painting.html`, `how-it-thinks-v5.html`, `CLAUDE.md` and tests; no camera files.
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
