@@ -350,14 +350,14 @@
   - `done_when:` `specs/SCORING_RULES.md` gives one season fit rule (section 5c), and the v4 season simulator and Fairness Tester score by it, with a regression on `main`.
   - `notes:` Dave chose section 5c on Dec 29, 2026 (issue 076). Story Mode scores are identical before and after for all 51 crops. npm test 1628 tests, build and verify-all passed (GPU screenshot gates skipped, as on hosted CI). Follow-up: issue 079, the Fairness Tester season cutoff.
 
-- [ ] **Q-028** — Put the E interactions in the Story Mode right-click menu
-  - `status:` `claimed`
+- [x] **Q-028** — Put the E interactions in the Story Mode right-click menu
+  - `status:` `done`
   - `claimed_by:` `grokbot:grow-light`
   - `claimed_at:` `2026-12-29T08:57:00-05:00`
-  - `lease_until:` `2026-12-29T10:57:00-05:00`
-  - `branch_or_pr:` `main` (direct push)
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main` [cedd13d](https://github.com/DaveHomeAssist/garden-os/commit/cedd13d38a4231b5d06d8100e1678d5141cfb54d)
   - `done_when:` Right-clicking (or long-pressing) in Story Mode while an E prompt is showing lists that E action with the same label, choosing it runs the same handler as pressing E, nothing is listed when no E prompt shows, every existing menu entry stays, and the change is live on story-mode with tests green.
-  - `notes:` Dave asked Dec 29, 2026 8:55 AM ET: "also the right click menu should inclue the "e" interactions".
+  - `notes:` Dave asked Dec 29, 2026 8:55 AM ET: "also the right click menu should inclue the "e" interactions". Completed 2026-12-29. Local suite passed: 189 files, 1,644 tests. Verified live on https://davehomeassist.github.io/garden-os/story-mode/ at build e3ebe25: desktop 1280x720 right-click and phone 390x844 long-press both list "Travel: Your Garden", and choosing it travels to the garden just like pressing E; no E entry appears when no E prompt shows. https://mixmash.games/garden/ loads Story Mode.
 
 - [ ] **Q-029** — Move every village garden plot from the front yard to the backyard
   - `status:` `claimed`
