@@ -3,7 +3,7 @@
 // clicks, Start Season / Next / Harvest / Continue. Dialogue is advanced by clicking the panel
 // (Space only if the click misses while the panel animates).
 // Fails (exit 1) on: Plant hidden after a season rollover (the old softlock), a stuck phase,
-// a counter other than "0 / 32" at start, scene cells != 32, campaign-only text
+// a bed that did not fill, a counter other than "0 / 32" at start, scene cells != 32, campaign-only text
 // (tests/freeplay-strings.mjs), a season whose festival is not announced exactly once, or page errors.
 // Usage (from story-mode/):
 //   npm run build && npx vite preview --port 4317 --strictPort
@@ -58,13 +58,25 @@ async function plantBed(tag, cropOffset = 0, rowsToPlant = 8) {
     const pick = p.locator(`#crop-palette-panel [data-crop="${crop}"]`);
     if (!(await pick.count())) { log({ k: 'plantMiss', crop }); continue; }
     await pick.click(); await p.waitForTimeout(350);
-    for (const c of cs.slice(row * cols, row * cols + cols)) { await p.mouse.click(c.screenX, c.screenY); await p.waitForTimeout(180); }
+    // The camera can still be easing on a slow renderer, so read each cell's screen position just
+    // before its click, and aim once more (logged) if that square did not take the crop.
+    for (let index = row * cols; index < row * cols + cols; index++) {
+      const before = (await st()).plantedCount;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const c = (await cells())[index];
+        await p.mouse.click(c.screenX, c.screenY); await p.waitForTimeout(180);
+        if ((await st()).plantedCount > before) break;
+        await p.waitForTimeout(500);
+        if ((await st()).plantedCount > before) break;
+        log({ k: 'plantRetry', tag, index, attempt });
+      }
+    }
   }
   await p.waitForTimeout(500);
   const pal = await p.evaluate(() => { const e = document.querySelector('#crop-palette-panel'); return !!(e && e.offsetParent); });
   if (pal) { const x = p.locator('#crop-palette-panel button[aria-label*="Close" i], #crop-palette-panel .close, #crop-palette-close'); if (await x.count()) await x.first().click(); }
-  const s = await st(); log({ k: 'planted', tag, planted: s.plantedCells?.length, idx: (s.plantedCells||[]).map((c) => c.index ?? c), paletteOpenAfter: pal, phase: s.phase, score: s.score });
-  return s.plantedCells?.length ?? 0;
+  const s = await st(); log({ k: 'planted', tag, planted: s.plantedCount, expected: Math.min(rows, rowsToPlant) * cols, idx: (s.plantedCells||[]).map((c) => c.index ?? c), paletteOpenAfter: pal, phase: s.phase, score: s.score });
+  return s.plantedCount ?? 0;
 }
 async function runSeason(i, opts = {}) {
   const tS = Date.now(); const s0 = await st(); const info = { i, season: s0.season, startPhase: s0.phase, events: [], toastsBefore: (await toasts()).length };
@@ -170,6 +182,7 @@ const rows = readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map((l) => JS
 const failures = [];
 for (const r of rows) {
   if (['SOFTLOCK', 'STUCK', 'NO_PLANT_BUTTON', 'ERROR'].includes(r.k)) failures.push(`${r.k}: ${r.note || r.msg || ''}`);
+  if (r.k === 'planted' && r.planted !== r.expected) failures.push(`${r.tag}: planted ${r.planted} of ${r.expected} cells`);
   if (r.k === 'CHECK_start') {
     if (r.crops !== '0 / 32') failures.push(`counter reads "${r.crops}", expected "0 / 32"`);
     if (r.sceneCells !== 32) failures.push(`scene draws ${r.sceneCells} cells, expected 32`);

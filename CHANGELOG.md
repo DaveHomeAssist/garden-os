@@ -10,6 +10,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ## [Unreleased]
 
+- Fixed planting in Story Mode when Calvin or ARIA walks past the bed: clicking a square behind their Inspect prompt now plants it instead of opening the pet's card.
 - Fixed Painting so erasing a crop and pressing Undo brings back all of its planting details, including its source planting, location and label.
 - Corrected the Season fit card in How It Thinks: it now explains that every crop has its own multiplier for each season, which is how Story Mode scores it.
 - Fixed the Story Mode backpack so pressing Enter on a focused tab, Close, Use or Drop button works that button instead of using the selected item.

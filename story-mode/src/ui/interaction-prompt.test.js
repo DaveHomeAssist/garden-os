@@ -51,6 +51,38 @@ const size = { width: 180, height: 44 };
 // Gardener standing at screen (512, 420), head at 340.
 const gardener = { x: 512, top: 340, bottom: 426, halfWidth: 32 };
 
+describe('a prompt floating over the bed', () => {
+  const setup = (claims) => {
+    const onActivate = vi.fn();
+    const claimClick = vi.fn(() => claims);
+    const prompt = createInteractionPrompt({ container: document.getElementById('app'), onActivate, claimClick });
+    prompt.update({ x: 120, y: 240, label: 'Inspect Calvin', visible: true });
+    const click = (clientX, clientY) => prompt.element.querySelector('.interaction-prompt__hint')
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX, clientY }));
+    return { onActivate, claimClick, click };
+  };
+
+  it('lets the bed square behind it take a click', () => {
+    const { onActivate, claimClick, click } = setup(true);
+    click(130, 236);
+    expect(claimClick).toHaveBeenCalledWith(130, 236);
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it('still activates when nothing behind it wants the click', () => {
+    const { onActivate, click } = setup(false);
+    click(130, 236);
+    expect(onActivate).toHaveBeenCalledTimes(1);
+  });
+
+  it('always activates from the keyboard, which clicks at 0,0', () => {
+    const { onActivate, claimClick, click } = setup(true);
+    click(0, 0);
+    expect(claimClick).not.toHaveBeenCalled();
+    expect(onActivate).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('placePromptClear (prompt must not cover the character)', () => {
   it('keeps the usual spot when the target is away from the gardener', () => {
     const box = placePromptClear({ x: 200, y: 300 }, size, gardener, viewport);
