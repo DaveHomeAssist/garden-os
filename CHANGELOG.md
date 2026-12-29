@@ -10,6 +10,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ## [Unreleased]
 
+- Fixed the Story Mode backpack so pressing Enter on a focused tab, Close, Use or Drop button works that button instead of using the selected item.
 - Unified Story Mode camera feel: the garden, Village and outer zones share the same frame-rate-independent damping, Z/X orbit and drag-to-orbit, and the outer zones now follow the gardener's heading the way the Village camera does. The garden still has its four preset angles, free orbit around the bed, pinch and wheel zoom, and a left-side touch area kept clear for the joystick.
 - Fixed the sprite viewer so unusual file and folder names always show as plain text.
 - Added the seed vendor booth to the Greenhouse and the notice board to Market Square in Story Mode, both from the world map spec. Right click (or long press) either one to inspect it.
