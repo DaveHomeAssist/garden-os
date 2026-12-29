@@ -241,23 +241,23 @@
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
   - `notes:` [7b8f7b9](https://github.com/DaveHomeAssist/garden-os/commit/7b8f7b9b090ac0082af8bd193ca25a91d4af9bc4), regression test added.
 
-- [ ] **DAYBREAK-server-foraging** — Server-checked foraging (supersedes blocked DAYBREAK-public-add-item)
-  - `status:` `claimed`
+- [x] **DAYBREAK-server-foraging** — Server-checked foraging (supersedes blocked DAYBREAK-public-add-item)
+  - `status:` `done`
   - `claimed_by:` `grokbot:grow-light`
   - `claimed_at:` `2026-12-29T08:57:49-05:00`
   - `lease_until:` `2026-12-29T10:57:49-05:00`
-  - `branch_or_pr:` `main`
+  - `branch_or_pr:` `main` (direct push, `486dd0d`)
   - `done_when:` The authority decides forage outcomes itself (spot and zone, cooldown, loot roll from the content pack tables, foraging level from server-held state), the public add-item path no longer grants client-named items, client foraging uses the server-checked path when an authority is configured, offline play and saves are unchanged, with regression tests on `main`. Approved by Dave Dec 29, 2026 8:54 AM ET as its own job.
-  - `notes:` Added 2026-12-29. Supersedes `DAYBREAK-public-add-item`, which was blocked earlier today pending this design change.
+  - `notes:` Added 2026-12-29. Supersedes `DAYBREAK-public-add-item`, which was blocked earlier today pending this design change. Done 2026-12-29 in [486dd0d](https://github.com/DaveHomeAssist/garden-os/commit/486dd0d): server-checked foraging with regression tests on main and green CI. Verified live 2026-12-29 on https://davehomeassist.github.io/garden-os/story-mode/ (build acd5460, contains 486dd0d): foraging in three zones persisted after reload.
 
-- [ ] **DAYBREAK-public-add-item** — Daybreak follow-up (details in Notion)
-  - `status:` `blocked`
+- [x] **DAYBREAK-public-add-item** — Daybreak follow-up (details in Notion)
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` `main` (direct push, `486dd0d`)
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
-  - `notes:` See `garden-os/DAYBREAK-public-add-item` in DB, Agent Work Queue. Blocked 2026-12-29: the fix needs a design change larger than this follow-up; reason is in Notion.
+  - `notes:` See `garden-os/DAYBREAK-public-add-item` in DB, Agent Work Queue. Blocked 2026-12-29: the fix needs a design change larger than this follow-up; reason is in Notion. Resolved 2026-12-29 by `DAYBREAK-server-foraging` in [486dd0d](https://github.com/DaveHomeAssist/garden-os/commit/486dd0d); regression tests on main, green CI, and live Story Mode smoke test passed.
 
 - [x] **DAYBREAK-sprite-viewer-metadata** — Daybreak follow-up (details in Notion)
   - `status:` `done`
@@ -275,7 +275,7 @@
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
-  - `notes:` See `garden-os/DAYBREAK-sync-creation-limiter` in DB, Agent Work Queue. Blocked 2026-12-29: the fix needs a Cloudflare change; reason is in Notion.
+  - `notes:` See `garden-os/DAYBREAK-sync-creation-limiter` in DB, Agent Work Queue. Blocked 2026-12-29: the fix needs a Cloudflare change; reason is in Notion. Dave decided 2026-12-29: Durable Object limiter goes in with the first garden-os-sync worker deploy (the deploy itself still needs his yes)
 
 - [x] **Q-021** — Record the Cloudflare sync worker deployment state
   - `status:` `done`
