@@ -7,9 +7,23 @@ function clone(value) {
   return value == null ? value : structuredClone(value);
 }
 
+// Pack text is author-written and some panels build their markup from
+// template strings, so every pack string is kept to plain text: characters
+// that could start a tag or end an attribute become look-alike punctuation.
+const PLAIN_TEXT_SWAPS = { '<': '\u2039', '>': '\u203A', '"': '\u201D', "'": '\u2019' };
+
+function toPlainText(value) {
+  if (typeof value === 'string') return value.replace(/[<>"']/g, (char) => PLAIN_TEXT_SWAPS[char]);
+  if (Array.isArray(value)) return value.map(toPlainText);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, toPlainText(entry)]));
+  }
+  return value;
+}
+
 function tagContent(pack, type, entry) {
   return {
-    ...clone(entry),
+    ...toPlainText(clone(entry)),
     modded: true,
     provenance: {
       packId: pack.id,
@@ -95,7 +109,7 @@ export function loadContentPacks(initialState, packs = [], { isOfficial } = {}) 
     const loaded = {
       id: pack.id,
       version: pack.version,
-      title: pack.title,
+      title: toPlainText(pack.title),
     };
     result.loaded.push(loaded);
     state.campaign.contentPacks.loaded.push(loaded);
