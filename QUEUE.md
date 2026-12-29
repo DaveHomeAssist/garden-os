@@ -268,14 +268,14 @@
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
   - `notes:` See `garden-os/DAYBREAK-sync-creation-limiter` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
 
-- [ ] **Q-021** — Record the Cloudflare sync worker deployment state
-  - `status:` `open`
+- [x] **Q-021** — Record the Cloudflare sync worker deployment state
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` The deployment state is recorded in the matching Notion row.
-  - `notes:` Follow-up from Q-019; details are in Notion. Read only check; any deploy is a separate step.
+  - `notes:` Done 2026-12-28; result recorded in Notion (read-only check)
 
 ## Story Mode follow-ups
 
