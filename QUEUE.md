@@ -205,14 +205,14 @@
   - Scope covers archived planner links, CI runner isolation, sync revocation and backup destinations. Verify with regression tests.
   - notes: Done 2026-12-26 in [65e4997](https://github.com/DaveHomeAssist/garden-os/commit/65e4997) and [4104e4d](https://github.com/DaveHomeAssist/garden-os/commit/4104e4d), checks passed. Follow-up check: Q-021.
 
-- [ ] **DAYBREAK-authority-redis-growth** — Daybreak follow-up (details in Notion)
-  - `status:` `claimed`
+- [x] **DAYBREAK-authority-redis-growth** — Daybreak follow-up (details in Notion)
+  - `status:` `done`
   - `claimed_by:` `grokbot:grow-light`
   - `claimed_at:` `2026-12-29T05:33:53-05:00`
-  - `lease_until:` `2026-12-29T07:33:53-05:00`
-  - `branch_or_pr:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main`
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
-  - `notes:` See `garden-os/DAYBREAK-authority-redis-growth` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+  - `notes:` [e9ea036](https://github.com/DaveHomeAssist/garden-os/commit/e9ea0367717de030efb33e115b7f6e93b4b654ce), regression test added.
 
 - [ ] **DAYBREAK-cloudflare-session-allocation** — Daybreak follow-up (details in Notion)
   - `status:` `open`
