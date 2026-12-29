@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 - Replaced the Village compost bin's plain brown cube with a slatted cedar bin that matches the town-kit houses, keeping the same spot, size and compost prompt.
+- Fixed Story Mode so walking back from Festival Grounds lands the gardener on the open road north of Maya's house, facing into the Village, instead of hidden behind the house.
 - Changed season scoring in the v4 season simulator and the Fairness Tester to use each crop's own season multiplier inside season fit, as Story Mode does. Crops planted out of season now lose some score instead of most of it.
 - Fixed Story Mode Festival Grounds arrival so the gardener stands on the open side of the stage and is drawn there, and eased the camera when returning to the Village instead of jumping to a new angle.
 - Fixed planting in Story Mode when Calvin or ARIA walks past the bed: clicking a square behind their Inspect prompt now plants it instead of opening the pet's card.

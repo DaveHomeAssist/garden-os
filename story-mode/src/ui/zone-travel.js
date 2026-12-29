@@ -14,11 +14,13 @@ import {
 
 function clonePosition(position) {
   if (!position) return null;
-  return {
+  const cloned = {
     x: position.x ?? 0,
     y: position.y ?? 0,
     z: position.z ?? 0,
   };
+  if (Number.isFinite(position.facing)) cloned.facing = position.facing;
+  return cloned;
 }
 
 function cloneBounds(bounds) {
@@ -121,6 +123,11 @@ function resolveZoneSpawnPoint(fromZone, toZone) {
   // Festival Grounds: the reverse exit sits behind the stage wall. Map travel
   // uses the same open-side arrival as walking in from the Village path.
   if (toZone === 'festival_grounds' && forwardExit?.spawnPoint) {
+    return clonePosition(forwardExit.spawnPoint);
+  }
+  // Walking back from Festival Grounds uses the authored Village spawn. Map
+  // travel must land on that same open road spot, not inside Maya's house.
+  if (fromZone === 'festival_grounds' && toZone === 'village' && forwardExit?.spawnPoint) {
     return clonePosition(forwardExit.spawnPoint);
   }
 
