@@ -47,6 +47,7 @@ import { propKitGeometriesFromGltf, mergePropPlacements, propKitBounds } from '.
 import { createPlayerCharacter } from '../player-character.js';
 import { mountStoryNeighbours, mountVillageResidents } from './village-residents-view.js';
 import { buildWorldMovement, createSeamTracker, createWorldStreamer } from '../world/world-streamer.js';
+import { compostBinGeometry, createVillageKitMaterial } from './village-kit.js';
 
 // Wide-viewport vertical FOV policy lives in follow-camera.js (verticalFovForAspect).
 // Narrow aspects use resolveFollowFrame instead of opening the vertical FOV.
@@ -173,7 +174,7 @@ const ASSET_PARTS = {
     { part: 'counter', geo: unitBox, size: (e) => [e.footprint.w, 0.95, e.footprint.d * 0.6], color: () => GRAY.stand },
     { part: 'canopy', geo: unitBox, size: (e) => [e.footprint.w + 0.3, 0.12, e.footprint.d + 0.2], y: 2.2, color: () => GRAY.canopy },
   ],
-  compost_bin_graybox: [{ part: 'bin', geo: unitBox, size: (e) => [e.footprint.w, 1.0, e.footprint.d], color: () => GRAY.compost }],
+  compost_bin_graybox: [{ part: 'bin', geo: compostBinGeometry, size: () => null, color: () => 0xffffff, vertexColors: true }],
   seed_box_graybox: [{ part: 'box', geo: unitBox, size: (e) => [e.footprint.w, 0.7, e.footprint.d], color: () => GRAY.seedBox }],
   hedge_graybox: [{ part: 'hedge', geo: unitBox, size: (e) => [e.footprint.w, 1.0, e.footprint.d], color: () => GRAY.hedge }],
   plot_sign_blank: [{ part: 'sign', geo: () => signGeometry(), size: () => null, color: () => GRAY.sign }],
@@ -316,6 +317,7 @@ export function createVillageScene({
 
   // ---- graybox: one InstancedMesh per asset part
   const grayMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, flatShading: true }));
+  const kitMat = track(createVillageKitMaterial());
   const byAsset = {};
   layout.entries.forEach((e) => { if (ASSET_PARTS[e.asset]) (byAsset[e.asset] ??= []).push(e); });
   const instanced = [];
@@ -328,7 +330,7 @@ export function createVillageScene({
     if (asset === 'plot_sign_blank' || asset === 'street_sign') continue;
     for (const spec of ASSET_PARTS[asset]) {
       const geo = track(spec.edging ? edgingGeometry(entries[0].footprint.w, entries[0].footprint.d) : spec.geo());
-      const mesh = new THREE.InstancedMesh(geo, grayMat, entries.length);
+      const mesh = new THREE.InstancedMesh(geo, spec.vertexColors ? kitMat : grayMat, entries.length);
       mesh.name = `village-${asset}-${spec.part}`;
       mesh.userData.villageEntries = entries; // instanceId -> layout entry (tap picking)
       mesh.castShadow = preset.shadows;
