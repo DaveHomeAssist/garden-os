@@ -314,6 +314,15 @@
   - `done_when:` The cause is identified and fixed in the right layer, with a focused regression and the season checks still running.
   - `notes:` The failure predates Q-020 (reproduced at `e354236`). Cause: the test banned festival pop-ups as campaign text, but festivals are a world event Free Play shares.
 
+- [x] **Q-025** — Land the unmerged backpack keyboard fix
+  - `status:` `done`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2026-12-29T11:36:00+00:00`
+  - `lease_until:` `2026-12-29T13:36:00+00:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` Enter on a focused backpack tab, Close, Use or Drop button works that button instead of using the selected item, with regression tests on `main`.
+  - `notes:` From Dave's Dec 29, 2026 request to deploy all green work. The fix sat on `codex/backpack-keyboard` (`4921cad`, Nov 1) and never had a PR; the bug was still on `main`. npm test 187 files / 1623 tests, build, and village-e2e passed.
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
