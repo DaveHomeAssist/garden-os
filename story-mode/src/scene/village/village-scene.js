@@ -345,6 +345,8 @@ export function createVillageScene({
       const picked = spec.pick ? entries.filter((e, i) => spec.pick(e, i)) : entries;
       if (!picked.length) continue;
       const geo = track(spec.edging ? edgingGeometry(picked[0].footprint.w, picked[0].footprint.d) : spec.geo());
+      geo.computeBoundingBox();
+      const authoredH = Math.max(0.001, (geo.boundingBox?.max.y ?? 1) - Math.min(0, geo.boundingBox?.min.y ?? 0));
       const mesh = new THREE.InstancedMesh(geo, spec.vertexColors ? kitMat : grayMat, picked.length);
       mesh.name = `village-${asset}-${spec.part}`;
       mesh.userData.villageEntries = picked; // instanceId -> layout entry (tap picking)
@@ -359,10 +361,12 @@ export function createVillageScene({
         mesh.setMatrixAt(i, dummy.matrix);
         mesh.setColorAt(i, colorHex(spec.color(e, i)));
         if (spec.cut) {
+          const height = size?.[1] ?? authoredH;
           cutaways.push({
             mesh, index: i, roof: Boolean(spec.roof), cut: 0,
             pos: dummy.position.clone(), rotY: e.rotation ?? 0, scale: dummy.scale.clone(),
-            box: { x: e.x, z: e.z, w: e.footprint.w + 0.4, d: e.footprint.d + 0.4, h: (spec.y ?? 0) + (spec.roof ? 1.7 : 3.0), rotationY: e.rotation ?? 0 },
+            stubY: spec.roof ? 0.001 : (0.9 / height) * dummy.scale.y,
+            box: { x: e.x, z: e.z, w: e.footprint.w + 0.4, d: e.footprint.d + 0.4, h: (spec.y ?? 0) + height, rotationY: e.rotation ?? 0 },
           });
         }
       });
@@ -945,7 +949,7 @@ export function createVillageScene({
         tmpScale.copy(c.scale); tmpScale.y = THREE.MathUtils.lerp(c.scale.y, 0.001, c.cut);
       } else {
         tmpPos.copy(c.pos);
-        tmpScale.copy(c.scale); tmpScale.y = THREE.MathUtils.lerp(c.scale.y, 0.9, c.cut);
+        tmpScale.copy(c.scale); tmpScale.y = THREE.MathUtils.lerp(c.scale.y, c.stubY, c.cut);
       }
       tmpQuat.setFromAxisAngle(yAxis, c.rotY);
       tmpMat.compose(tmpPos, tmpQuat, tmpScale);

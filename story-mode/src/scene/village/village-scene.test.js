@@ -44,6 +44,26 @@ describe('village engine interface', () => {
     v.dispose();
   });
 
+  it('collapses authored house walls to a 0.9 m stub when the cutaway is fully on', () => {
+    const v = make();
+    const house = layout.entries.find((entry) => entry.id === 'house_home');
+    const mesh = v.scene.children.find((child) => child.userData?.villageEntries?.some((entry) => entry.id === 'house_home') && child.name.includes('walls'));
+    expect(mesh).toBeTruthy();
+    const index = mesh.userData.villageEntries.findIndex((entry) => entry.id === 'house_home');
+    v.setPlayerPose({ x: house.x, z: house.z - 5, facingY: 0 });
+    for (let i = 0; i < 120; i += 1) v.update(1 / 30);
+    expect(v.getDebugState().cutaway).toBeGreaterThan(0);
+    const matrix = new THREE.Matrix4();
+    mesh.getMatrixAt(index, matrix);
+    const scale = new THREE.Vector3();
+    matrix.decompose(new THREE.Vector3(), new THREE.Quaternion(), scale);
+    mesh.geometry.computeBoundingBox();
+    const authoredH = mesh.geometry.boundingBox.max.y;
+    expect(scale.y * authoredH).toBeLessThan(1.05);
+    expect(scale.y * authoredH).toBeGreaterThan(0.7);
+    v.dispose();
+  });
+
   it('getPlayerPose / setPlayerPose snap player and camera without stale triggers', () => {
     const v = make();
     const listener = vi.fn();
