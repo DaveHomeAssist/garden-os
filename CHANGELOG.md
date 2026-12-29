@@ -10,6 +10,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ## [Unreleased]
 
+- Replaced the remaining Village graybox buildings and plots with town-kit models: seed box, tool shed, seed stand, shop, all seven houses with varied roofs and doors, hedges, and garden lots, keeping every footprint, trigger and collision the same.
 - Replaced the Village compost bin's plain brown cube with a slatted cedar bin that matches the town-kit houses, keeping the same spot, size and compost prompt.
 - Fixed Story Mode so walking back from Festival Grounds lands the gardener on the open road north of Maya's house, facing into the Village, instead of hidden behind the house.
 - Changed season scoring in the v4 season simulator and the Fairness Tester to use each crop's own season multiplier inside season fit, as Story Mode does. Crops planted out of season now lose some score instead of most of it.
