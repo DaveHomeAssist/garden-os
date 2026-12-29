@@ -332,14 +332,14 @@
   - `done_when:` Painting keeps planting details through erase and undo, How It Thinks states the season fit the game scores with, CLAUDE.md matches Dave's push rule, minimap click-to-walk is checked in every outer zone, and the three-season Free Play test passes.
   - `notes:` From Dave's Dec 29, 2026 request to finish what was forgotten. Touches `garden-painting.html`, `how-it-thinks-v5.html`, `CLAUDE.md` and tests; no camera files. Done Dec 29, 2026. Painting undo is issue 075. Minimap walks: 18 of 18 across the six outer zones on desktop, plus phone taps in the Meadow and Market Square; the streamed Meadow (`?seamless=1`) was not walked. Free Play: spring, summer and fall pass with all 32 squares planted each season; the run exposed Calvin's prompt blocking bed squares, fixed as issue 078. Waiting on Dave: issues 073, 076 and 077. npm test 187 files / 1626 tests, build and verify-all passed (GPU screenshot gates skipped, as on hosted CI).
 
-- [ ] **Q-027** — Score season fit from each crop's own multiplier everywhere the spec applies
-  - `status:` `in_progress`
+- [x] **Q-027** — Score season fit from each crop's own multiplier everywhere the spec applies
+  - `status:` `done`
   - `claimed_by:` `claude:cloud`
   - `claimed_at:` `2026-12-29T13:47:54+00:00`
   - `lease_until:` `2026-12-29T15:47:54+00:00`
-  - `branch_or_pr:` `main` (direct push)
+  - `branch_or_pr:` `main` `0ab6a73`
   - `done_when:` `specs/SCORING_RULES.md` gives one season fit rule (section 5c), and the v4 season simulator and Fairness Tester score by it, with a regression on `main`.
-  - `notes:` Dave chose section 5c on Dec 29, 2026 (issue 076). Story Mode scores must not change.
+  - `notes:` Dave chose section 5c on Dec 29, 2026 (issue 076). Story Mode scores are identical before and after for all 51 crops. npm test 1628 tests, build and verify-all passed (GPU screenshot gates skipped, as on hosted CI). Follow-up: issue 079, the Fairness Tester season cutoff.
 
 ## Conflicts and open decisions
 
