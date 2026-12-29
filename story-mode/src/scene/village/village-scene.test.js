@@ -18,9 +18,27 @@ describe('village engine interface', () => {
     expect(names.filter((n) => n === 'village-road')).toHaveLength(1);
     expect(names.filter((n) => n === 'village-sidewalk')).toHaveLength(1);
     expect(names.filter((n) => n === 'village-house_graybox-walls')).toHaveLength(1);
+    expect(names.filter((n) => n === 'village-compost_bin_graybox-bin')).toHaveLength(1);
     expect(names.filter((n) => n === 'town-dressing:opaque')).toHaveLength(1);
     expect(names.filter((n) => n === 'town-dressing:glass')).toHaveLength(1);
     expect(v.getDebugState().instancedKinds.length).toBeGreaterThanOrEqual(10);
+    v.dispose();
+  });
+
+  it('draws the compost bin as a vertex-coloured town-kit mesh, not a scaled unit box', () => {
+    const v = make();
+    const mesh = v.scene.getObjectByName('village-compost_bin_graybox-bin');
+    expect(mesh).toBeTruthy();
+    expect(mesh.material.vertexColors).toBe(true);
+    expect(mesh.geometry.attributes.color).toBeTruthy();
+    expect(mesh.geometry.attributes.position.count).toBeGreaterThan(36);
+    const matrix = new THREE.Matrix4();
+    mesh.getMatrixAt(0, matrix);
+    const scale = new THREE.Vector3();
+    matrix.decompose(new THREE.Vector3(), new THREE.Quaternion(), scale);
+    expect(scale.x).toBeCloseTo(1);
+    expect(scale.y).toBeCloseTo(1);
+    expect(scale.z).toBeCloseTo(1);
     v.dispose();
   });
 
