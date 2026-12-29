@@ -1909,7 +1909,7 @@ describe('authority service', () => {
     await ledgerStore.append({ recordType: 'action', sessionId: 'session-http' });
 
     expect(stored.data.selectedCropId).toBe('basil');
-    expect(calls.map((call) => call.command[0])).toEqual(['SET', 'GET', 'RPUSH', 'LTRIM', 'RPUSH', 'EXPIRE']);
+    expect(calls.map((call) => call.command[0])).toEqual(['SET', 'GET', 'RPUSH', 'LTRIM', 'RPUSH', 'LTRIM', 'EXPIRE']);
     expect(calls[0]).toMatchObject({
       headers: {
         Authorization: 'Bearer redis-token',
@@ -1925,5 +1925,6 @@ describe('authority service', () => {
     expect(calls[3].command[1]).toBe('test:authority:ledger');
     expect(calls[4].command[1]).toBe('test:authority:ledger:session-http');
     expect(calls[5].command[1]).toBe('test:authority:ledger:session-http');
+    expect(calls[6].command[1]).toBe('test:authority:ledger:session-http');
   });
 });

@@ -831,6 +831,10 @@ async function upstashCommand(config, command) {
 // bound at owner cost. Override with env; 0 disables the expiry or cap.
 const DEFAULT_SESSION_TTL_SECONDS = 60 * 60 * 24 * 60; // 60 days
 const DEFAULT_LEDGER_MAX_ENTRIES = 20000;
+const DEFAULT_SESSION_LEDGER_MAX_ENTRIES = 1000;
+// Accepted acks are kept for idempotent retries; only the most recent ones
+// are needed, so older entries are dropped to keep session state small.
+const MAX_STORED_ACKS = 64;
 
 function resolveNonNegativeIntEnv(name, fallback, env = process.env) {
   const parsed = Number.parseInt(env[name] ?? '', 10);
@@ -864,6 +868,7 @@ function createUpstashSessionStore({
 function createUpstashLedgerStore({
   keyPrefix = process.env.GOS_AUTHORITY_REDIS_PREFIX ?? 'gos:story-authority',
   maxEntries = resolveNonNegativeIntEnv('GOS_AUTHORITY_LEDGER_MAX_ENTRIES', DEFAULT_LEDGER_MAX_ENTRIES),
+  sessionMaxEntries = resolveNonNegativeIntEnv('GOS_AUTHORITY_SESSION_LEDGER_MAX_ENTRIES', DEFAULT_SESSION_LEDGER_MAX_ENTRIES),
   ttlSeconds = resolveNonNegativeIntEnv('GOS_AUTHORITY_SESSION_TTL_SECONDS', DEFAULT_SESSION_TTL_SECONDS),
   ...configOptions
 } = {}) {
@@ -878,6 +883,9 @@ function createUpstashLedgerStore({
       if (entry?.sessionId) {
         const sessionLedgerKey = `${keyPrefix}:ledger:${entry.sessionId}`;
         await upstashCommand(config, ['RPUSH', sessionLedgerKey, serialized]);
+        if (sessionMaxEntries > 0) {
+          await upstashCommand(config, ['LTRIM', sessionLedgerKey, String(-sessionMaxEntries), '-1']);
+        }
         if (ttlSeconds > 0) {
           await upstashCommand(config, ['EXPIRE', sessionLedgerKey, String(ttlSeconds)]);
         }
@@ -1930,6 +1938,14 @@ function createRejectedAck({
   }, secret);
 }
 
+function keepRecentAcks(acks = {}) {
+  const keys = Object.keys(acks);
+  if (keys.length <= MAX_STORED_ACKS) return acks;
+  const kept = {};
+  for (const key of keys.slice(-MAX_STORED_ACKS)) kept[key] = acks[key];
+  return kept;
+}
+
 function createAuthorityService({
   ledgerStore = createMemoryLedgerStore(),
   now = Date.now,
@@ -2114,6 +2130,7 @@ function createAuthorityService({
     if (ackKey && signedAck.accepted) {
       nextState.ledger.acks[ackKey] = signedAck;
     }
+    nextState.ledger.acks = keepRecentAcks(nextState.ledger.acks);
     await sessionStore.set(nextState);
     await ledgerStore.append(ledgerActionEntry({
       ack: signedAck,
