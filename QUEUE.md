@@ -223,14 +223,14 @@
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
   - `notes:` See `garden-os/DAYBREAK-cloudflare-session-allocation` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
 
-- [ ] **DAYBREAK-concurrent-authority-actions** — Daybreak follow-up (details in Notion)
-  - `status:` `claimed`
+- [x] **DAYBREAK-concurrent-authority-actions** — Daybreak follow-up (details in Notion)
+  - `status:` `done`
   - `claimed_by:` `grokbot:grow-light`
   - `claimed_at:` `2026-12-29T05:49:15-05:00`
-  - `lease_until:` `2026-12-29T07:49:15-05:00`
-  - `branch_or_pr:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main`
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
-  - `notes:` See `garden-os/DAYBREAK-concurrent-authority-actions` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+  - `notes:` [ce86b7c](https://github.com/DaveHomeAssist/garden-os/commit/ce86b7cc5303b49570137a1c680ef04035b101e4), regression test added.
 
 - [ ] **DAYBREAK-content-pack-labels** — Daybreak follow-up (details in Notion)
   - `status:` `open`
