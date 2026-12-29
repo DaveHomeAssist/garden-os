@@ -174,6 +174,12 @@ describe('village street collision', () => {
     }
   });
 
+  it('returns from Festival Grounds clear of Maya\'s house', () => {
+    const point = resolveZoneSpawnPoint('festival_grounds', ZONE);
+    expect(collides(point.x, point.z)).toBe(false);
+    expect(point.z).toBeGreaterThan(-2.2);
+  });
+
   it('keeps the street open', () => {
     for (const p of [{ x: -14, z: 11.5 }, { x: -14, z: 7 }, { x: -14, z: 4 }, { x: -14, z: 0 }, { x: -14, z: -4 }]) {
       expect(collides(p.x, p.z), `${p.x},${p.z}`).toBe(false);

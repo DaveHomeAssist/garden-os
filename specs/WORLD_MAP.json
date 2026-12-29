@@ -265,7 +265,7 @@
       "bounds": { "minX": -12, "maxX": 12, "minZ": -12, "maxZ": 12 },
       "spawnPoint": { "x": 0, "z": 10 },
       "exitPoints": [
-        { "edge": "south", "position": { "x": 0, "z": -11.5 }, "destination": "village", "spawnPoint": { "x": -9, "z": -3 } }
+        { "edge": "south", "position": { "x": 0, "z": -11.5 }, "destination": "village", "spawnPoint": { "x": -9, "z": -1.2, "facing": 0 } }
       ],
       "foraging": {
         "enabled": false,
