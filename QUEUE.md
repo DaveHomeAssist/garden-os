@@ -341,6 +341,15 @@
   - `done_when:` `specs/SCORING_RULES.md` gives one season fit rule (section 5c), and the v4 season simulator and Fairness Tester score by it, with a regression on `main`.
   - `notes:` Dave chose section 5c on Dec 29, 2026 (issue 076). Story Mode scores must not change.
 
+- [ ] **Q-028** — Put the E interactions in the Story Mode right-click menu
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-29T08:57:00-05:00`
+  - `lease_until:` `2026-12-29T10:57:00-05:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` Right-clicking (or long-pressing) in Story Mode while an E prompt is showing lists that E action with the same label, choosing it runs the same handler as pressing E, nothing is listed when no E prompt shows, every existing menu entry stays, and the change is live on story-mode with tests green.
+  - `notes:` Dave asked Dec 29, 2026 8:55 AM ET: "also the right click menu should inclue the "e" interactions".
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
