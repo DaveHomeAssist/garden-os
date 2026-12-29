@@ -87,4 +87,58 @@ describe('camera-controller', () => {
 
     controller.dispose();
   });
+
+  it('eases preset poses independently of frame rate', () => {
+    const run = (fps) => {
+      const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+      const element = document.createElement('div');
+      const controller = createCameraController(camera, element);
+      controller.setPose('side');
+      const dt = 1 / fps;
+      for (let t = 0; t < 0.5; t += dt) controller.update(dt);
+      const pose = camera.position.clone();
+      controller.dispose();
+      return pose;
+    };
+    const a = run(30);
+    const b = run(60);
+    const c = run(144);
+    expect(a.distanceTo(b)).toBeLessThan(0.05);
+    expect(b.distanceTo(c)).toBeLessThan(0.05);
+  });
+
+  it('orbits yaw with Z/X-style orbitCamera without dropping the four presets', () => {
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    const element = document.createElement('div');
+    const controller = createCameraController(camera, element);
+    const before = controller.getAzimuth();
+    controller.orbitCamera(0.4);
+    expect(controller.getAzimuth()).toBeCloseTo(before + 0.4, 9);
+    controller.setPose('birds');
+    for (let index = 0; index < 50; index += 1) controller.update(1 / 60);
+    expect(camera.position.y).toBeGreaterThan(5);
+    controller.dispose();
+  });
+
+  it('ignores a touch on the left 40% so the joystick stays free', () => {
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    const element = document.createElement('div');
+    const controller = createCameraController(camera, element);
+    const before = camera.position.clone();
+    const width = window.innerWidth || 1024;
+    element.dispatchEvent(new PointerEvent('pointerdown', {
+      pointerType: 'touch',
+      isPrimary: true,
+      clientX: width * 0.2,
+      clientY: 160,
+    }));
+    element.dispatchEvent(new PointerEvent('pointermove', {
+      pointerType: 'touch',
+      isPrimary: true,
+      clientX: width * 0.2 + 80,
+      clientY: 175,
+    }));
+    expect(camera.position.distanceTo(before)).toBeLessThan(1e-6);
+    controller.dispose();
+  });
 });

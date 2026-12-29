@@ -16,7 +16,11 @@
  * yaw, so WASD, the touch stick and the objective arrow follow the view.
  * Reduced motion or ?camera=fixed keeps the old fixed yaw.
  */
+import { dampFactor } from '../camera-feel.js';
+
 const DEG = Math.PI / 180;
+
+export { dampFactor };
 
 export const FOLLOW_DEFAULTS = Object.freeze({
   pitchDeg: 50,
@@ -96,10 +100,6 @@ export const PORTRAIT_FOLLOW = Object.freeze({
   leadMax: 1,
   fov: 42,
 });
-
-export function dampFactor(stiffness, dt) {
-  return 1 - Math.exp(-stiffness * Math.max(0, dt));
-}
 
 /** Camera position for a look target. */
 export function followOffset({ pitchDeg, distance, yaw } = FOLLOW_DEFAULTS) {

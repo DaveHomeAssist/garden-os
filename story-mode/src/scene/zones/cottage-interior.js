@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { createPlayerCharacter } from '../player-character.js';
 import { createZoneFollowCamera } from './zone-camera.js';
+import { zoneFollowCameraApi } from '../camera-feel.js';
 
 export const COTTAGE_ZONE_ID = 'cottage_interior';
 
@@ -210,6 +211,8 @@ export function createCottageInterior(store, tracker) {
 
   const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 60);
   const followCamera = createZoneFollowCamera(camera, {
+    diorama: true,
+    headingFollow: false,
     baseOffset: { x: 0, y: 6.4, z: 7.4 },
     lookHeight: 0.75,
     clampX: 2.1,
@@ -515,6 +518,7 @@ export function createCottageInterior(store, tracker) {
     fitCamera(aspect) {
       followCamera.fit(aspect);
     },
+    ...zoneFollowCameraApi(followCamera),
     getPlayerPosition() {
       return { ...playerPosition };
     },

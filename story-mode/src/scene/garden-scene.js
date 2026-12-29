@@ -3878,6 +3878,9 @@ function getGrowthScale(phase, season) {
     applyCameraOrbitDelta(dTheta, dPhi) {
       camCtrl.applyOrbitDelta(dTheta, dPhi);
     },
+    orbitCamera(delta) {
+      camCtrl.orbitCamera?.(delta);
+    },
     applyMood,
     resetMood,
     pulseEventFocus,
