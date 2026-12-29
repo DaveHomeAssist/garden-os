@@ -332,6 +332,15 @@
   - `done_when:` Painting keeps planting details through erase and undo, How It Thinks states the season fit the game scores with, CLAUDE.md matches Dave's push rule, minimap click-to-walk is checked in every outer zone, and the three-season Free Play test passes.
   - `notes:` From Dave's Dec 29, 2026 request to finish what was forgotten. Touches `garden-painting.html`, `how-it-thinks-v5.html`, `CLAUDE.md` and tests; no camera files. Done Dec 29, 2026. Painting undo is issue 075. Minimap walks: 18 of 18 across the six outer zones on desktop, plus phone taps in the Meadow and Market Square; the streamed Meadow (`?seamless=1`) was not walked. Free Play: spring, summer and fall pass with all 32 squares planted each season; the run exposed Calvin's prompt blocking bed squares, fixed as issue 078. Waiting on Dave: issues 073, 076 and 077. npm test 187 files / 1626 tests, build and verify-all passed (GPU screenshot gates skipped, as on hosted CI).
 
+- [ ] **Q-027** — Score season fit from each crop's own multiplier everywhere the spec applies
+  - `status:` `in_progress`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2026-12-29T13:47:54+00:00`
+  - `lease_until:` `2026-12-29T15:47:54+00:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` `specs/SCORING_RULES.md` gives one season fit rule (section 5c), and the v4 season simulator and Fairness Tester score by it, with a regression on `main`.
+  - `notes:` Dave chose section 5c on Dec 29, 2026 (issue 076). Story Mode scores must not change.
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
