@@ -174,6 +174,7 @@ export class ForagingSystem {
       payload: {
         spotId,
         zoneId,
+        season,
         items,
         xpGained,
         timestamp,

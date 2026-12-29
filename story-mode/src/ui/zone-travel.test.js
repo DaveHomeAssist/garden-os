@@ -20,6 +20,13 @@ describe('zone-travel', () => {
     expect(resolveZoneSpawnPoint('village', 'player_plot')).toEqual({ y: 0, ...exit.spawnPoint });
   });
 
+  it('returns from Festival Grounds onto the open road north of Maya\'s house', () => {
+    const exit = getZoneExitPoints('festival_grounds').find(({ destination }) => destination === 'village');
+    expect(resolveZoneSpawnPoint('festival_grounds', 'village')).toEqual({ y: 0, ...exit.spawnPoint });
+    expect(resolveZoneSpawnPoint('festival_grounds', 'village').z).toBeGreaterThan(-2.2);
+    expect(resolveZoneSpawnPoint('festival_grounds', 'village').facing).toBe(0);
+  });
+
   it('arrives on the open side of the Festival Grounds stage', () => {
     const exit = getZoneExitPoints('village').find(({ destination }) => destination === 'festival_grounds');
     expect(resolveZoneSpawnPoint('village', 'festival_grounds')).toEqual({ y: 0, ...exit.spawnPoint });

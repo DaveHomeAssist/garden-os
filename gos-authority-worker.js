@@ -37,6 +37,7 @@ import {
   validateSwitchBed,
   validateZoneChange,
 } from './story-mode/src/server/authority-world.js';
+import { applyForage, validateForage } from './story-mode/src/server/authority-forage.js';
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 const MAX_BODY_BYTES = 64 * 1024;
@@ -653,6 +654,9 @@ const AUTHORITY_REDUCERS = {
       lastMarketTrade: marketTradeAckMetadata(settlement, getAuthorityInventoryItemCount),
     };
   },
+  FORAGE: (data, payload) => applyForage(data, payload, {
+    addItem: (inventory, itemId, count) => addAuthorityInventoryItem(createAuthorityInventory(inventory), itemId, count),
+  }),
   ADD_ITEM: (data, payload) => {
     const addition = normalizeAddItemPayload(payload);
     const result = addAuthorityInventoryItem(data.inventory, addition.itemId, addition.count, {
@@ -1239,32 +1243,13 @@ function validateAuthorityPayload(envelope, state) {
     if (!settlement.ok) return { code: settlement.code, message: settlement.message };
     return null;
   }
+  if (envelope?.type === 'FORAGE') {
+    return validateForage(state?.data, envelope.payload ?? {});
+  }
   if (envelope?.type === 'ADD_ITEM') {
-    if (hasOwn(envelope.payload, 'inventory') || hasOwn(envelope.payload, 'slots')) {
-      return { code: 'TRUSTED_INVENTORY_PAYLOAD', message: 'Add item action cannot submit trusted inventory state.' };
-    }
-    const addition = normalizeAddItemPayload(envelope.payload);
-    if (typeof addition.itemId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{1,79}$/.test(addition.itemId)) {
-      return { code: 'BAD_ITEM_ID', message: 'Add item action requires a valid item id.' };
-    }
-    if (!Number.isInteger(addition.count) || addition.count <= 0 || addition.count > 99) {
-      return { code: 'BAD_ITEM_COUNT', message: 'Add item action requires an integer count from 1 to 99.' };
-    }
-    if (
-      (hasOwn(envelope.payload, 'durability') && (addition.durability == null || addition.durability < 0 || addition.durability > 500))
-      || (hasOwn(envelope.payload, 'maxDurability') && (addition.maxDurability == null || addition.maxDurability < 0 || addition.maxDurability > 500))
-    ) {
-      return { code: 'BAD_DURABILITY', message: 'Add item action requires bounded durability values from 0 to 500.' };
-    }
-    const preview = addAuthorityInventoryItem(state?.data?.inventory, addition.itemId, addition.count, {
-      durability: addition.durability ?? undefined,
-      maxDurability: addition.maxDurability ?? undefined,
-      metadata: addition.metadata,
-    });
-    if (!preview.success) {
-      return { code: 'INVENTORY_FULL', message: 'Add item action requires enough server-owned inventory space.' };
-    }
-    return null;
+    // Item grants are decided by the server (foraging uses FORAGE); a client
+    // cannot name items to add to the server-owned inventory.
+    return { code: 'ADD_ITEM_NOT_ALLOWED', message: 'Items are granted by server-checked actions.' };
   }
   if (envelope?.type === 'APPLY_TOOL_INTERVENTION') {
     if (hasOwn(envelope.payload, 'inventory') || hasOwn(envelope.payload, 'slots')) {

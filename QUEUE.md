@@ -241,6 +241,15 @@
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
   - `notes:` [7b8f7b9](https://github.com/DaveHomeAssist/garden-os/commit/7b8f7b9b090ac0082af8bd193ca25a91d4af9bc4), regression test added.
 
+- [ ] **DAYBREAK-server-foraging** — Server-checked foraging (supersedes blocked DAYBREAK-public-add-item)
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-29T08:57:49-05:00`
+  - `lease_until:` `2026-12-29T10:57:49-05:00`
+  - `branch_or_pr:` `main`
+  - `done_when:` The authority decides forage outcomes itself (spot and zone, cooldown, loot roll from the content pack tables, foraging level from server-held state), the public add-item path no longer grants client-named items, client foraging uses the server-checked path when an authority is configured, offline play and saves are unchanged, with regression tests on `main`. Approved by Dave Dec 29, 2026 8:54 AM ET as its own job.
+  - `notes:` Added 2026-12-29. Supersedes `DAYBREAK-public-add-item`, which was blocked earlier today pending this design change.
+
 - [ ] **DAYBREAK-public-add-item** — Daybreak follow-up (details in Notion)
   - `status:` `blocked`
   - `claimed_by:` `none`
@@ -340,6 +349,24 @@
   - `branch_or_pr:` `main` `0ab6a73`
   - `done_when:` `specs/SCORING_RULES.md` gives one season fit rule (section 5c), and the v4 season simulator and Fairness Tester score by it, with a regression on `main`.
   - `notes:` Dave chose section 5c on Dec 29, 2026 (issue 076). Story Mode scores are identical before and after for all 51 crops. npm test 1628 tests, build and verify-all passed (GPU screenshot gates skipped, as on hosted CI). Follow-up: issue 079, the Fairness Tester season cutoff.
+
+- [ ] **Q-028** — Put the E interactions in the Story Mode right-click menu
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `claimed_at:` `2026-12-29T08:57:00-05:00`
+  - `lease_until:` `2026-12-29T10:57:00-05:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` Right-clicking (or long-pressing) in Story Mode while an E prompt is showing lists that E action with the same label, choosing it runs the same handler as pressing E, nothing is listed when no E prompt shows, every existing menu entry stays, and the change is live on story-mode with tests green.
+  - `notes:` Dave asked Dec 29, 2026 8:55 AM ET: "also the right click menu should inclue the "e" interactions".
+
+- [ ] **Q-029** — Move every village garden plot from the front yard to the backyard
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `lease_until:` `2026-12-29T11:05:00-05:00`
+  - `claimed_at:` `2026-12-29T09:05:00-05:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` Every plot (home and np_1..np_6) sits behind its house, inside bounds, clear of buildings, props, paths and other plots; the player can walk from the street to each backyard plot and back out; signs stay at the street; layout validator and full suite pass; live on story-mode.
+  - `notes:` Dave asked Dec 29, 2026 8:57 AM ET why the plots are in the front yards, then said to move them. Data change in `story-mode/src/data/village-placements.json`; no camera files.
 
 ## Conflicts and open decisions
 

@@ -53,6 +53,29 @@ function envelope(overrides = {}) {
   });
 }
 
+// Item grants are server-decided now, so tests seed server-owned inventory
+// directly. Each seeded item stands in for one former setup action and
+// advances the tick the same way, so later expectedTick values still line up.
+const SEED_TOOL_IDS = new Set(['legendary_trowel', 'pruning_shears', 'seed_hybridizer', 'smart_watering_can', 'soil_scanner', 'watering_can']);
+function seedServerItems(service, sessionId, items) {
+  const state = service.sessions.get(sessionId);
+  const slots = state.data.inventory.slots;
+  for (const { itemId, count } of items) {
+    if (SEED_TOOL_IDS.has(itemId)) {
+      for (let n = 0; n < count; n += 1) {
+        const empty = slots.findIndex((slot) => !slot);
+        slots[empty] = { category: 'tools', count: 1, durability: null, itemId, maxDurability: null, metadata: {} };
+      }
+    } else {
+      const existing = slots.find((slot) => slot?.itemId === itemId);
+      if (existing) existing.count += count;
+      else slots[slots.findIndex((slot) => !slot)] = { category: 'materials', count, durability: null, itemId, maxDurability: null, metadata: {} };
+    }
+    state.tick += 1;
+  }
+  service.sessions.set(sessionId, state);
+}
+
 describe('authority service', () => {
   it('creates server-owned sessions and rejects client-submitted state', async () => {
     const { handle } = createHarness();
@@ -643,8 +666,8 @@ describe('authority service', () => {
     const blocked = await postJson(handle, '/api/action', envelope({
       id: 'action-unsupported',
       idempotencyKey: 'idem-unsupported',
-      payload: { cropId: 'basil' },
-      type: Actions.FORAGE,
+      payload: { amount: 5 },
+      type: 'AWARD_XP',
     }));
 
     expect(blocked.body.ok).toBe(false);
@@ -810,7 +833,7 @@ describe('authority service', () => {
     expect(state.ledger.entries).toHaveLength(1);
   });
 
-  it('routes item additions through canonical inventory state', async () => {
+  it('does not grant client-named item additions', async () => {
     const { handle, service } = createHarness();
     await postJson(handle, '/api/session', { sessionId: 'session-http' });
 
@@ -823,52 +846,23 @@ describe('authority service', () => {
       },
       type: Actions.ADD_ITEM,
     }));
-    const duplicate = await postJson(handle, '/api/action', envelope({
-      id: 'action-add-item-retry',
-      idempotencyKey: 'idem-add-item',
-      payload: {
-        count: 20,
-        itemId: 'plant_matter',
-      },
-      type: Actions.ADD_ITEM,
-    }));
     const state = service.sessions.get('session-http');
 
-    expect(applied.body.ok).toBe(true);
-    expect(applied.body.ack.actionType).toBe(Actions.ADD_ITEM);
-    expect(applied.body.ack.authoritativePatch.data.lastItemAddition).toEqual({
-      addedCount: 2,
-      count: 2,
-      itemId: 'plant_matter',
-      slotIndex: 5,
-      totalCount: 2,
-    });
-    expect(applied.body.ack.authoritativePatch.data.inventory.slots[5]).toMatchObject({
-      count: 2,
-      itemId: 'plant_matter',
-    });
+    expect(applied.body.ok).toBe(false);
+    expect(applied.body.ack.accepted).toBe(false);
+    expect(applied.body.ack.rejection.code).toBe('ADD_ITEM_NOT_ALLOWED');
     expect(verifyAuthorityAckSignature(applied.body.ack, SECRET)).toBe(true);
-    expect(duplicate.body.duplicate).toBe(true);
-    expect(duplicate.body.session.tick).toBe(1);
-    expect(state.data.inventory.slots[5]).toMatchObject({
-      count: 2,
-      itemId: 'plant_matter',
-    });
-    expect(state.ledger.entries).toHaveLength(1);
+    expect(state.tick).toBe(0);
+    expect(state.data.inventory.slots[5]).toBeNull();
   });
 
   it('routes tool repairs through canonical inventory once', async () => {
     const { handle, service } = createHarness();
     await postJson(handle, '/api/session', { sessionId: 'session-http' });
-    await postJson(handle, '/api/action', envelope({
-      id: 'action-add-repair-material',
-      idempotencyKey: 'idem-add-repair-material',
-      payload: {
+    seedServerItems(service, 'session-http', [{
         count: 2,
         itemId: 'plant_matter',
-      },
-      type: Actions.ADD_ITEM,
-    }));
+      }]);
     await postJson(handle, '/api/action', envelope({
       expectedTick: 1,
       id: 'action-damage-tool',
@@ -926,25 +920,14 @@ describe('authority service', () => {
     expect(duplicate.body.session.tick).toBe(3);
     expect(state.data.inventory.slots[0].durability).toBe(100);
     expect(state.data.inventory.slots[5]).toBeNull();
-    expect(state.ledger.entries).toHaveLength(3);
+    expect(state.ledger.entries).toHaveLength(2);
   });
 
   it('routes crafting material spend and output through one canonical transaction', async () => {
     const { handle, service } = createHarness();
     await postJson(handle, '/api/session', { sessionId: 'session-http' });
-    await postJson(handle, '/api/action', envelope({
-      id: 'action-add-compost',
-      idempotencyKey: 'idem-add-compost',
-      payload: { count: 2, itemId: 'compost' },
-      type: Actions.ADD_ITEM,
-    }));
-    await postJson(handle, '/api/action', envelope({
-      expectedTick: 1,
-      id: 'action-add-plant-matter',
-      idempotencyKey: 'idem-add-plant-matter',
-      payload: { count: 3, itemId: 'plant_matter' },
-      type: Actions.ADD_ITEM,
-    }));
+    seedServerItems(service, 'session-http', [{ count: 2, itemId: 'compost' }]);
+    seedServerItems(service, 'session-http', [{ count: 3, itemId: 'plant_matter' }]);
 
     const applied = await postJson(handle, '/api/action', envelope({
       expectedTick: 2,
@@ -995,7 +978,7 @@ describe('authority service', () => {
     expect(state.data.inventory.slots[2].count).toBe(4);
     expect(state.data.inventory.slots[5]).toBeNull();
     expect(state.data.inventory.slots[6]).toBeNull();
-    expect(state.ledger.entries).toHaveLength(3);
+    expect(state.ledger.entries).toHaveLength(1);
   });
 
   it('rejects crafting payloads that fake state or break the server recipe', async () => {
@@ -1082,15 +1065,7 @@ describe('authority service', () => {
       { count: 1, itemId: 'scrap_metal' },
       { count: 2, itemId: 'plant_fiber' },
     ];
-    for (const [index, payload] of seedItems.entries()) {
-      await postJson(handle, '/api/action', envelope({
-        expectedTick: index,
-        id: `action-seed-${payload.itemId}`,
-        idempotencyKey: `idem-seed-${payload.itemId}`,
-        payload,
-        type: Actions.ADD_ITEM,
-      }));
-    }
+    seedServerItems(service, 'session-http', seedItems);
 
     const reducedCraft = await postJson(handle, '/api/action', envelope({
       expectedTick: 5,
@@ -1352,12 +1327,7 @@ describe('authority service', () => {
   it('fails closed when reward grants would overflow server-owned inventory', async () => {
     const { handle, service } = createHarness();
     await postJson(handle, '/api/session', { sessionId: 'session-http' });
-    await postJson(handle, '/api/action', envelope({
-      id: 'action-fill-inventory',
-      idempotencyKey: 'idem-fill-inventory',
-      payload: { count: 15, itemId: 'watering_can' },
-      type: Actions.ADD_ITEM,
-    }));
+    seedServerItems(service, 'session-http', [{ count: 15, itemId: 'watering_can' }]);
     await postJson(handle, '/api/action', envelope({
       expectedTick: 1,
       id: 'action-festival-start-full',
@@ -1847,12 +1817,10 @@ describe('authority service', () => {
     }));
     const state = service.sessions.get('session-http');
 
-    expect(trustedInventory.body.ok).toBe(false);
-    expect(trustedInventory.body.ack.rejection.code).toBe('TRUSTED_INVENTORY_PAYLOAD');
-    expect(badCount.body.ok).toBe(false);
-    expect(badCount.body.ack.rejection.code).toBe('BAD_ITEM_COUNT');
-    expect(badItem.body.ok).toBe(false);
-    expect(badItem.body.ack.rejection.code).toBe('BAD_ITEM_ID');
+    for (const result of [trustedInventory, badCount, badItem]) {
+      expect(result.body.ok).toBe(false);
+      expect(result.body.ack.rejection.code).toBe('ADD_ITEM_NOT_ALLOWED');
+    }
     expect(verifyAuthorityAckSignature(badItem.body.ack, SECRET)).toBe(true);
     expect(state.tick).toBe(0);
     expect(state.data.inventory.slots[5]).toBeNull();

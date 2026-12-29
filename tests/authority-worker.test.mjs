@@ -49,6 +49,22 @@ async function createSession(kv = new MemoryKv(), sessionId = 'test-session-0001
   return { body: await response.json(), env, kv, sessionId };
 }
 
+// Item grants are server-decided now, so tests seed server-owned inventory
+// straight into KV. Each seeded item stands in for one former setup action and
+// advances the tick the same way, so later expectedTick values still line up.
+async function seedWorkerItems(kv, sessionId, items) {
+  const key = `session:${sessionId}`;
+  const state = JSON.parse(await kv.get(key));
+  const slots = state.data.inventory.slots;
+  for (const { itemId, count } of items) {
+    const existing = slots.find((slot) => slot?.itemId === itemId);
+    if (existing) existing.count += count;
+    else slots[slots.findIndex((slot) => !slot)] = { category: 'materials', count, durability: null, itemId, maxDurability: null, metadata: {} };
+    state.tick += 1;
+  }
+  await kv.put(key, JSON.stringify(state));
+}
+
 test('authority session persists canonical state with ttl', async () => {
   const kv = new MemoryKv();
   const { body } = await createSession(kv);
@@ -1203,7 +1219,7 @@ test('authority action routes consumable item removal through canonical inventor
   assert.equal(second.state.data.inventory.slots[3].count, 2);
 });
 
-test('authority action routes item additions through canonical inventory once', async () => {
+test('authority does not grant client-named item additions', async () => {
   const { env, sessionId } = await createSession();
   const action = {
     clientSeq: 1,
@@ -1222,49 +1238,19 @@ test('authority action routes item additions through canonical inventory once', 
 
   const firstResponse = await worker.fetch(jsonRequest('/action', action), env);
   const first = await firstResponse.json();
-  const secondResponse = await worker.fetch(jsonRequest('/action', {
-    ...action,
-    payload: {
-      count: 20,
-      itemId: 'plant_matter',
-    },
-  }), env);
-  const second = await secondResponse.json();
 
-  assert.equal(firstResponse.status, 200);
-  assert.equal(first.ack.accepted, true);
-  assert.equal(first.ack.actionType, 'ADD_ITEM');
+  assert.equal(firstResponse.status, 422);
+  assert.equal(first.ack.accepted, false);
+  assert.equal(first.ack.rejection.code, 'ADD_ITEM_NOT_ALLOWED');
   assert.equal(await verifyServerAckSignature(first.ack, SECRET), true);
-  assert.deepEqual(first.state.data.lastItemAddition, {
-    addedCount: 2,
-    count: 2,
-    itemId: 'plant_matter',
-    slotIndex: 5,
-    totalCount: 2,
-  });
-  assert.equal(first.state.data.inventory.slots[5].itemId, 'plant_matter');
-  assert.equal(first.state.data.inventory.slots[5].count, 2);
-  assert.equal(second.duplicate, true);
-  assert.equal(second.state.tick, 1);
-  assert.equal(second.state.data.inventory.slots[5].count, 2);
+  assert.equal(first.ack.tick, 0);
+  const stored = JSON.parse(await env.GOS_AUTHORITY.get(`session:${sessionId}`));
+  assert.equal(stored.tick, 0);
+  assert.equal(stored.data.inventory.slots[5], null);
 });
-
 test('authority action routes tool repairs through canonical inventory once', async () => {
-  const { env, sessionId } = await createSession();
-  await worker.fetch(jsonRequest('/action', {
-    clientSeq: 1,
-    expectedTick: 0,
-    gameId: 'garden',
-    id: 'action-add-repair-material',
-    idempotencyKey: 'idem-add-repair-material',
-    payload: {
-      count: 2,
-      itemId: 'plant_matter',
-    },
-    playerId: 'local',
-    sessionId,
-    type: 'ADD_ITEM',
-  }), env);
+  const { env, kv, sessionId } = await createSession();
+  await seedWorkerItems(kv, sessionId, [{ itemId: 'plant_matter', count: 2 }]);
   await worker.fetch(jsonRequest('/action', {
     clientSeq: 2,
     expectedTick: 1,
@@ -1326,35 +1312,9 @@ test('authority action routes tool repairs through canonical inventory once', as
 });
 
 test('authority action routes crafting through canonical inventory once', async () => {
-  const { env, sessionId } = await createSession();
-  await worker.fetch(jsonRequest('/action', {
-    clientSeq: 1,
-    expectedTick: 0,
-    gameId: 'garden',
-    id: 'action-add-compost',
-    idempotencyKey: 'idem-add-compost',
-    payload: {
-      count: 2,
-      itemId: 'compost',
-    },
-    playerId: 'local',
-    sessionId,
-    type: 'ADD_ITEM',
-  }), env);
-  await worker.fetch(jsonRequest('/action', {
-    clientSeq: 2,
-    expectedTick: 1,
-    gameId: 'garden',
-    id: 'action-add-plant-matter',
-    idempotencyKey: 'idem-add-plant-matter',
-    payload: {
-      count: 3,
-      itemId: 'plant_matter',
-    },
-    playerId: 'local',
-    sessionId,
-    type: 'ADD_ITEM',
-  }), env);
+  const { env, kv, sessionId } = await createSession();
+  await seedWorkerItems(kv, sessionId, [{ itemId: 'compost', count: 2 }]);
+  await seedWorkerItems(kv, sessionId, [{ itemId: 'plant_matter', count: 3 }]);
 
   const action = {
     clientSeq: 3,
@@ -1940,13 +1900,13 @@ test('authority rejects malformed or client-owned item addition payloads before 
 
   assert.equal(trustedResponse.status, 422);
   assert.equal(trusted.ack.accepted, false);
-  assert.equal(trusted.ack.rejection.code, 'TRUSTED_INVENTORY_PAYLOAD');
+  assert.equal(trusted.ack.rejection.code, 'ADD_ITEM_NOT_ALLOWED');
   assert.equal(badCountResponse.status, 422);
   assert.equal(badCount.ack.accepted, false);
-  assert.equal(badCount.ack.rejection.code, 'BAD_ITEM_COUNT');
+  assert.equal(badCount.ack.rejection.code, 'ADD_ITEM_NOT_ALLOWED');
   assert.equal(badItemResponse.status, 422);
   assert.equal(badItem.ack.accepted, false);
-  assert.equal(badItem.ack.rejection.code, 'BAD_ITEM_ID');
+  assert.equal(badItem.ack.rejection.code, 'ADD_ITEM_NOT_ALLOWED');
   assert.equal(await verifyServerAckSignature(badItem.ack, SECRET), true);
 
   const sessionResponse = await worker.fetch(new Request(`https://authority.example.test/session/${sessionId}`), env);
@@ -2141,11 +2101,11 @@ test('authority rejects unknown zones and holds quest and festival gates', async
 });
 
 test('authority builds beds from kits and keeps grids per bed', async () => {
-  const { env, sessionId } = await createSession();
+  const { env, kv, sessionId } = await createSession();
   const noKit = await sendAction(env, sessionId, 1, 'ACQUIRE_BED', { bedId: 'bed_2', name: 'Second' });
   assert.equal(noKit.ack.rejection.code, 'NO_BED_KIT');
 
-  await sendAction(env, sessionId, 1, 'ADD_ITEM', { itemId: 'raised_bed_kit', count: 1 });
+  await seedWorkerItems(kv, sessionId, [{ itemId: 'raised_bed_kit', count: 1 }]);
   await sendAction(env, sessionId, 2, 'PLANT_CROP', { cellIndex: 0, cropId: 'basil' });
   const built = await sendAction(env, sessionId, 3, 'ACQUIRE_BED', { bedId: 'bed_2', name: 'Second' });
   assert.equal(built.ack.accepted, true);
