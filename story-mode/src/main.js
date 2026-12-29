@@ -1,3 +1,4 @@
+import { installContextMenuEInteraction } from './ui/context-menu-e-interaction.js';
 import '../assets/css/hud-foundation.css';
 import '../assets/css/hud-controls.css';
 import '../assets/css/hud-interactions.css';
@@ -31,6 +32,9 @@ if (isStorageFallbackActive()) showStorageFallbackNotice();
 // Mute All from the mixmash.games wrapper (postMessage; see audio/parent-mute.js).
 // Installed at boot so a mute sent while the title is up still applies.
 installParentMuteListener();
+
+// Right-click / long-press menu: list the E action while its prompt shows (Dave, Dec 29 2026).
+installContextMenuEInteraction();
 
 // Theme on the title screen lives in the title actions grid (#title-theme),
 // not in the shared floating toggle: on phones that pill sat on top of Import
