@@ -359,6 +359,15 @@
   - `done_when:` Right-clicking (or long-pressing) in Story Mode while an E prompt is showing lists that E action with the same label, choosing it runs the same handler as pressing E, nothing is listed when no E prompt shows, every existing menu entry stays, and the change is live on story-mode with tests green.
   - `notes:` Dave asked Dec 29, 2026 8:55 AM ET: "also the right click menu should inclue the "e" interactions".
 
+- [ ] **Q-029** — Move every village garden plot from the front yard to the backyard
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:grow-light`
+  - `lease_until:` `2026-12-29T11:05:00-05:00`
+  - `claimed_at:` `2026-12-29T09:05:00-05:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` Every plot (home and np_1..np_6) sits behind its house, inside bounds, clear of buildings, props, paths and other plots; the player can walk from the street to each backyard plot and back out; signs stay at the street; layout validator and full suite pass; live on story-mode.
+  - `notes:` Dave asked Dec 29, 2026 8:57 AM ET why the plots are in the front yards, then said to move them. Data change in `story-mode/src/data/village-placements.json`; no camera files.
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
