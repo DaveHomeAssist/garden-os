@@ -27,6 +27,7 @@ import {
   validateSwitchBed,
   validateZoneChange,
 } from './authority-world.js';
+import { applyForage, validateForage } from './authority-forage.js';
 
 const ACK_SIGNATURE_PREFIX = 'hmac-sha256:';
 const DEFAULT_GAME_ID = 'garden';
@@ -123,6 +124,7 @@ const ACTIONS = {
   FESTIVAL_ACTIVITY: 'FESTIVAL_ACTIVITY',
   FESTIVAL_END: 'FESTIVAL_END',
   FESTIVAL_START: 'FESTIVAL_START',
+  FORAGE: 'FORAGE',
   HARVEST_CELL: 'HARVEST_CELL',
   MARKET_TRADE: 'MARKET_TRADE',
   PLANT_CROP: 'PLANT_CROP',
@@ -150,6 +152,7 @@ const ROUTED_ACTION_TYPES = new Set([
   ACTIONS.FESTIVAL_ACTIVITY,
   ACTIONS.FESTIVAL_END,
   ACTIONS.FESTIVAL_START,
+  ACTIONS.FORAGE,
   ACTIONS.HARVEST_CELL,
   ACTIONS.MARKET_TRADE,
   ACTIONS.PLANT_CROP,
@@ -943,6 +946,11 @@ function reduceStoryAction(data, payload, envelope) {
       lastMarketTrade: marketTradeAckMetadata(settlement, getAuthorityInventoryItemCount),
     };
   }
+  if (envelope.type === ACTIONS.FORAGE) {
+    return applyForage(data, payload, {
+      addItem: (inventory, itemId, count) => addAuthorityInventoryItem(createAuthorityInventory(inventory), itemId, count),
+    });
+  }
   if (envelope.type === ACTIONS.ADD_ITEM) {
     const addition = normalizeAddItemPayload(payload);
     const inventory = createAuthorityInventory(data.inventory);
@@ -1396,33 +1404,13 @@ function validateStoryActionPayload(envelope, state) {
     if (!settlement.ok) return { code: settlement.code, message: settlement.message };
     return null;
   }
+  if (envelope?.type === ACTIONS.FORAGE) {
+    return validateForage(state?.data, envelope.payload ?? {});
+  }
   if (envelope?.type === ACTIONS.ADD_ITEM) {
-    if (hasOwn(envelope.payload, 'inventory') || hasOwn(envelope.payload, 'slots')) {
-      return { code: 'TRUSTED_INVENTORY_PAYLOAD', message: 'Add item action cannot submit trusted inventory state.' };
-    }
-    const addition = normalizeAddItemPayload(envelope.payload);
-    if (typeof addition.itemId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{1,79}$/.test(addition.itemId)) {
-      return { code: 'BAD_ITEM_ID', message: 'Add item action requires a valid item id.' };
-    }
-    if (!Number.isInteger(addition.count) || addition.count <= 0 || addition.count > 99) {
-      return { code: 'BAD_ITEM_COUNT', message: 'Add item action requires an integer count from 1 to 99.' };
-    }
-    if (
-      (hasOwn(envelope.payload, 'durability') && (addition.durability == null || addition.durability < 0 || addition.durability > 500))
-      || (hasOwn(envelope.payload, 'maxDurability') && (addition.maxDurability == null || addition.maxDurability < 0 || addition.maxDurability > 500))
-    ) {
-      return { code: 'BAD_DURABILITY', message: 'Add item action requires bounded durability values from 0 to 500.' };
-    }
-    const inventory = createAuthorityInventory(state?.data?.inventory);
-    const preview = addAuthorityInventoryItem(inventory, addition.itemId, addition.count, {
-      durability: addition.durability ?? undefined,
-      maxDurability: addition.maxDurability ?? undefined,
-      metadata: addition.metadata,
-    });
-    if (!preview.success) {
-      return { code: 'INVENTORY_FULL', message: 'Add item action requires enough server-owned inventory space.' };
-    }
-    return null;
+    // Item grants are decided by the server (foraging uses FORAGE); a client
+    // cannot name items to add to the server-owned inventory.
+    return { code: 'ADD_ITEM_NOT_ALLOWED', message: 'Items are granted by server-checked actions.' };
   }
   if (envelope?.type === ACTIONS.APPLY_TOOL_INTERVENTION) {
     if (hasOwn(envelope.payload, 'inventory') || hasOwn(envelope.payload, 'slots')) {

@@ -311,7 +311,8 @@ describe('authority IndexedDB cache', () => {
     expect(isAuthorityRoutedAction({ type: Actions.CARRY_FORWARD })).toBe(true);
     expect(isAuthorityRoutedAction({ type: Actions.USE_TOOL })).toBe(true);
     expect(isAuthorityRoutedAction({ type: Actions.REPAIR_TOOL })).toBe(true);
-    expect(isAuthorityRoutedAction({ type: Actions.ADD_ITEM, payload: { itemId: 'plant_matter' } })).toBe(true);
+    expect(isAuthorityRoutedAction({ type: Actions.ADD_ITEM, payload: { itemId: 'plant_matter' } })).toBe(false);
+    expect(isAuthorityRoutedAction({ type: Actions.FORAGE, payload: { spotId: 'meadow_herbs' } })).toBe(true);
     expect(isAuthorityRoutedAction({ type: Actions.REMOVE_ITEM, payload: { itemId: 'pest_spray' } })).toBe(true);
     expect(isAuthorityRoutedAction({ type: Actions.REMOVE_ITEM, payload: { itemId: 'scrap_metal' } })).toBe(false);
 
@@ -2427,7 +2428,7 @@ describe('authority IndexedDB cache', () => {
     persistence.cleanup();
   });
 
-  it('queues item addition actions and skips duplicate server reconciliation', async () => {
+  it('keeps item addition actions local and skips duplicate server reconciliation', async () => {
     const indexedDB = createFakeIndexedDB();
     const storage = createLocalStorage();
     const store = new Store(createGameState());
@@ -2491,7 +2492,9 @@ describe('authority IndexedDB cache', () => {
     });
     await persistence.flush();
 
-    expect(actionCalls).toBe(1);
+    // ADD_ITEM is no longer sent: the authority grants items only through
+    // its own checked actions.
+    expect(actionCalls).toBe(0);
     expect(store.getState().campaign.inventory.slots[5]).toMatchObject({
       count: 2,
       itemId: 'plant_matter',

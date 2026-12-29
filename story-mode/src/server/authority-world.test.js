@@ -39,7 +39,7 @@ async function harness() {
       type,
     }));
   };
-  return { send };
+  return { send, service };
 }
 
 describe('Node authority service validates zone travel', () => {
@@ -75,8 +75,15 @@ describe('Node authority service owns beds', () => {
   });
 
   it('builds, switches, and keeps grids per bed', async () => {
-    const { send } = await harness();
-    await send(Actions.ADD_ITEM, { itemId: 'raised_bed_kit', count: 1 });
+    const { send, service } = await harness();
+    // Item grants are server-decided now; seed the kit straight into the
+    // server-owned inventory (and advance the tick as the old setup did).
+    const seeded = service.sessions.get('session-world');
+    seeded.data.inventory.slots[seeded.data.inventory.slots.findIndex((slot) => !slot)] = {
+      category: 'materials', count: 1, durability: null, itemId: 'raised_bed_kit', maxDurability: null, metadata: {},
+    };
+    seeded.tick += 1;
+    service.sessions.set('session-world', seeded);
     await send(Actions.PLANT_CROP, { cellIndex: 0, cropId: 'basil' });
     const built = await send(Actions.ACQUIRE_BED, { bedId: 'bed_2', name: 'Second' });
     expect(built.ack.accepted).toBe(true);
