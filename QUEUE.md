@@ -323,14 +323,14 @@
   - `done_when:` Enter on a focused backpack tab, Close, Use or Drop button works that button instead of using the selected item, with regression tests on `main`.
   - `notes:` From Dave's Dec 29, 2026 request to deploy all green work. The fix sat on `codex/backpack-keyboard` (`4921cad`, Nov 1) and never had a PR; the bug was still on `main`. npm test 187 files / 1623 tests, build, and village-e2e passed.
 
-- [ ] **Q-026** — Finish the requests dropped since Dec 11
-  - `status:` `claimed`
+- [x] **Q-026** — Finish the requests dropped since Dec 11
+  - `status:` `done`
   - `claimed_by:` `claude:cloud`
   - `claimed_at:` `2026-12-29T11:48:01+00:00`
   - `lease_until:` `2026-12-29T13:48:01+00:00`
-  - `branch_or_pr:` `main` (direct push)
+  - `branch_or_pr:` `main` `84e295f`, `dd37f45`
   - `done_when:` Painting keeps planting details through erase and undo, How It Thinks states the season fit the game scores with, CLAUDE.md matches Dave's push rule, minimap click-to-walk is checked in every outer zone, and the three-season Free Play test passes.
-  - `notes:` From Dave's Dec 29, 2026 request to finish what was forgotten. Touches `garden-painting.html`, `how-it-thinks-v5.html`, `CLAUDE.md` and tests; no camera files.
+  - `notes:` From Dave's Dec 29, 2026 request to finish what was forgotten. Touches `garden-painting.html`, `how-it-thinks-v5.html`, `CLAUDE.md` and tests; no camera files. Done Dec 29, 2026. Painting undo is issue 075. Minimap walks: 18 of 18 across the six outer zones on desktop, plus phone taps in the Meadow and Market Square; the streamed Meadow (`?seamless=1`) was not walked. Free Play: spring, summer and fall pass with all 32 squares planted each season; the run exposed Calvin's prompt blocking bed squares, fixed as issue 078. Waiting on Dave: issues 073, 076 and 077. npm test 187 files / 1626 tests, build and verify-all passed (GPU screenshot gates skipped, as on hosted CI).
 
 ## Conflicts and open decisions
 
