@@ -1543,6 +1543,9 @@ function gosBedToInternal(gosBed) {
         season: p.season,
         label: p.label || (gosBed.type === 'grow_bags' ? 'Bag ' + ((rows > 1 ? cell.r : cell.c) + 1) : null),
         notes: p.notes,
+        // The stored record itself, so Undo can restore a planting after its
+        // erase was saved. New paint makes a fresh cell without one.
+        saved: p,
       };
     }).filter(Boolean),
   };
@@ -1551,7 +1554,8 @@ function gosBedToInternal(gosBed) {
 // Serialize internal painted state plus active-bed metadata into the canonical
 // GosBed schema for write-back. Preserves plantedAt/plantedWeek for cells whose
 // cropId hasn't changed since the last save; stamps now for newly-painted or
-// changed cells. Carries forward existing bedContext fields untouched.
+// changed cells. A cell loaded from storage carries its record as `saved`, so
+// it keeps its planting details even after an erase was saved and undone. Carries forward existing bedContext fields untouched.
 function internalToGosBed(activeBed, internalPaintedArr) {
   const prev = (typeof GosBed !== 'undefined') ? GosBed.read(activeBed.id) : null;
   const prevByCellCrop = new Map();
@@ -1571,7 +1575,7 @@ function internalToGosBed(activeBed, internalPaintedArr) {
     painted: (internalPaintedArr || []).map(p => {
       const c = CROPS[p.crop];
       const cellStr = GosBed.formatCell(p.r, p.c);
-      const prior = prevByCellCrop.get(cellStr + '::' + p.crop);
+      const prior = p.saved || prevByCellCrop.get(cellStr + '::' + p.crop);
       const entry = {
         cell: cellStr,
         cropId: p.crop,

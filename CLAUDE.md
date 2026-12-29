@@ -97,7 +97,7 @@ Four characters with fixed speaking order: Garden GURL → Onion Man → Vegeman
 - **Changelog**: `CHANGELOG.md` (repo root) is the canonical release history. Any push to `main` that changes a user-facing surface (root tools, story-mode, guides) adds one line to `[Unreleased]` in the same commit — past tense, action verb first, user's point of view. Chores roll up into a single Maintenance line. When a deploy is verified live (daily verification or an `sw.js` CACHE_VERSION bump), rename `[Unreleased]` to a dated block (or a version number if one is actually published) and open a fresh empty `[Unreleased]`. The archived v4 changelog in `archive/` is a historical appendix; do not append to it.
 - **Issues**: `docs/UI_ISSUES_TABLE.html` — update the JSON data array when opening, resolving, or deferring issues. AGENTS.md issue tracker is deprecated.
 - **Session closeout.** Record the shared daily repository entry under COMMS-1–5, except for explicit read-only or no-write tasks. Save a continuity log under COMMS-6 only when Dave asks.
-- A main push can publish Garden OS. Confirm publication authority before pushing and read back the deployment and affected route.
+- Push green work to `main` right away, without asking Dave (his standing rule, Dec 29, 2026). A main push publishes Garden OS, so run the relevant checks first, then read back the deployment and affected route. Existing holds still need his go.
 - **Implementation plan**: `IMPLEMENTATION_PLAN.md` — update `Last verified:` date when reviewing
 - **Handoff**: `docs/HANDOFF.md` — update when architecture or key decisions change
 

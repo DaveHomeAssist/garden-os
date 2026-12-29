@@ -1202,6 +1202,40 @@
       "location": "garden-painting.html; tests/stale-tab-regression.mjs",
       "added": "2026-12-20",
       "resolved": "2026-12-28"
+    },
+    {
+      "id": "075",
+      "severity": "P2",
+      "status": "done",
+      "area": "Data",
+      "tool": "painting",
+      "title": "Painting erase then undo dropped planting details",
+      "fix": "Each cell loaded from storage now carries its saved record, and the save uses that record instead of looking it up in storage, where a saved erase had already removed it. Undo restores id, source planting, location, placement and label unchanged; a repainted square still starts as a new planting. Covered by tests/painting-undo-metadata-regression.mjs.",
+      "location": "garden-painting.html; tests/painting-undo-metadata-regression.mjs",
+      "added": "2026-12-29",
+      "resolved": "2026-12-29"
+    },
+    {
+      "id": "076",
+      "severity": "P3",
+      "status": "open",
+      "area": "Data",
+      "tool": "specs",
+      "title": "Scoring spec gives two different season fit rules",
+      "fix": "SCORING_RULES.md Factor 5 lists fixed cool/warm values per season, while section 5c sets seaFit = clamp(1 + sm * 4, 1, 5) from each crop's multiplier. Story Mode scores by 5c and How It Thinks now describes 5c; the v4 season simulator and Fairness Tester still use the Factor 5 table. Needs Dave to confirm 5c before the spec and those two tools change.",
+      "location": "specs/SCORING_RULES.md; garden-league-simulator-v4.html; fairness-tester.html",
+      "added": "2026-12-29"
+    },
+    {
+      "id": "077",
+      "severity": "P3",
+      "status": "open",
+      "area": "Data",
+      "tool": "painting",
+      "title": "Opening a bed in Painting stamps today's date on undated crops",
+      "fix": "Painting autosaves shortly after a bed opens, and the save gives any planting without a plantedAt date today's date. Held: Dave is choosing whether undated crops should stay undated.",
+      "location": "garden-painting.html",
+      "added": "2026-12-29"
     }
   ]
 }
