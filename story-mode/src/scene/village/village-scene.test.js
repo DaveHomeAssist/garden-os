@@ -17,8 +17,10 @@ describe('village engine interface', () => {
     v.scene.traverse((o) => { if (o.isMesh) names.push(o.name); });
     expect(names.filter((n) => n === 'village-road')).toHaveLength(1);
     expect(names.filter((n) => n === 'village-sidewalk')).toHaveLength(1);
-    expect(names.filter((n) => n === 'village-house_graybox-walls')).toHaveLength(1);
+    expect(names.filter((n) => n.startsWith('village-house_graybox-walls-')).length).toBeGreaterThanOrEqual(1);
     expect(names.filter((n) => n === 'village-compost_bin_graybox-bin')).toHaveLength(1);
+    expect(names.filter((n) => n === 'village-seed_box_graybox-box')).toHaveLength(1);
+    expect(names.filter((n) => n === 'village-market_stand_graybox-stand')).toHaveLength(1);
     expect(names.filter((n) => n === 'town-dressing:opaque')).toHaveLength(1);
     expect(names.filter((n) => n === 'town-dressing:glass')).toHaveLength(1);
     expect(v.getDebugState().instancedKinds.length).toBeGreaterThanOrEqual(10);

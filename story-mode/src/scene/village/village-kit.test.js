@@ -1,6 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { COMPOST_BIN_SIZE, compostBinGeometry } from './village-kit.js';
+import {
+  COMPOST_BIN_SIZE,
+  HOUSE_LOOKS,
+  HOUSE_SIZE,
+  SEED_BOX_SIZE,
+  SHED_SIZE,
+  SHOP_SIZE,
+  STAND_SIZE,
+  compostBinGeometry,
+  hedgeGeometry,
+  houseRoofGeometry,
+  houseWallsGeometry,
+  lotEdgingGeometry,
+  lotSoilGeometry,
+  marketStandGeometry,
+  seedBoxGeometry,
+  shedRoofGeometry,
+  shedWallsGeometry,
+  shopRoofGeometry,
+  shopWallsGeometry,
+} from './village-kit.js';
 import { getVillageLayout } from './village-layout.js';
 
 describe('village compost bin kit', () => {
@@ -46,5 +66,61 @@ describe('village compost bin kit', () => {
     expect(mat.vertexColors).toBe(true);
     expect(mat.roughness).toBe(0.95);
     mat.dispose();
+  });
+});
+
+function expectInsideFootprint(geo, w, d, maxH) {
+  geo.computeBoundingBox();
+  const box = geo.boundingBox;
+  expect(box.max.x - box.min.x).toBeLessThanOrEqual(w + 0.55);
+  expect(box.max.z - box.min.z).toBeLessThanOrEqual(d + 0.55);
+  expect(box.min.y).toBeGreaterThanOrEqual(-0.02);
+  expect(box.max.y).toBeLessThan(maxH);
+}
+
+describe('village town-kit graybox replacements', () => {
+  it('keeps station and house footprints on the placement entries', () => {
+    const layout = getVillageLayout();
+    const byId = Object.fromEntries(layout.entries.map((entry) => [entry.id, entry]));
+    expect(byId.seed_box.footprint).toEqual({ w: SEED_BOX_SIZE.w, d: SEED_BOX_SIZE.d });
+    expect(byId.tool_shed.footprint).toEqual({ w: SHED_SIZE.w, d: SHED_SIZE.d });
+    expect(byId.shop_stand.footprint).toEqual({ w: STAND_SIZE.w, d: STAND_SIZE.d });
+    expect(byId.shop_building.footprint).toEqual({ w: SHOP_SIZE.w, d: SHOP_SIZE.d });
+    layout.entries.filter((entry) => entry.asset === 'house_graybox').forEach((entry) => {
+      expect(entry.footprint).toEqual({ w: HOUSE_SIZE.w, d: HOUSE_SIZE.d });
+    });
+    expect(layout.entries.filter((entry) => entry.asset === 'house_graybox')).toHaveLength(7);
+  });
+
+  it('builds finished meshes for the remaining graybox assets', () => {
+    const geos = [
+      seedBoxGeometry(),
+      shedWallsGeometry(),
+      shedRoofGeometry(),
+      marketStandGeometry(),
+      shopWallsGeometry(),
+      shopRoofGeometry(),
+      houseWallsGeometry(0),
+      houseRoofGeometry(0),
+      hedgeGeometry(),
+      lotEdgingGeometry(),
+      lotSoilGeometry(),
+    ];
+    geos.forEach((geo) => {
+      expect(geo.attributes.color).toBeTruthy();
+      expect(geo.attributes.position.count).toBeGreaterThan(12);
+      geo.dispose();
+    });
+  });
+
+  it('varies house door and roof colour without changing the 8 x 7 footprint', () => {
+    expect(HOUSE_LOOKS).toHaveLength(3);
+    expect(new Set(HOUSE_LOOKS.map((look) => look.roof)).size).toBe(3);
+    expect(new Set(HOUSE_LOOKS.map((look) => look.doorX)).size).toBe(3);
+    HOUSE_LOOKS.forEach((_, variant) => {
+      const walls = houseWallsGeometry(variant);
+      expectInsideFootprint(walls, HOUSE_SIZE.w, HOUSE_SIZE.d, 3.4);
+      walls.dispose();
+    });
   });
 });

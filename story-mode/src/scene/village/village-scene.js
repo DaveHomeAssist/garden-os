@@ -47,7 +47,21 @@ import { propKitGeometriesFromGltf, mergePropPlacements, propKitBounds } from '.
 import { createPlayerCharacter } from '../player-character.js';
 import { mountStoryNeighbours, mountVillageResidents } from './village-residents-view.js';
 import { buildWorldMovement, createSeamTracker, createWorldStreamer } from '../world/world-streamer.js';
-import { compostBinGeometry, createVillageKitMaterial } from './village-kit.js';
+import {
+  compostBinGeometry,
+  createVillageKitMaterial,
+  hedgeGeometry,
+  houseRoofGeometry,
+  houseWallsGeometry,
+  lotEdgingGeometry,
+  lotSoilGeometry,
+  marketStandGeometry,
+  seedBoxGeometry,
+  shedRoofGeometry,
+  shedWallsGeometry,
+  shopRoofGeometry,
+  shopWallsGeometry,
+} from './village-kit.js';
 
 // Wide-viewport vertical FOV policy lives in follow-camera.js (verticalFovForAspect).
 // Narrow aspects use resolveFollowFrame instead of opening the vertical FOV.
@@ -158,30 +172,29 @@ export function seamGateGeometry(seam, bounds) {
  * `size(e)` returns [sx, sy, sz] in metres for unit geometry (null = authored size).
  */
 const ASSET_PARTS = {
-  house_graybox: [
-    { part: 'walls', geo: unitBox, size: (e) => [e.footprint.w, 3.0, e.footprint.d], color: (e, i) => GRAY.wall[i % GRAY.wall.length], cut: true },
-    { part: 'roof', geo: unitGable, size: (e) => [e.footprint.w + 0.5, 1.7, e.footprint.d + 0.5], y: 3.0, color: (e, i) => GRAY.roof[(i * 3 + 1) % GRAY.roof.length], cut: true, roof: true },
-  ],
+  house_graybox: [0, 1, 2].flatMap((variant) => ([
+    { part: `walls-${variant}`, geo: () => houseWallsGeometry(variant), size: () => null, color: () => 0xffffff, vertexColors: true, cut: true, pick: (_e, i) => i % 3 === variant },
+    { part: `roof-${variant}`, geo: () => houseRoofGeometry(variant), size: () => null, y: 3.12, color: () => 0xffffff, vertexColors: true, cut: true, roof: true, pick: (_e, i) => i % 3 === variant },
+  ])),
   shop_graybox: [
-    { part: 'walls', geo: unitBox, size: (e) => [e.footprint.w, 3.4, e.footprint.d], color: () => GRAY.shopWall, cut: true },
-    { part: 'roof', geo: unitBox, size: (e) => [e.footprint.w + 0.4, 0.35, e.footprint.d + 0.4], y: 3.4, color: () => GRAY.shopRoof, cut: true, roof: true },
+    { part: 'walls', geo: shopWallsGeometry, size: () => null, color: () => 0xffffff, vertexColors: true, cut: true },
+    { part: 'roof', geo: shopRoofGeometry, size: () => null, y: 3.52, color: () => 0xffffff, vertexColors: true, cut: true, roof: true },
   ],
   shed_graybox: [
-    { part: 'walls', geo: unitBox, size: (e) => [e.footprint.w, 2.0, e.footprint.d], color: () => GRAY.shed, cut: true },
-    { part: 'roof', geo: unitGable, size: (e) => [e.footprint.w + 0.3, 0.8, e.footprint.d + 0.3], y: 2.0, color: () => GRAY.roof[1], cut: true, roof: true },
+    { part: 'walls', geo: shedWallsGeometry, size: () => null, color: () => 0xffffff, vertexColors: true, cut: true },
+    { part: 'roof', geo: shedRoofGeometry, size: () => null, y: 2.1, color: () => 0xffffff, vertexColors: true, cut: true, roof: true },
   ],
   market_stand_graybox: [
-    { part: 'counter', geo: unitBox, size: (e) => [e.footprint.w, 0.95, e.footprint.d * 0.6], color: () => GRAY.stand },
-    { part: 'canopy', geo: unitBox, size: (e) => [e.footprint.w + 0.3, 0.12, e.footprint.d + 0.2], y: 2.2, color: () => GRAY.canopy },
+    { part: 'stand', geo: marketStandGeometry, size: () => null, color: () => 0xffffff, vertexColors: true },
   ],
   compost_bin_graybox: [{ part: 'bin', geo: compostBinGeometry, size: () => null, color: () => 0xffffff, vertexColors: true }],
-  seed_box_graybox: [{ part: 'box', geo: unitBox, size: (e) => [e.footprint.w, 0.7, e.footprint.d], color: () => GRAY.seedBox }],
-  hedge_graybox: [{ part: 'hedge', geo: unitBox, size: (e) => [e.footprint.w, 1.0, e.footprint.d], color: () => GRAY.hedge }],
+  seed_box_graybox: [{ part: 'box', geo: seedBoxGeometry, size: () => null, color: () => 0xffffff, vertexColors: true }],
+  hedge_graybox: [{ part: 'hedge', geo: hedgeGeometry, size: (e) => [e.footprint.w, 1.0, e.footprint.d], color: () => 0xffffff, vertexColors: true }],
   plot_sign_blank: [{ part: 'sign', geo: () => signGeometry(), size: () => null, color: () => GRAY.sign }],
   street_sign: [{ part: 'sign', geo: streetSignGeometry, size: () => null, color: () => GRAY.pole }],
   lot_graybox: [
-    { part: 'edging', geo: null, size: () => null, color: () => GRAY.edging, edging: true },
-    { part: 'soil', geo: unitBox, size: () => [8, 0.05, 8], color: () => GRAY.soil },
+    { part: 'edging', geo: lotEdgingGeometry, size: () => null, color: () => 0xffffff, vertexColors: true },
+    { part: 'soil', geo: lotSoilGeometry, size: () => null, color: () => 0xffffff, vertexColors: true },
   ],
 };
 
@@ -329,13 +342,15 @@ export function createVillageScene({
     // would add a second color pass and a shadow pass.
     if (asset === 'plot_sign_blank' || asset === 'street_sign') continue;
     for (const spec of ASSET_PARTS[asset]) {
-      const geo = track(spec.edging ? edgingGeometry(entries[0].footprint.w, entries[0].footprint.d) : spec.geo());
-      const mesh = new THREE.InstancedMesh(geo, spec.vertexColors ? kitMat : grayMat, entries.length);
+      const picked = spec.pick ? entries.filter((e, i) => spec.pick(e, i)) : entries;
+      if (!picked.length) continue;
+      const geo = track(spec.edging ? edgingGeometry(picked[0].footprint.w, picked[0].footprint.d) : spec.geo());
+      const mesh = new THREE.InstancedMesh(geo, spec.vertexColors ? kitMat : grayMat, picked.length);
       mesh.name = `village-${asset}-${spec.part}`;
-      mesh.userData.villageEntries = entries; // instanceId -> layout entry (tap picking)
+      mesh.userData.villageEntries = picked; // instanceId -> layout entry (tap picking)
       mesh.castShadow = preset.shadows;
       mesh.receiveShadow = preset.shadows;
-      entries.forEach((e, i) => {
+      picked.forEach((e, i) => {
         const size = spec.size(e);
         dummy.position.set(e.x, (spec.y ?? 0) + (spec.part === 'soil' ? 0.0 : 0), e.z);
         dummy.rotation.set(0, e.rotation ?? 0, 0);
@@ -347,7 +362,7 @@ export function createVillageScene({
           cutaways.push({
             mesh, index: i, roof: Boolean(spec.roof), cut: 0,
             pos: dummy.position.clone(), rotY: e.rotation ?? 0, scale: dummy.scale.clone(),
-            box: { x: e.x, z: e.z, w: e.footprint.w + 0.4, d: e.footprint.d + 0.4, h: (spec.y ?? 0) + (size?.[1] ?? 1), rotationY: e.rotation ?? 0 },
+            box: { x: e.x, z: e.z, w: e.footprint.w + 0.4, d: e.footprint.d + 0.4, h: (spec.y ?? 0) + (spec.roof ? 1.7 : 3.0), rotationY: e.rotation ?? 0 },
           });
         }
       });
