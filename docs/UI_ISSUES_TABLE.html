@@ -1253,13 +1253,14 @@
     {
       "id": "079",
       "severity": "P3",
-      "status": "open",
+      "status": "done",
       "area": "Data",
       "tool": "fairness-tester",
       "title": "Fairness Tester season flexibility no longer separates crops",
-      "fix": "The test counts a season as viable at a best score of 5.0 or more. That line was set when the multiplier scaled the whole score. Under the section 5c rule all 20 built-in crops pass in all three seasons (none did before), so the count and the 3-season alert for new crops say nothing. Needs a new cutoff.",
+      "fix": "Raised the viable-season cutoff from 5.0 to 6.0 (Dave approved Dec 30, 2026). Cherry tomato, cucumber, pepper and zucchini now show as summer only; the other 16 built-in crops still pass in all three seasons. A higher cutoff is wrong for this scale: from 6.5 up, pepper and zucchini fail even in summer. Covered by tests/season-fit-rule-regression.mjs.",
       "location": "fairness-tester.html (runFlexTest)",
-      "added": "2026-12-29"
+      "added": "2026-12-29",
+      "resolved": "2026-12-30"
     }
   ]
 }

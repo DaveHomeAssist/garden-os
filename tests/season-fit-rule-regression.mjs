@@ -71,6 +71,18 @@ try {
       close(row.score, clamp(core + f.adjacency - 2.5), `${label} cell score (multiplier must not scale the core)`);
       if (row.solo !== null) close(row.solo, clamp(core), `${label} solo score`);
     }
+    if (file === 'fairness-tester.html') {
+      // Issue 079: the old 5.0 cutoff passed every crop in every season.
+      const flex = await page.locator('#panel-flex tbody tr').evaluateAll((trs) => Object.fromEntries(
+        trs.map((tr) => [tr.cells[0].textContent.replace(/^\S+\s/, ''), tr.cells[4].textContent]),
+      ));
+      for (const name of ['Cherry Tomato', 'Cucumber', 'Pepper', 'Zucchini']) {
+        assert.equal(flex[name], '1/3', `${name} should be viable in summer only`);
+      }
+      assert.equal(flex.Lettuce, '3/3ALL', 'Lettuce clears the cutoff in every season');
+      assert.ok(!Object.values(flex).some((text) => text.startsWith('0/3')), 'no built-in crop should be unviable all year');
+      console.log(`PASS ${file}: season flexibility separates summer-only crops`);
+    }
     assert.deepEqual(errors, [], `${file}: page errors`);
     console.log(`PASS ${file}: ${rows.length} crop and season scores follow section 5c`);
     await context.close();
