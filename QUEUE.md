@@ -368,6 +368,15 @@
   - `done_when:` Every plot (home and np_1..np_6) sits behind its house, inside bounds, clear of buildings, props, paths and other plots; the player can walk from the street to each backyard plot and back out; signs stay at the street; layout validator and full suite pass; live on story-mode.
   - `notes:` Dave asked Dec 29, 2026 8:57 AM ET why the plots are in the front yards, then said to move them. Data change in `story-mode/src/data/village-placements.json`; no camera files. Completed 2026-12-29 in [280d197](https://github.com/DaveHomeAssist/garden-os/commit/280d197). Live on https://davehomeassist.github.io/garden-os/story-mode/ (build 280d197) and https://mixmash.games/garden/: new story to the Village, desktop 1440x900 and phone 390x844 touch; home plot, np_1 and np_3 sit behind the houses, were entered and exited, and the exit spots are sensible. On phone, the gardener at the Village arrival / home exit spot is mostly covered by the arrival toast.
 
+- [ ] **Q-030** — Raise the Fairness Tester season flexibility cutoff
+  - `status:` `in_progress`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2026-12-30T21:45:15+00:00`
+  - `lease_until:` `2026-12-30T23:45:15+00:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` The season flexibility test separates crops again under the section 5c scores, with a regression on `main`.
+  - `notes:` Dave approved raising the cutoff on Dec 30, 2026 (issue 079).
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
