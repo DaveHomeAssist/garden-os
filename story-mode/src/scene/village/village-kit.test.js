@@ -117,10 +117,38 @@ describe('village town-kit graybox replacements', () => {
     expect(HOUSE_LOOKS).toHaveLength(3);
     expect(new Set(HOUSE_LOOKS.map((look) => look.roof)).size).toBe(3);
     expect(new Set(HOUSE_LOOKS.map((look) => look.doorX)).size).toBe(3);
+    expect(new Set(HOUSE_LOOKS.map((look) => look.wall)).size).toBe(3);
+    expect(HOUSE_LOOKS.some((look) => look.chimney)).toBe(true);
+    expect(HOUSE_LOOKS.some((look) => !look.chimney)).toBe(true);
     HOUSE_LOOKS.forEach((_, variant) => {
       const walls = houseWallsGeometry(variant);
       expectInsideFootprint(walls, HOUSE_SIZE.w, HOUSE_SIZE.d, 3.4);
       walls.dispose();
+      const roof = houseRoofGeometry(variant);
+      roof.computeBoundingBox();
+      expect(roof.boundingBox.max.x - roof.boundingBox.min.x).toBeGreaterThan(HOUSE_SIZE.w);
+      expect(roof.boundingBox.max.z - roof.boundingBox.min.z).toBeGreaterThan(HOUSE_SIZE.d);
+      roof.dispose();
     });
+  });
+
+  it('adds frames, plank lines and a lumpier hedge without leaving authored footprints', () => {
+    const detailed = [
+      seedBoxGeometry(),
+      compostBinGeometry(),
+      marketStandGeometry(),
+      shedWallsGeometry(),
+      shopWallsGeometry(),
+      houseWallsGeometry(0),
+      hedgeGeometry(),
+    ];
+    detailed.forEach((geo) => {
+      expect(geo.attributes.position.count).toBeGreaterThan(48);
+      geo.dispose();
+    });
+    const hedge = hedgeGeometry();
+    hedge.computeBoundingBox();
+    expect(hedge.boundingBox.max.y).toBeGreaterThan(1.0);
+    hedge.dispose();
   });
 });
