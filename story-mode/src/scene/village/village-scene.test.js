@@ -64,6 +64,65 @@ describe('village engine interface', () => {
     v.dispose();
   });
 
+  it('hides every cutaway roof while the camera looks inside, then restores it', () => {
+    const v = make();
+    const ids = ['house_home', 'house_np_1', 'house_np_2', 'house_np_3', 'house_np_4', 'house_np_5', 'house_np_6', 'shop_building', 'tool_shed'];
+    const roofsFor = (id) => v.scene.children.filter((child) => (
+      child.userData?.villageEntries?.some((entry) => entry.id === id) && child.name.includes('roof')
+    ));
+    const scaleOf = (mesh, index) => {
+      const matrix = new THREE.Matrix4();
+      mesh.getMatrixAt(index, matrix);
+      const scale = new THREE.Vector3();
+      matrix.decompose(new THREE.Vector3(), new THREE.Quaternion(), scale);
+      return scale;
+    };
+    ids.forEach((id) => {
+      const entry = layout.entries.find((item) => item.id === id);
+      expect(entry, id).toBeTruthy();
+      const roofs = roofsFor(id);
+      expect(roofs.length, id).toBeGreaterThan(0);
+      const ahead = entry.footprint.d / 2 + 0.9;
+      const poses = [
+        { x: entry.x, z: entry.z - 5 },
+        { x: entry.x + Math.sin(entry.rotation ?? 0) * ahead, z: entry.z + Math.cos(entry.rotation ?? 0) * ahead },
+        { x: entry.x - Math.sin(entry.rotation ?? 0) * ahead, z: entry.z - Math.cos(entry.rotation ?? 0) * ahead },
+        { x: entry.x - 5, z: entry.z },
+        { x: entry.x + 5, z: entry.z },
+      ];
+      let cut = 0;
+      for (const pose of poses) {
+        v.setPlayerPose({ ...pose, facingY: entry.rotation ?? 0 });
+        for (let i = 0; i < 120; i += 1) v.update(1 / 30);
+        cut = v.getDebugState().cutaway;
+        if (cut > 0) break;
+      }
+      expect(cut, id).toBeGreaterThan(0);
+      roofs.forEach((mesh) => {
+        const index = mesh.userData.villageEntries.findIndex((item) => item.id === id);
+        if (index < 0) return;
+        const scale = scaleOf(mesh, index);
+        expect(scale.x, `${id} roof x`).toBeLessThan(0.05);
+        expect(scale.y, `${id} roof y`).toBeLessThan(0.05);
+        expect(scale.z, `${id} roof z`).toBeLessThan(0.05);
+      });
+    });
+    const spawn = layout.spawn;
+    v.setPlayerPose({ x: spawn.x, z: spawn.z, facingY: spawn.facing ?? 0 });
+    for (let i = 0; i < 120; i += 1) v.update(1 / 30);
+    ids.forEach((id) => {
+      roofsFor(id).forEach((mesh) => {
+        const index = mesh.userData.villageEntries.findIndex((item) => item.id === id);
+        if (index < 0) return;
+        const scale = scaleOf(mesh, index);
+        expect(scale.x, `${id} restored x`).toBeGreaterThan(0.95);
+        expect(scale.y, `${id} restored y`).toBeGreaterThan(0.95);
+        expect(scale.z, `${id} restored z`).toBeGreaterThan(0.95);
+      });
+    });
+    v.dispose();
+  });
+
   it('getPlayerPose / setPlayerPose snap player and camera without stale triggers', () => {
     const v = make();
     const listener = vi.fn();

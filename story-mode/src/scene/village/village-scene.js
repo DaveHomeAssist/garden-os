@@ -943,10 +943,11 @@ export function createVillageScene({
       const settled = Math.abs(next - want) < 0.002 ? want : next;
       if (settled === c.cut) continue;
       c.cut = settled;
-      // walls drop to a 0.9 m stub, roofs sink and shrink away
+      // walls drop to a 0.9 m stub; roofs shrink out of view so the room stays open
       if (c.roof) {
-        tmpPos.copy(c.pos); tmpPos.y = THREE.MathUtils.lerp(c.pos.y, 0.9, c.cut);
-        tmpScale.copy(c.scale); tmpScale.y = THREE.MathUtils.lerp(c.scale.y, 0.001, c.cut);
+        tmpPos.copy(c.pos);
+        const hide = THREE.MathUtils.lerp(1, 0.001, c.cut);
+        tmpScale.set(c.scale.x * hide, c.scale.y * hide, c.scale.z * hide);
       } else {
         tmpPos.copy(c.pos);
         tmpScale.copy(c.scale); tmpScale.y = THREE.MathUtils.lerp(c.scale.y, c.stubY, c.cut);
