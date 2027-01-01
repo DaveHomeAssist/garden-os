@@ -377,6 +377,15 @@
   - `done_when:` The season flexibility test separates crops again under the section 5c scores, with a regression on `main`.
   - `notes:` Dave approved raising the cutoff on Dec 30, 2026 (issue 079). Cutoff is now 6.0: four crops show as summer only, 16 still pass all year. npm test 1684 tests, build and verify-all passed (GPU screenshot gates skipped, as on hosted CI).
 
+- [ ] **Q-031** — Compare each crop to its own best season in the Fairness Tester
+  - `status:` `in_progress`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2027-01-01T08:04:12+00:00`
+  - `lease_until:` `2027-01-01T10:04:12+00:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` A season counts as viable when it scores within 0.5 points of that crop's best season, with a regression on `main`.
+  - `notes:` Dave chose this on Jan 1, 2027. Replaces the fixed cutoff from Q-030 (issue 079).
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
