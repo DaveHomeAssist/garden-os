@@ -72,16 +72,21 @@ try {
       if (row.solo !== null) close(row.solo, clamp(core), `${label} solo score`);
     }
     if (file === 'fairness-tester.html') {
-      // Issue 079: the old 5.0 cutoff passed every crop in every season.
+      // Issue 079: a season is viable within 0.5 points of the crop's own best.
       const flex = await page.locator('#panel-flex tbody tr').evaluateAll((trs) => Object.fromEntries(
         trs.map((tr) => [tr.cells[0].textContent.replace(/^\S+\s/, ''), tr.cells[4].textContent]),
       ));
-      for (const name of ['Cherry Tomato', 'Cucumber', 'Pepper', 'Zucchini']) {
-        assert.equal(flex[name], '1/3', `${name} should be viable in summer only`);
+      const expected = {
+        1: ['Cherry Tomato', 'Cucumber', 'Basil', 'Pepper', 'Zucchini', 'Marigold', 'Nasturtium'],
+        2: ['Peas', 'Radish', 'Lettuce', 'Arugula', 'Broccoli', 'Kale', 'Carrot', 'Beet', 'Spinach', 'Dill'],
+        3: ['Pole Beans', 'Onion', 'Chard'],
+      };
+      const actual = { 1: [], 2: [], 3: [] };
+      for (const [name, text] of Object.entries(flex)) actual[text[0]]?.push(name);
+      for (const count of [1, 2, 3]) {
+        assert.deepEqual(actual[count].sort(), expected[count].sort(), `crops viable in ${count} of 3 seasons`);
       }
-      assert.equal(flex.Lettuce, '3/3ALL', 'Lettuce clears the cutoff in every season');
-      assert.ok(!Object.values(flex).some((text) => text.startsWith('0/3')), 'no built-in crop should be unviable all year');
-      console.log(`PASS ${file}: season flexibility separates summer-only crops`);
+      console.log(`PASS ${file}: season flexibility compares each crop to its own best season`);
     }
     assert.deepEqual(errors, [], `${file}: page errors`);
     console.log(`PASS ${file}: ${rows.length} crop and season scores follow section 5c`);

@@ -500,14 +500,15 @@ function runAdjTest(crops){
 }
 
 /* ===== TEST 4: SEASON FLEXIBILITY ===== */
-// Best score a season needs to count as viable. At 5.0 every crop passed in
-// every season; from 6.5 up, pepper and zucchini fail even in summer.
-const SEASON_VIABLE=6;
+// A season is viable when its best score is within this many points of the
+// crop's own best season. A fixed score cutoff mostly rewards shade-tolerant crops.
+const SEASON_MARGIN=0.5;
+const seasonViable=(score,seasons)=>Math.max(...Object.values(seasons))-score<=SEASON_MARGIN;
 function runFlexTest(crops){
   const cr=crops||C;
   const data={};
   for(const cid of Object.keys(cr)){
-    const perSeason={};let flexCount=0;
+    const perSeason={};
     for(const season of SEASONS){
       let best=0;
       for(let i=0;i<SIZE;i++){
@@ -515,8 +516,8 @@ function runFlexTest(crops){
         if(s>best)best=s;
       }
       perSeason[season]=best;
-      if(best>=SEASON_VIABLE)flexCount++;
     }
+    const flexCount=Object.values(perSeason).filter(v=>seasonViable(v,perSeason)).length;
     data[cid]={seasons:perSeason,flexCount};
   }
   return data;
@@ -672,7 +673,6 @@ function renderSummary(r){
   for(const cid of Object.keys(r.adj))if(r.adj[cid].noConflicts)flags++;
   for(const cid of Object.keys(r.mono))if(r.mono[cid].monoScore>50)flags++;
   for(const cid of Object.keys(r.flex))if(r.flex[cid].flexCount===3)flags++;
-  for(const cid of Object.keys(r.flex))if(r.flex[cid].flexCount===0)flags++;
   for(const[fid,fd]of Object.entries(r.faction.factionAvgs))if(Math.abs(fd.avg-r.faction.fMean)>1)flags++;
   if(Math.abs(r.recipe.gap)>1)flags++;
 
@@ -800,7 +800,7 @@ function renderFlex(r){
   const panel=document.getElementById('panel-flex');
   panel.textContent='';
   panel.appendChild(el('h3',{},'Test 4: Season Flexibility'));
-  panel.appendChild(el('div',{className:'desc'},'Optimal placement score per season. Green if >='+SEASON_VIABLE.toFixed(1)+', yellow if 3-'+SEASON_VIABLE+', red if <3. Flexibility = number of viable seasons.'));
+  panel.appendChild(el('div',{className:'desc'},'Optimal placement score per season. Green if within '+SEASON_MARGIN+' points of the crop\'s own best season, yellow if further below. Flexibility = number of green seasons.'));
 
   const tbl=el('table',{className:'data-table'});
   const thead=el('thead');
@@ -815,12 +815,11 @@ function renderFlex(r){
     tr.appendChild(el('td',{},cr.emoji+' '+cr.name));
     SEASONS.forEach(s=>{
       const v=d.seasons[s];
-      const bg=v>=SEASON_VIABLE?'#c8e6c9':v>=3?'#fdf3c0':'#ffcdd2';
+      const bg=seasonViable(v,d.seasons)?'#c8e6c9':'#fdf3c0';
       tr.appendChild(el('td',{style:{background:bg,fontFamily:'DM Mono, monospace',fontSize:'.75rem'}},v.toFixed(2)));
     });
     const flexTd=el('td',{style:{fontFamily:'DM Mono, monospace',fontSize:'.75rem',fontWeight:'500'}},String(d.flexCount)+'/3');
     if(d.flexCount===3){const f=el('span',{className:'flag warn'},'ALL');flexTd.appendChild(f)}
-    if(d.flexCount===0){const f=el('span',{className:'flag'},'NONE');flexTd.appendChild(f)}
     tr.appendChild(flexTd);
     tbody.appendChild(tr);
   });
