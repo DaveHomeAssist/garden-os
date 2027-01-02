@@ -388,14 +388,14 @@
   - `done_when:` A season counts as viable when it scores within 0.5 points of that crop's best season, with a regression on `main`.
   - `notes:` Dave chose this on Jan 1, 2027. Replaces the fixed cutoff from Q-030 (issue 079). Seven crops show one season, ten two, three all. npm test 1713 tests, build and verify-all passed (GPU screenshot gates skipped, as on hosted CI).
 
-- [ ] **Q-035** — Retest ARIA walk-up, tablet quest header and docked Skills prompts
-  - `status:` `claimed`
+- [x] **Q-035** — Retest ARIA walk-up, tablet quest header and docked Skills prompts
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-tablet`
   - `claimed_at:` `2027-01-02T04:16:45+00:00`
   - `lease_until:` `2027-01-02T06:16:45+00:00`
-  - `branch_or_pr:` `main` (direct push)
+  - `branch_or_pr:` `main` `565720a`
   - `done_when:` Each of the three backlog bugs is retested on current `main` at the filed sizes; any that still reproduces is fixed with a regression test, and its backlog row carries the evidence.
-  - `notes:` From Dave's Jan 2, 2027 sprint request. Q-002, Q-003 and Q-004 record these as fixed in December; the backlog rows were never closed. Does not touch PR #150.
+  - `notes:` Done Jan 2, 2027 in `565720a` (Tests, Pages and post-deploy smoke passed), from Dave's Jan 2 sprint request. ARIA walk-up (4 sizes) and the quest header (6 sizes, Story and Free Play) no longer reproduce. Yard prompts stay on screen with Skills docked, but the objective banner still ran under the panel (Q-004's note had missed it); fixed as issue 084. New browser check: `story-mode/tests/tablet-yard-e2e.mjs`. npm test 197 files / 1793 tests, build and verify-all passed (GPU screenshot gates skipped). Not checked on a real tablet or phone.
 
 - [x] **Q-033** — Add open and close sounds to Story Mode windows (issue 057)
   - `status:` `done`
