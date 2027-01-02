@@ -423,14 +423,14 @@
   - `done_when:` The sprint baseline is recorded, stale queue and backlog rows match commit and test evidence, Dave's open decisions are multiple-choice rows in Notion, the Dec 26 camera branch has a per-change review, and stale repo docs link to commits and runs.
   - `notes:` From Dave's Jan 2, 2027 sprint request. No product code changes. Done Jan 2, 2027: docs in [2e903bb](https://github.com/DaveHomeAssist/garden-os/commit/2e903bb); six backlog rows closed from commit evidence; six new decision rows and two rewritten ones (see Conflicts and open decisions). Dec 26 camera branch [fdbb0d1](https://github.com/DaveHomeAssist/garden-os/commit/fdbb0d1) reviewed: nothing landed, branch kept, reasons in its Notion row. Docs only, so no tests were run.
 
-- [ ] **Q-034** — Show only real scoring factors in Painting's placement panel
-  - `status:` `claimed`
+- [x] **Q-034** — Show only real scoring factors in Painting's placement panel
+  - `status:` `done`
   - `claimed_by:` `claude:cloud`
   - `claimed_at:` `2027-01-02T04:25:38+00:00`
-  - `lease_until:` `2027-01-02T06:25:38+00:00`
-  - `branch_or_pr:` `main` (direct push)
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main` [c186d8e](https://github.com/DaveHomeAssist/garden-os/commit/c186d8eb80f41fdd1ac692a6ed95811dc95ea7f6)
   - `done_when:` "Why this placement" in Painting lists only factors `gos-suitability-core.js` returns, each once, scores are unchanged, a regression is on `main`, and the change is live.
-  - `notes:` From Dave's Jan 2, 2027 sprint request (issue 082). Display only; found by the Jan 1 daily report.
+  - `notes:` From Dave's Jan 2, 2027 sprint request (issue 082). Display only; found by the Jan 1 daily report. Done Jan 2, 2027: the panel lists Sun, Position and Season fit once each. Deployed in `0fa7adc`, which contains it; [Tests](https://github.com/DaveHomeAssist/garden-os/actions/runs/53248967381) and [Pages](https://github.com/DaveHomeAssist/garden-os/actions/runs/53248967258) passed. The new regression also passed on a local copy of the deploy build. The live page was not opened from the cloud container (host blocked).
 
 - [ ] **Q-037** — Give outer zone props solid footprints
   - `status:` `claimed`
