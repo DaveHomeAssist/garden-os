@@ -395,6 +395,15 @@
   - `done_when:` Each of the three backlog bugs is retested on current `main` at the filed sizes; any that still reproduces is fixed with a regression test, and its backlog row carries the evidence.
   - `notes:` From Dave's Jan 2, 2027 sprint request. Q-002, Q-003 and Q-004 record these as fixed in December; the backlog rows were never closed. Does not touch PR #150.
 
+- [ ] **Q-033** — Add open and close sounds to Story Mode windows (issue 057)
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2027-01-02T04:17:08+00:00`
+  - `lease_until:` `2027-01-02T06:17:08+00:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` Journal, story log, gardener profile and the other Story Mode windows play one soft sound when opened and one when closed, mute and volume settings still apply, with regressions, and the change is live.
+  - `notes:` Dave's Jan 1, 2027 sprint. GitHub issue [#42](https://github.com/DaveHomeAssist/garden-os/issues/42).
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
