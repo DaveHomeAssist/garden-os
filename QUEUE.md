@@ -396,14 +396,14 @@
   - `done_when:` Each of the three backlog bugs is retested on current `main` at the filed sizes; any that still reproduces is fixed with a regression test, and its backlog row carries the evidence.
   - `notes:` From Dave's Jan 2, 2027 sprint request. Q-002, Q-003 and Q-004 record these as fixed in December; the backlog rows were never closed. Does not touch PR #150.
 
-- [ ] **Q-033** — Add open and close sounds to Story Mode windows (issue 057)
-  - `status:` `claimed`
+- [x] **Q-033** — Add open and close sounds to Story Mode windows (issue 057)
+  - `status:` `done`
   - `claimed_by:` `claude:cloud`
   - `claimed_at:` `2027-01-02T04:17:08+00:00`
   - `lease_until:` `2027-01-02T06:17:08+00:00`
-  - `branch_or_pr:` `main` (direct push)
+  - `branch_or_pr:` `main` [d8232f3](https://github.com/DaveHomeAssist/garden-os/commit/d8232f3a7ca04283eabd9df4c97a726b072121a3)
   - `done_when:` Journal, story log, gardener profile and the other Story Mode windows play one soft sound when opened and one when closed, mute and volume settings still apply, with regressions, and the change is live.
-  - `notes:` Dave's Jan 1, 2027 sprint. GitHub issue [#42](https://github.com/DaveHomeAssist/garden-os/issues/42).
+  - `notes:` Dave's Jan 1, 2027 sprint. GitHub issue [#42](https://github.com/DaveHomeAssist/garden-os/issues/42). Done Jan 2, 2027 UTC. `window-sounds.js` plays one sound per window change. npm test 1723 tests, build and verify-all passed (GPU screenshot gates skipped, as on hosted CI); 19 browser steps each played exactly one sound. Deployed with 0fa7adc: [Tests](https://github.com/DaveHomeAssist/garden-os/actions/runs/53248967381), [Pages](https://github.com/DaveHomeAssist/garden-os/actions/runs/53248967258). Not checked by ear or on a phone.
 
 - [x] **Q-032** — Draw the gardener in the remaining outer zones
   - `status:` `done`
