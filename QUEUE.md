@@ -432,6 +432,15 @@
   - `done_when:` "Why this placement" in Painting lists only factors `gos-suitability-core.js` returns, each once, scores are unchanged, a regression is on `main`, and the change is live.
   - `notes:` From Dave's Jan 2, 2027 sprint request (issue 082). Display only; found by the Jan 1 daily report.
 
+- [ ] **Q-037** — Give outer zone props solid footprints
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2027-01-02T04:47:47+00:00`
+  - `lease_until:` `2027-01-02T06:47:47+00:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` The gardener walks around the large props in all six outer zones and is never hidden inside a stall; every exit, forage spot, neighbour, quest site, stall, spawn and minimap destination stays reachable; a save standing inside a prop gets out; with regression tests, and the change is live.
+  - `notes:` Follow-up from Q-032 in Dave's Jan 2, 2027 sprint (issue 086). Camera behavior stays as it is.
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
