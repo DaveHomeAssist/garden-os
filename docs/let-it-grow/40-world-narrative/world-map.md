@@ -2,7 +2,7 @@
 
 Status: BUILT. Written 2026-12-22 by Grow Light (queue Q-010) from `main` at
 `bea47e1`. Every table below is generated from `specs/WORLD_MAP.json`
-(version 1, last updated 2026-12-06) and checked against the code
+(version 1, last updated 2027-01-02) and checked against the code
 named in each section. The proposed Oaklyn layout is in
 [oaklyn-world-plan.md](oaklyn-world-plan.md); this page describes only what is
 in the game today, and marks plan items as PROPOSED where it mentions them.
@@ -39,6 +39,12 @@ docs. This page names no house numbers.
 | Festival Grounds | `festival_grounds` | festive |  | Event: a festival is running | x -12..12, z -12..12 | (0, 10) | `village` |
 | Market Square | `market_square` | urban |  | Skill: social level 2 | x -8..8, z -6..6 | (0, 5) | `village` |
 | The Village | `village` | town | yes | Open | x -50..41, z -29..41 | (-18.46, 14.18) | `player_plot`, `meadow`, `forest_edge`, `market_square`, `festival_grounds` |
+
+Solid props come from `zones.<id>.blockers`: one x/z rectangle for each drawn
+prop big enough to hide the gardener (stalls, trees, boulders, tables). The
+Village takes its footprints from the placement layout instead. A prop added to
+or moved in an outer zone scene needs its rectangle updated too;
+`story-mode/src/scene/zones/zone-footprints.test.js` fails when they disagree.
 
 Gate rules come from `zones.<id>.gate` and are read by `evaluateZoneAccess`
 (`story-mode/src/scene/zone-manager.js`), which builds its gate table from

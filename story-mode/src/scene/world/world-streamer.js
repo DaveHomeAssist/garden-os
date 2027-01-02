@@ -45,7 +45,8 @@ export function isSeamlessEnabled(env = globalThis) {
 
 /**
  * Chunks that join the Village frame through a seam, with world rect, offset
- * and that seam: [{ zoneId, offset, rect, seam }].
+ * that seam, and the zone's solid props at their world spots:
+ * [{ zoneId, offset, rect, seam, props }].
  */
 export function getSeamlessChunks(worldMap = WORLD_MAP) {
   const rects = getWorldRects(worldMap);
@@ -57,6 +58,13 @@ export function getSeamlessChunks(worldMap = WORLD_MAP) {
       offset: { x: chunks[seam.to].offset.x, z: chunks[seam.to].offset.z },
       rect: { ...rects[seam.to] },
       seam: { ...seam },
+      props: (worldMap.zones?.[seam.to]?.blockers ?? []).map((b) => ({
+        id: `prop:${seam.to}:${b.id}`,
+        minX: b.minX + chunks[seam.to].offset.x,
+        maxX: b.maxX + chunks[seam.to].offset.x,
+        minZ: b.minZ + chunks[seam.to].offset.z,
+        maxZ: b.maxZ + chunks[seam.to].offset.z,
+      })),
     }));
 }
 
@@ -95,7 +103,7 @@ function sideOf(seam, rect) {
  * open only across the corridor. No engine change: simulation-core keeps one
  * bounds clamp and a blocker list.
  *
- * chunks: [{ zoneId, rect, seam }]
+ * chunks: [{ zoneId, rect, seam, props }] (props: the zone's own solid footprints)
  */
 export function buildWorldMovement({ baseBounds, baseBlockers = [], chunks = [], wallDepth = SEAM_WALL_DEPTH }) {
   const rects = [baseBounds, ...chunks.map((c) => c.rect)];
@@ -126,6 +134,8 @@ export function buildWorldMovement({ baseBounds, baseBlockers = [], chunks = [],
       }
     }
   }
+
+  chunks.forEach(({ props = [] }) => blockers.push(...props.map((b) => ({ ...b }))));
 
   // Seam walls: the shared edge minus the corridor, wallDepth deep on the chunk side.
   chunks.forEach(({ zoneId, rect, seam }) => {
@@ -382,7 +392,7 @@ export function createWorldStreamer({
     refreshAccess: () => refreshAccess(true),
     isAllowed: (zoneId) => Boolean(slots.find((s) => s.zoneId === zoneId)?.allowed),
     getLoaded: () => slots.filter((s) => s.state === 'ready').map((s) => ({
-      zoneId: s.zoneId, rect: { ...s.rect }, offset: { ...s.offset }, seam: { ...s.seam }, chunk: s.chunk,
+      zoneId: s.zoneId, rect: { ...s.rect }, offset: { ...s.offset }, seam: { ...s.seam }, props: s.props, chunk: s.chunk,
     })),
     getChunk: (zoneId) => slots.find((s) => s.zoneId === zoneId && s.state === 'ready')?.chunk ?? null,
     /** buildMs: synchronous build on its own task; prepareMs: wall time until shaders were ready. */

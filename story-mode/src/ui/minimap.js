@@ -259,9 +259,9 @@ export function buildMinimapSceneData(zoneId, {
 
   // Blockers are not all buildings: tree trunks drew as brown house squares
   // and the gate posts as two more (backlog: minimap inconsistencies).
-  // Trees become green dots; gate posts are part of the exit marker.
+  // Trees and bushes become green dots; gate posts are part of the exit marker.
   const blockerList = zoneDef?.blockers ?? [];
-  const isTree = (blocker) => /^tree[_-]/.test(blocker.id ?? '');
+  const isTree = (blocker) => /^(tree|bush)[_-]/.test(blocker.id ?? '');
   const isGatePost = (blocker) => /^gate[_-]?post/.test(blocker.id ?? '');
   const buildings = blockerList.filter((blocker) => !isTree(blocker) && !isGatePost(blocker)).map((blocker) => ({
     id: blocker.id ?? null,

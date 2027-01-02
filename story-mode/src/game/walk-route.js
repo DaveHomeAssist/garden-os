@@ -60,14 +60,17 @@ function inBounds(point, bounds) {
 
 /**
  * Waypoints from start to goal (goal included, start excluded). Falls back to
- * [goal] when the straight line is clear or no route exists.
+ * [goal] when the straight line is clear or no route exists. A goal inside a
+ * blocker (the middle of a stall) is used from its edge: that blocker is left
+ * out, so the route still goes round everything else on the way.
  * @param {{x:number,z:number}} start
  * @param {{x:number,z:number}} goal
  * @param {Array<{minX:number,maxX:number,minZ:number,maxZ:number,rotationY?:number}>} blockers
  * @param {{ clearance?: number, bounds?: object }} [options]
  */
 export function planWalkRoute(start, goal, blockers = [], { clearance = 0.3, bounds = null } = {}) {
-  const rects = blockers.filter((b) => !b.rotationY).map((b) => inflate(b, clearance));
+  const rects = blockers.filter((b) => !b.rotationY).map((b) => inflate(b, clearance))
+    .filter((r) => !insideAny(goal, [r]));
   // Test against slightly smaller rects so paths may hug the inflated corners.
   const solid = rects.map((r) => ({ minX: r.minX + 0.01, maxX: r.maxX - 0.01, minZ: r.minZ + 0.01, maxZ: r.maxZ - 0.01 }));
   const clear = (a, b) => !solid.some((r) => segmentHitsRect(a, b, r));
@@ -110,4 +113,16 @@ export function planWalkRoute(start, goal, blockers = [], { clearance = 0.3, bou
   const route = [];
   for (let v = 1; v > 0; v = prev[v]) route.unshift({ x: nodes[v].x, z: nodes[v].z });
   return route;
+}
+
+/**
+ * How close a walk to an interactable has to get. A solid one (a market stall)
+ * is used from its edge, so its whole use radius counts; stopping only near the
+ * middle would leave the gardener pushing against the counter.
+ */
+export function interactableArriveRadius(entry, blockers = []) {
+  const radius = entry.radius ?? 0.8;
+  const { x, z } = entry.position;
+  const solid = blockers.some((b) => !b.rotationY && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
+  return Math.max(solid ? radius * 0.95 : Math.min(radius * 0.8, 1.0), 0.5);
 }

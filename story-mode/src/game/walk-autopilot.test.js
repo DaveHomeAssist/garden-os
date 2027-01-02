@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createWalkAutopilot, nearestPointOutsideBlockers } from './walk-autopilot.js';
+import { createWalkAutopilot, nearestPointOutsideBlockers, standBesideBlocker } from './walk-autopilot.js';
 
 function createHarness({ position = { x: 0, y: 0, z: 0 }, zone = 'player_plot' } = {}) {
   const state = { position: { ...position }, zone };
@@ -159,5 +159,29 @@ describe('nearestPointOutsideBlockers', () => {
 
   it('handles no blockers', () => {
     expect(nearestPointOutsideBlockers(1, 2, [], 0.25)).toEqual({ x: 1, z: 2 });
+  });
+});
+
+describe('standBesideBlocker', () => {
+  const STALL = { minX: 2.8, maxX: 5.2, minZ: -3.8, maxZ: -2.2 };
+  const bounds = { minX: -8, maxX: 8, minZ: -6, maxZ: 6 };
+
+  it('picks the side facing the walker, not the side nearest the click', () => {
+    const click = { x: 4, z: -3.2 };
+    expect(standBesideBlocker(click, { x: 4, z: 5 }, [STALL], 0.25, bounds)).toEqual({ x: 4, z: -1.9500000000000002 });
+    expect(standBesideBlocker(click, { x: 4, z: -6 }, [STALL], 0.25, bounds).z).toBeCloseTo(-4.05);
+    expect(standBesideBlocker(click, { x: 8, z: -3.2 }, [STALL], 0.25, bounds).x).toBeCloseTo(5.45);
+  });
+
+  it('skips a side that is taken or out of bounds', () => {
+    const crate = { minX: 3, maxX: 5, minZ: -2.2, maxZ: -1 };
+    const spot = standBesideBlocker({ x: 4, z: -3 }, { x: 4, z: 5 }, [STALL, crate], 0.25, { ...bounds, minZ: -4 });
+    expect(Math.abs(spot.x - 4)).toBeCloseTo(1.45);
+    expect(spot.z).toBe(-3);
+  });
+
+  it('leaves open ground alone and pushes a near miss off the edge', () => {
+    expect(standBesideBlocker({ x: 0, z: 3 }, { x: 4, z: 5 }, [STALL], 0.25, bounds)).toEqual({ x: 0, z: 3 });
+    expect(standBesideBlocker({ x: 4, z: -3.9 }, { x: 4, z: 5 }, [STALL], 0.25, bounds).z).toBeCloseTo(-4.05);
   });
 });

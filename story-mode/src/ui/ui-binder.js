@@ -24,13 +24,13 @@ import { InteractionSystem } from '../game/interaction.js';
 import { createInteractionPrompt } from './interaction-prompt.js';
 import { bedCellPromptsEnabled, proximityInteractionsEnabled, shouldShowProximityPrompt } from './proximity-prompt-gate.js';
 import { createWorldContextMenu } from './context-menu.js';
-import { createWalkAutopilot, nearestPointOutsideBlockers } from '../game/walk-autopilot.js';
+import { createWalkAutopilot, nearestPointOutsideBlockers, standBesideBlocker } from '../game/walk-autopilot.js';
 import { createWorldGuides, raycastGroundPlane } from '../scene/world-guides.js';
 import { cameraRelativeInput } from '../scene/village/follow-camera.js';
 import { bindFollowOrbit } from '../scene/camera-feel.js';
 import { createWayfindingChip } from './wayfinding-hud.js';
 import { pointerPoint, siteForRequirement, zoneDisplayName } from './wayfinding.js';
-import { planWalkRoute } from '../game/walk-route.js';
+import { interactableArriveRadius, planWalkRoute } from '../game/walk-route.js';
 import { ToolHUD } from './tool-hud.js';
 import { createTouchStick } from './touch-stick.js';
 import { createTouchControls } from '../input/touch-controls.js';
@@ -2660,14 +2660,18 @@ function bindUI({
         return;
       }
     } else {
-      const walkable = clampToZoneBounds(standableWalkPoint(spot.x, spot.z));
+      const zoneId = getCurrentZoneId();
+      const player = playerController.getState()?.position ?? spot;
+      const walkable = clampToZoneBounds(
+        standBesideBlocker(spot, player, movementBlockersFor(zoneId), WALK_CLEARANCE, movementBoundsFor(zoneId)),
+      );
       queueRoutedWalk({ x: walkable.x, z: walkable.z, radius: 0.12, reportBlocked: true });
     }
     playSfx('ui_click');
   }
 
   function walkToInteractable(entry, source = 'tap') {
-    const radius = entry.type === 'cell' ? BED_CELL_ARRIVE_RADIUS : Math.max(Math.min((entry.radius ?? 0.8) * 0.8, 1.0), 0.5);
+    const radius = entry.type === 'cell' ? BED_CELL_ARRIVE_RADIUS : interactableArriveRadius(entry, movementBlockersFor(getCurrentZoneId()));
     const target = entry.position;
     queueRoutedWalk({
       x: target.x,

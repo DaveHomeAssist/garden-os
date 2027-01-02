@@ -112,6 +112,13 @@ describe('minimap matches the zone (backlog: minimap inconsistencies)', () => {
     expect(data.trees).toEqual([]);
   });
 
+  it('draws outer zone trees and bushes as green dots, and stalls as buildings', () => {
+    expect(buildMinimapSceneData('forest_edge').trees).toHaveLength(8);
+    expect(buildMinimapSceneData('riverside').trees).toHaveLength(3);
+    expect(buildMinimapSceneData('riverside').buildings).toEqual([]);
+    expect(buildMinimapSceneData('market_square').buildings.map((b) => b.id)).toContain('stall_seeds');
+  });
+
   it('turns live forage spots into markers and drops spots with no position', () => {
     const markers = forageSpotMarkers([
       { id: 'a', position: { x: 1, z: 2 }, available: true },

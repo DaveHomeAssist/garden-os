@@ -36,6 +36,8 @@ import { createTriggerTracker } from './village-triggers.js';
 import { createFollowRig, dampFactor, resolveFollowFrame, segmentHitsOrientedBox, treeInViewCorridor } from './follow-camera.js';
 import { headingFollowWanted as headingFollowWantedShared } from '../camera-feel.js';
 import { buildWalkGrid, findPath, createPathWalker, hasLineOfSight } from '../../game/village-path.js';
+import { cameraSideOf, standBesideBlocker } from '../../game/walk-autopilot.js';
+import { PLAYER_RADIUS, circleIntersectsRect } from '../../engine/simulation-core.js';
 import { createWalkTargetRing } from './walk-target-ring.js';
 import { resolveArtQuality, getArtQualityPreset } from '../yard-art/art-quality.js';
 import { resizeShadowMap } from '../yard-art/art-quality-governor.js';
@@ -1089,6 +1091,11 @@ export function createVillageScene({
           const pt = seamTrailPoints(seam, b)[0];
           pose = { ...pose, x: pt[0], z: pt[1] };
         }
+      }
+      // A save made before a chunk's props were solid can stand inside one.
+      const props = move.blockers.filter((bl) => String(bl.id ?? '').startsWith('prop:'));
+      if (props.some((bl) => circleIntersectsRect(pose.x, pose.z, PLAYER_RADIUS, bl))) {
+        pose = { ...pose, ...standBesideBlocker(pose, cameraSideOf(pose), props, PLAYER_RADIUS + 0.07) };
       }
     }
     walker.clear();

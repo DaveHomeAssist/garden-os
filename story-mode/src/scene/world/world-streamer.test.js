@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import WORLD_MAP from 'specs/WORLD_MAP.json';
 import {
   LOAD_RADIUS,
   SEAM_LOCKOUT_MS,
@@ -52,7 +53,7 @@ describe('buildWorldMovement', () => {
     const { bounds, blockers } = buildWorldMovement({ baseBounds: VILLAGE, chunks: [MEADOW] });
     expect(bounds).toEqual({ minX: -50, maxX: 61, minZ: -29, maxZ: 41 });
     // Corridor z -5..3 is open on both sides of the line.
-    for (const z of [-4.5, -1, 2.5]) {
+    for (const z of [-2.5, -1, 2.5]) {
       for (const x of [40.5, 41.5, 42.5, 50]) expect(blocked({ x, z }, blockers)).toBe(false);
     }
     // Hedge walls on the Meadow side outside the corridor.
@@ -66,6 +67,16 @@ describe('buildWorldMovement', () => {
     // The Village is untouched.
     expect(blocked({ x: 30, z: 30 }, blockers)).toBe(false);
     expect(blockers.filter((b) => b.id.startsWith('seam:'))).toHaveLength(2);
+  });
+
+  it('keeps the chunk\'s own props solid at their world spots', () => {
+    const { blockers } = buildWorldMovement({ baseBounds: VILLAGE, chunks: [MEADOW] });
+    const props = blockers.filter((b) => b.id.startsWith('prop:'));
+    expect(props).toHaveLength(WORLD_MAP.zones.meadow.blockers.length);
+    for (const b of WORLD_MAP.zones.meadow.blockers) {
+      const middle = toChunkWorld({ x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 }, MEADOW.offset);
+      expect(blocked(middle, props)).toBe(true);
+    }
   });
 });
 

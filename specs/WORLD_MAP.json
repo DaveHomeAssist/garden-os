@@ -2,7 +2,7 @@
   "$schema": "garden-os-world-map-v1",
   "version": 1,
   "description": "World map for Let It Grow. The Village is the town. Your Garden links to it by the yard session, and the Meadow, Forest Edge, Market and Festival Grounds open from the Village street.",
-  "lastUpdated": "2026-12-06",
+  "lastUpdated": "2027-01-02",
   "zones": {
     "player_plot": {
       "id": "player_plot",
@@ -69,6 +69,11 @@
       },
       "features": ["wildflower_field", "herb_patch", "rock_pile"],
       "bounds": { "minX": -10, "maxX": 10, "minZ": -10, "maxZ": 10 },
+      "blockers": [
+        { "id": "boulder_southeast", "minX": 6.5, "maxX": 7.5, "minZ": 7.5, "maxZ": 8.5 },
+        { "id": "boulder_west", "minX": -8.6, "maxX": -7.4, "minZ": -3.6, "maxZ": -2.4 },
+        { "id": "boulder_south", "minX": 1.6, "maxX": 2.4, "minZ": 4.6, "maxZ": 5.4 }
+      ],
       "spawnPoint": { "x": -8, "z": 0 },
       "exitPoints": [
         { "edge": "west", "position": { "x": -9.5, "z": 0 }, "destination": "village", "spawnPoint": { "x": -5.5, "z": 5.4 } },
@@ -118,6 +123,11 @@
       },
       "features": ["fishing_pond", "reed_bed", "driftwood_pile"],
       "bounds": { "minX": -8, "maxX": 8, "minZ": -12, "maxZ": 12 },
+      "blockers": [
+        { "id": "bush_east", "minX": 5.4, "maxX": 6.6, "minZ": 4.4, "maxZ": 5.6 },
+        { "id": "bush_west", "minX": -6.6, "maxX": -5.4, "minZ": 3.4, "maxZ": 4.6 },
+        { "id": "bush_south", "minX": 2.4, "maxX": 3.6, "minZ": 6.4, "maxZ": 7.6 }
+      ],
       "spawnPoint": { "x": -6, "z": 0 },
       "exitPoints": [
         { "edge": "west", "position": { "x": -8.5, "z": 0 }, "destination": "meadow", "spawnPoint": { "x": 8, "z": 0 } }
@@ -166,6 +176,17 @@
       },
       "features": ["mushroom_logs", "berry_bushes", "shade_garden"],
       "bounds": { "minX": -10, "maxX": 10, "minZ": -10, "maxZ": 10 },
+      "blockers": [
+        { "id": "tree_1", "minX": -6.45, "maxX": -5.55, "minZ": -6.45, "maxZ": -5.55 },
+        { "id": "tree_2", "minX": -3.45, "maxX": -2.55, "minZ": -4.45, "maxZ": -3.55 },
+        { "id": "tree_3", "minX": -0.45, "maxX": 0.45, "minZ": -7.45, "maxZ": -6.55 },
+        { "id": "tree_4", "minX": 2.55, "maxX": 3.45, "minZ": -5.45, "maxZ": -4.55 },
+        { "id": "tree_5", "minX": 5.55, "maxX": 6.45, "minZ": -6.45, "maxZ": -5.55 },
+        { "id": "tree_6", "minX": -5.45, "maxX": -4.55, "minZ": 3.55, "maxZ": 4.45 },
+        { "id": "tree_7", "minX": 1.55, "maxX": 2.45, "minZ": 5.55, "maxZ": 6.45 },
+        { "id": "tree_8", "minX": 6.55, "maxX": 7.45, "minZ": 2.55, "maxZ": 3.45 },
+        { "id": "fallen_log", "minX": 1.75, "maxX": 4.25, "minZ": -0.28, "maxZ": 0.28 }
+      ],
       "spawnPoint": { "x": 8, "z": 0 },
       "exitPoints": [
         { "edge": "east", "position": { "x": 8.5, "z": 0 }, "destination": "village", "spawnPoint": { "x": -20, "z": 5.4 } },
@@ -217,6 +238,12 @@
       },
       "features": ["heated_beds", "seed_vendor", "climate_control"],
       "bounds": { "minX": -6, "maxX": 6, "minZ": -8, "maxZ": 8 },
+      "blockers": [
+        { "id": "growing_table_west", "minX": -4.25, "maxX": -0.75, "minZ": -0.7, "maxZ": 0.7 },
+        { "id": "growing_table_east", "minX": 0.75, "maxX": 4.25, "minZ": -0.7, "maxZ": 0.7 },
+        { "id": "water_barrel", "minX": -4.45, "maxX": -3.55, "minZ": -3.95, "maxZ": -3.05 },
+        { "id": "seed_vendor", "minX": -3.45, "maxX": -1.55, "minZ": -4.85, "maxZ": -3.85 }
+      ],
       "spawnPoint": { "x": 0, "z": 6 },
       "exitPoints": [
         { "edge": "north", "position": { "x": 0, "z": 7.5 }, "destination": "forest_edge", "spawnPoint": { "x": 0, "z": -8 } }
@@ -263,6 +290,15 @@
       },
       "features": ["main_stage", "market_stalls", "activity_booths"],
       "bounds": { "minX": -12, "maxX": 12, "minZ": -12, "maxZ": 12 },
+      "blockers": [
+        { "id": "stage", "minX": -2.5, "maxX": 2.5, "minZ": -7.5, "maxZ": -4.5 },
+        { "id": "hay_bale_west", "minX": -2.6, "maxX": -1.4, "minZ": 1.6, "maxZ": 2.4 },
+        { "id": "hay_bale_east", "minX": 1.4, "maxX": 2.6, "minZ": 1.6, "maxZ": 2.4 },
+        { "id": "hay_bale_south", "minX": -0.6, "maxX": 0.6, "minZ": 3.1, "maxZ": 3.9 },
+        { "id": "steward_stall", "minX": 4.1, "maxX": 5.9, "minZ": -3.6, "maxZ": -2.4 },
+        { "id": "festival_booth_a", "minX": -4.8, "maxX": -3.2, "minZ": -5.15, "maxZ": -4.25 },
+        { "id": "festival_booth_b", "minX": 3.2, "maxX": 4.8, "minZ": -5.15, "maxZ": -4.25 }
+      ],
       "spawnPoint": { "x": 0, "z": 10 },
       "exitPoints": [
         { "edge": "south", "position": { "x": 0, "z": -11.5 }, "destination": "village", "spawnPoint": { "x": -9, "z": -1.2, "facing": 0 } }
@@ -311,6 +347,14 @@
       },
       "features": ["seed_exchange", "tool_vendor", "notice_board"],
       "bounds": { "minX": -8, "maxX": 8, "minZ": -6, "maxZ": 6 },
+      "blockers": [
+        { "id": "stall_seeds", "minX": -5.2, "maxX": -2.8, "minZ": -3.8, "maxZ": -2.2 },
+        { "id": "stall_tools", "minX": 2.8, "maxX": 5.2, "minZ": -3.8, "maxZ": -2.2 },
+        { "id": "stall_recipes", "minX": -5.2, "maxX": -2.8, "minZ": 2.2, "maxZ": 3.8 },
+        { "id": "stall_general", "minX": 2.8, "maxX": 5.2, "minZ": 2.2, "maxZ": 3.8 },
+        { "id": "fountain", "minX": -1.25, "maxX": 1.25, "minZ": -1.25, "maxZ": 1.25 },
+        { "id": "market_notice_board", "minX": -0.55, "maxX": 0.55, "minZ": -4.08, "maxZ": -3.92 }
+      ],
       "spawnPoint": { "x": 0, "z": 5 },
       "exitPoints": [
         { "edge": "north", "position": { "x": 0, "z": 5.5 }, "destination": "village", "spawnPoint": { "x": -14, "z": -3 } }

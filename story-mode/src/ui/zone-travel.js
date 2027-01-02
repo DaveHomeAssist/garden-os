@@ -2,6 +2,7 @@ import WORLD_MAP from 'specs/WORLD_MAP.json';
 
 import { PLAYER_RADIUS, circleIntersectsRect } from '../engine/simulation-core.js';
 import { Actions } from '../game/store.js';
+import { cameraSideOf, standBesideBlocker } from '../game/walk-autopilot.js';
 import { getZoneExitPoints } from '../scene/zones/world-zone-contract.js';
 import { VILLAGE_ZONE_ID, getVillageLayout } from '../scene/village/village-layout.js';
 import { getSeamlessChunks, toChunkLocal } from '../scene/world/world-streamer.js';
@@ -143,6 +144,19 @@ function resolveZoneSpawnPoint(fromZone, toZone) {
   return clonePosition(DEFAULT_ZONE_SPAWN_POINTS[toZone] ?? null);
 }
 
+// A save made before a prop was solid can stand inside it, where every step
+// collides. Move it to the open ground beside the prop, in view, or to the zone's own
+// spawn when there is none.
+function stepOutOfProps(zoneId, position) {
+  const blockers = getZoneMovementBlockers(zoneId);
+  const stuck = (p) => blockers.some((blocker) => circleIntersectsRect(p.x, p.z, PLAYER_RADIUS, blocker));
+  if (!stuck(position)) return position;
+  const bounds = getZoneMovementBounds(zoneId);
+  const spot = { ...position, ...standBesideBlocker(position, cameraSideOf(position), blockers, PLAYER_RADIUS + 0.07, bounds) };
+  const inside = spot.x >= bounds.minX && spot.x <= bounds.maxX && spot.z >= bounds.minZ && spot.z <= bounds.maxZ;
+  return inside && !stuck(spot) ? spot : clonePosition(DEFAULT_ZONE_SPAWN_POINTS[zoneId]);
+}
+
 function resolveSavedSpawnPoint(zoneId, position) {
   if (!position) return position;
   // A seamless walk saves world coordinates (Village frame). Fade travel into
@@ -153,10 +167,10 @@ function resolveSavedSpawnPoint(zoneId, position) {
     const { x, z } = position;
     const inLocal = local && x >= local.minX && x <= local.maxX && z >= local.minZ && z <= local.maxZ;
     const r = chunk.rect;
-    if (!inLocal && x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ) return toChunkLocal(position, chunk.offset);
-    return position;
+    const inWorld = !inLocal && x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
+    return stepOutOfProps(zoneId, inWorld ? toChunkLocal(position, chunk.offset) : position);
   }
-  if (zoneId !== 'player_plot') return position;
+  if (zoneId !== 'player_plot') return WORLD_MAP.zones?.[zoneId]?.blockers ? stepOutOfProps(zoneId, position) : position;
 
   const { x, z } = position;
   const bounds = getZoneMovementBounds(zoneId);

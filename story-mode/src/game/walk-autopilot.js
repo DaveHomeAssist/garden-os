@@ -72,6 +72,36 @@ export function nearestPointOutsideBlockers(x, z, blockers = [], clearance = 0.2
   return { x: px, z: pz };
 }
 
+/**
+ * Where to stand for a point in the middle of a prop: the side facing `toward`
+ * (the walker, or the camera), so the gardener does not end up hidden behind a
+ * stall. Sides that are out of bounds or taken by another blocker are skipped.
+ * Any other point is only pushed off the nearest edge.
+ */
+export function standBesideBlocker(point, toward, blockers = [], clearance = 0.25, bounds = null) {
+  const { x, z } = point;
+  const prop = blockers.find((b) => !b.rotationY && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
+  const nearest = () => nearestPointOutsideBlockers(x, z, blockers, clearance);
+  if (!prop) return nearest();
+  const free = (p) => {
+    const pushed = nearestPointOutsideBlockers(p.x, p.z, blockers, clearance);
+    return pushed.x === p.x && pushed.z === p.z
+      && (!bounds || (p.x >= bounds.minX && p.x <= bounds.maxX && p.z >= bounds.minZ && p.z <= bounds.maxZ));
+  };
+  const away = (p) => Math.hypot(p.x - toward.x, p.z - toward.z);
+  return [
+    { x, z: prop.maxZ + clearance },
+    { x, z: prop.minZ - clearance },
+    { x: prop.minX - clearance, z },
+    { x: prop.maxX + clearance, z },
+  ].filter(free).sort((a, b) => away(a) - away(b))[0] ?? nearest();
+}
+
+/** `toward` for a fresh view: zone cameras start on the +z side, looking in. */
+export function cameraSideOf(point) {
+  return { x: point.x, z: point.z + 100 };
+}
+
 const OVERSHOOT_ARRIVE_DISTANCE = 0.6;
 
 export function createWalkAutopilot({ getPosition, getZoneId = () => null, onUnreachable = null }) {

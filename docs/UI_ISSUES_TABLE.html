@@ -1294,7 +1294,7 @@
       "area": "Visual",
       "tool": "story-mode",
       "title": "The gardener was not drawn in five outer zones",
-      "fix": "The Meadow, Greenhouse, Forest Edge, Market Square and Riverside moved the camera but drew no gardener. All six outer zones now share one gardener (zone-player.js) that walks, turns and keeps the saved look. The streamed Meadow (?seamless=1) hides its own copy so only the Village gardener shows. Camera behavior is unchanged. Covered by zone-player.test.js. Still open: outer zones have no collision, so the gardener can walk through props and is hidden inside a Market Square stall after a minimap walk to it.",
+      "fix": "The Meadow, Greenhouse, Forest Edge, Market Square and Riverside moved the camera but drew no gardener. All six outer zones now share one gardener (zone-player.js) that walks, turns and keeps the saved look. The streamed Meadow (?seamless=1) hides its own copy so only the Village gardener shows. Camera behavior is unchanged. Covered by zone-player.test.js. Walking through props was fixed next, as issue 086.",
       "location": "story-mode/src/scene/zones/zone-player.js; story-mode/src/scene/world/chunk-adapter.js",
       "added": "2027-01-02",
       "resolved": "2027-01-02"
@@ -1308,6 +1308,18 @@
       "title": "Painting's placement panel showed values the scoring does not produce",
       "fix": "Why this placement printed a fixed Protection fit of 3 and the one position value twice, as Support fit and Access fit. It now lists Sun fit, Position fit and Season fit, each once, straight from gos-suitability-core.js, plus a Neighbors row with the points touching crops add or take away (Q-038). Scores are unchanged. Covered by tests/painting-placement-factors-regression.mjs.",
       "location": "garden-painting.html (CellBottomSheet)",
+      "added": "2027-01-02",
+      "resolved": "2027-01-02"
+    },
+    {
+      "id": "086",
+      "severity": "P2",
+      "status": "done",
+      "area": "Interaction",
+      "tool": "story-mode",
+      "title": "The gardener walked through outer zone props and hid inside market stalls",
+      "fix": "Large props in all six outer zones now have solid footprints in WORLD_MAP.json blockers. Walks route around them, a click on a prop stops at its edge, a stall opens from any side, and a save standing inside a prop resumes beside it. Grass, ferns, reeds, low planters, thin poles and the greenhouse glass stay open. The streamed Meadow (?seamless=1) uses the same footprints. Camera behavior is unchanged. Covered by zone-footprints.test.js, which compares the footprints with the drawn models.",
+      "location": "specs/WORLD_MAP.json; story-mode/src/ui/zone-travel.js; story-mode/src/game/walk-route.js; story-mode/src/scene/world/world-streamer.js; story-mode/src/scene/village/village-scene.js",
       "added": "2027-01-02",
       "resolved": "2027-01-02"
     }

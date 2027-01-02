@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { PLAYER_RADIUS, circleIntersectsRect } from '../../engine/simulation-core.js';
 import { ResourceTracker } from '../resource-tracker.js';
+import { createVillageScene } from '../village/village-scene.js';
 import { createFestivalGrounds } from './festival-grounds.js';
 import { createForestEdge } from './forest-edge.js';
 import { createGreenhouse } from './greenhouse.js';
@@ -119,5 +121,19 @@ describe('the streamed Meadow (?seamless=1)', () => {
     const gardeners = gardenersIn(chunk.root);
     expect(gardeners.filter((g) => g.visible)).toHaveLength(0);
     chunk.dispose();
+  });
+
+  it('restores a save standing inside a boulder to the ground beside it', () => {
+    const world = createSeamlessWorldOptions({ store, canEnter: () => true });
+    const village = createVillageScene({
+      renderer: null, quality: { tier: 'low', choice: 'low', source: 'test' }, overlayParent: null, loadProps: false, world,
+    });
+    const boulder = world.chunks.find((entry) => entry.zoneId === 'meadow').props[0];
+    village.setPlayerPose({ x: (boulder.minX + boulder.maxX) / 2, z: (boulder.minZ + boulder.maxZ) / 2, facingY: 0 });
+    const { x, z } = village.getPlayerPosition();
+    expect(circleIntersectsRect(x, z, PLAYER_RADIUS, boulder)).toBe(false);
+    expect(circleIntersectsRect(x, z, 1, boulder)).toBe(true);
+    expect(z).toBeGreaterThan(boulder.maxZ);
+    village.dispose();
   });
 });
