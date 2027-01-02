@@ -414,14 +414,14 @@
   - `done_when:` The gardener is drawn, walks and turns in the Meadow, Greenhouse, Forest Edge, Market Square and Riverside, the streamed Meadow still shows one gardener, with regression tests, and the change is live.
   - `notes:` From Dave's Jan 2, 2027 sprint request (issue 081). PR #146 drew the gardener in Festival Grounds only. Camera behavior is unchanged.
 
-- [ ] **Q-036** — Reconcile the queue, backlog, open decisions and repo docs with main
-  - `status:` `claimed`
+- [x] **Q-036** — Reconcile the queue, backlog, open decisions and repo docs with main
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-docs`
   - `claimed_at:` `2027-01-02T04:23:12+00:00`
-  - `lease_until:` `2027-01-02T06:23:12+00:00`
+  - `lease_until:` `none`
   - `branch_or_pr:` `main` (direct push, docs only)
   - `done_when:` The sprint baseline is recorded, stale queue and backlog rows match commit and test evidence, Dave's open decisions are multiple-choice rows in Notion, the Dec 26 camera branch has a per-change review, and stale repo docs link to commits and runs.
-  - `notes:` From Dave's Jan 2, 2027 sprint request. No product code changes.
+  - `notes:` From Dave's Jan 2, 2027 sprint request. No product code changes. Done Jan 2, 2027: docs in [2e903bb](https://github.com/DaveHomeAssist/garden-os/commit/2e903bb); six backlog rows closed from commit evidence; six new decision rows and two rewritten ones (see Conflicts and open decisions). Dec 26 camera branch [fdbb0d1](https://github.com/DaveHomeAssist/garden-os/commit/fdbb0d1) reviewed: nothing landed, branch kept, reasons in its Notion row. Docs only, so no tests were run.
 
 - [ ] **Q-034** — Show only real scoring factors in Painting's placement panel
   - `status:` `claimed`
