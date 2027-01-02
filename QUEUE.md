@@ -404,6 +404,15 @@
   - `done_when:` Journal, story log, gardener profile and the other Story Mode windows play one soft sound when opened and one when closed, mute and volume settings still apply, with regressions, and the change is live.
   - `notes:` Dave's Jan 1, 2027 sprint. GitHub issue [#42](https://github.com/DaveHomeAssist/garden-os/issues/42).
 
+- [ ] **Q-032** — Draw the gardener in the remaining outer zones
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2027-01-02T04:18:34+00:00`
+  - `lease_until:` `2027-01-02T06:18:34+00:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` The gardener is drawn, walks and turns in the Meadow, Greenhouse, Forest Edge, Market Square and Riverside, the streamed Meadow still shows one gardener, with regression tests, and the change is live.
+  - `notes:` From Dave's Jan 2, 2027 sprint request (issue 081). PR #146 drew the gardener in Festival Grounds only. Camera behavior is unchanged.
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
