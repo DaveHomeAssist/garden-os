@@ -215,13 +215,13 @@
   - `notes:` [e9ea036](https://github.com/DaveHomeAssist/garden-os/commit/e9ea0367717de030efb33e115b7f6e93b4b654ce), regression test added.
 
 - [ ] **DAYBREAK-cloudflare-session-allocation** — Daybreak follow-up (details in Notion)
-  - `status:` `claimed`
-  - `claimed_by:` `claude:cloud`
-  - `claimed_at:` `2027-01-02T04:11:17+00:00`
-  - `lease_until:` `2027-01-02T06:11:17+00:00`
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` The matching Notion row's done condition is met, with a regression test on `main`.
-  - `notes:` See `garden-os/DAYBREAK-cloudflare-session-allocation` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28.
+  - `notes:` See `garden-os/DAYBREAK-cloudflare-session-allocation` in DB, Agent Work Queue. This repository is public, so keep the finding's details out of this file. Added 2026-12-28. Claim released 2027-01-01, no code change merged: blocked on a decision from Dave, recorded in Notion.
 
 - [x] **DAYBREAK-concurrent-authority-actions** — Daybreak follow-up (details in Notion)
   - `status:` `done`
