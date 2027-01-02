@@ -2621,9 +2621,7 @@ function CellBottomSheet({
             {cell ? (
               <div style={{ marginTop: 7, background: T.panel, border: `1px solid ${T.borderSoft}`, borderRadius: 10, padding: '2px 10px' }}>
                 <FactorLine label="Sun fit" value={scoreDetail && scoreDetail.factors.sunFit} note={crop && crop.sun ? crop.sun + ' sun' : ''}/>
-                <FactorLine label="Support fit" value={scoreDetail && scoreDetail.factors.positionFit} note="position fit"/>
-                <FactorLine label="Access fit" value={scoreDetail && scoreDetail.factors.positionFit} note="reach and row"/>
-                <FactorLine label="Protection fit" value={3} note="neutral"/>
+                <FactorLine label="Position fit" value={scoreDetail && scoreDetail.factors.positionFit} note="height and reach"/>
                 <FactorLine label="Season fit" value={scoreDetail && scoreDetail.factors.seasonFit}/>
               </div>
             ) : (

@@ -1286,6 +1286,18 @@
       "location": "story-mode/src/scene/camera-controller.js; story-mode/src/scene/zones/zone-camera.js; story-mode/src/scene/village/village-scene.js; story-mode/src/input/input-manager.js; story-mode/src/input/touch-controls.js; story-mode/src/ui/ui-binder.js",
       "added": "2026-12-29",
       "resolved": "2026-12-30"
+    },
+    {
+      "id": "082",
+      "severity": "P3",
+      "status": "done",
+      "area": "Data",
+      "tool": "painting",
+      "title": "Painting's placement panel showed values the scoring does not produce",
+      "fix": "Why this placement printed a fixed Protection fit of 3 and the one position value twice, as Support fit and Access fit. It now lists Sun fit, Position fit and Season fit, each once, straight from gos-suitability-core.js. Scores are unchanged. Covered by tests/painting-placement-factors-regression.mjs.",
+      "location": "garden-painting.html (CellBottomSheet)",
+      "added": "2027-01-02",
+      "resolved": "2027-01-02"
     }
   ]
 }
