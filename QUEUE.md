@@ -441,6 +441,15 @@
   - `done_when:` The gardener walks around the large props in all six outer zones and is never hidden inside a stall; every exit, forage spot, neighbour, quest site, stall, spawn and minimap destination stays reachable; a save standing inside a prop gets out; with regression tests, and the change is live.
   - `notes:` Follow-up from Q-032 in Dave's Jan 2, 2027 sprint (issue 086). Camera behavior stays as it is.
 
+- [ ] **Q-038** — Show the neighbor bonus or penalty in Painting's placement panel
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2027-01-02T04:59:08+00:00`
+  - `lease_until:` `2027-01-02T06:59:08+00:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` "Why this placement" in Painting shows the neighbor adjustment the score uses, scores are unchanged, a regression covers bonus, penalty and no effect, and the change is live.
+  - `notes:` Follow-up to Q-034 (issue 082) in Dave's Jan 2, 2027 sprint. Display only.
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
