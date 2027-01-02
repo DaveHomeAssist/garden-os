@@ -11,7 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 - Drew the gardener in the Meadow, Greenhouse, Forest Edge, Market Square and Riverside in Story Mode, so you can see who you are walking there, as in the Village and Festival Grounds.
-- Fixed the "Why this placement" panel in Painting so it lists only what the score uses: one Position fit row replaces the matching Support fit and Access fit rows, and the made-up Protection fit row is gone. Scores are unchanged.
+- Fixed the "Why this placement" panel in Painting so it lists only what the score uses: one Position fit row replaces the matching Support fit and Access fit rows, and the made-up Protection fit row is gone. A new Neighbors row shows the points that touching crops add or take away. Scores are unchanged.
 - Added soft opening and closing sounds to every Story Mode window, including the pause menu, journal, story log, gardener profile, backpack, map and quest log. They follow the game's mute and sound effects volume.
 - Hid Village house, shop and shed roofs while the camera looks inside, so the cutaway shows the room instead of a flat roof slab, and brought the roof back when the cutaway ends.
 - Added town-kit detail to the Village models: roof overhang and trim, chimneys on some houses, window and door frames, porch steps, varied siding, plank lines on the compost bin, seed box and market stand, chamfered box edges, and lumpier hedges, keeping every footprint, trigger and collision the same.

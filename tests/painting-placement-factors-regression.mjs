@@ -16,14 +16,16 @@ const { chromium } = await import(pathToFileURL(playwrightPath).href);
 const core = createRequire(import.meta.url)('../gos-suitability-core.js');
 const baseUrl = (process.env.BASE_URL || 'http://127.0.0.1:8765').replace(/\/$/, '');
 
-// Two tall tomatoes with no neighbours: one on the wall row, one at the front.
-const planting = (cell) => ({
-  cell, cropId: 'tom', cropName: 'Tomato', cropIcon: 'To', cropColor: '#c8412a',
+// Tall tomatoes on the wall row and at the front, covering every neighbour case:
+// r0c0 touches basil (bonus), r2c1 touches another tomato (penalty), r0c4 none.
+const planting = (cell, cropId = 'tom') => ({
+  cell, cropId, cropName: cropId, cropIcon: 'Cr', cropColor: '#c8412a',
   plantedAt: '2026-04-01T12:00:00.000Z', plantedWeek: 14,
 });
 const fixture = {
-  schemaVersion: 1, revision: 0, id: 'factors-fixture', name: 'Factors Fixture', shape: '4x3',
-  sun: 'full', wallSide: 'back', painted: [planting('r0c0'), planting('r2c2')],
+  schemaVersion: 1, revision: 0, id: 'factors-fixture', name: 'Factors Fixture', shape: '5x3',
+  sun: 'full', wallSide: 'back', 
+  painted: [planting('r0c0'), planting('r0c1', 'bas'), planting('r0c4'), planting('r2c1'), planting('r2c2')],
   events: [], lastEdited: '2026-12-01T00:00:00.000Z', ruleVersion: null, seasonStart: 'standard',
 };
 
@@ -40,7 +42,11 @@ try {
   await page.goto(`${baseUrl}/garden-painting.html`, { waitUntil: 'networkidle' });
 
   const positions = [];
-  for (const [r, c] of [[0, 0], [2, 2]]) {
+  for (const [r, c, neighbors, adjacency] of [
+    [0, 0, ['bas'], '+0.6 pts · bonus'],
+    [2, 1, ['tom'], '-0.25 pts · penalty'],
+    [0, 4, [], '0 pts · no effect'],
+  ]) {
     await page.getByRole('button', { name: /^Details$/i }).first().click();
     await page.locator(`[data-cell="${r}-${c}"]`).first().click();
     const sheet = page.getByRole('dialog').filter({ hasText: 'WHY THIS PLACEMENT' });
@@ -50,14 +56,18 @@ try {
     assert.deepEqual(rows.map(([label]) => label), ['Sun fit', 'Position fit', 'Season fit'],
       `r${r}c${c}: the panel must list each factor the scoring returns once, and no others`);
     const shown = Object.fromEntries(rows);
-    const position = core.positionFit('tom', r, c, { rows: 3, cols: 4 }, fixture);
+    const position = core.positionFit('tom', r, c, { rows: 3, cols: 5 }, fixture);
     assert.equal(shown['Position fit'], Number(position.toFixed(1)));
     positions.push(position);
 
-    // The rows must account for the score in the header: no neighbours here, so
-    // only the core's neutral constant (3) joins them.
+    assert.equal(text.match(/^Neighbors\s*\n\s*(.+)$/m)?.[1], adjacency, `r${r}c${c}: neighbor row`);
+    const delta = core.adjacencyDelta('tom', neighbors);
+    assert.equal(parseFloat(adjacency), delta);
+
+    // The rows must account for the score in the header. Only the core's fixed
+    // neutral 3, the same for every cell, is not a row.
     const total = Number(text.match(/SCORE · ([\d.]+)\/10/)[1]);
-    const expected = ((shown['Sun fit'] * 2 + shown['Position fit'] + shown['Season fit'] + 3) / 5) * 2;
+    const expected = ((shown['Sun fit'] * 2 + shown['Position fit'] + shown['Season fit'] + 3) / 5) * 2 + delta;
     assert.ok(Math.abs(total - expected) <= 0.11, `r${r}c${c}: score ${total} does not follow from the rows (${expected})`);
 
     await sheet.getByRole('button', { name: 'Close', exact: true }).last().click();

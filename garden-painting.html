@@ -2323,7 +2323,13 @@ function CellToast({ toast, onUndo, onDismiss }) {
   );
 }
 
-function FactorLine({ label, value, note }) {
+// Neighbors add or subtract points on the 10-point score instead of rating 1-5.
+function neighborPoints(delta) {
+  const points = Math.round(delta * 100) / 100;
+  return (points > 0 ? '+' : '') + points + ' pts';
+}
+
+function FactorLine({ label, value, note, format }) {
   if (value == null) return null;
   return (
     <div style={{
@@ -2332,7 +2338,7 @@ function FactorLine({ label, value, note }) {
       fontFamily: T.fontSans, fontSize: 11.5, color: T.text,
     }}>
       <span>{label}</span>
-      <span style={{ color: T.textSoft, textAlign: 'right' }}>{Number(value).toFixed(1)}/5{note ? ' · ' + note : ''}</span>
+      <span style={{ color: T.textSoft, textAlign: 'right' }}>{format ? format(value) : Number(value).toFixed(1) + '/5'}{note ? ' · ' + note : ''}</span>
     </div>
   );
 }
@@ -2623,6 +2629,8 @@ function CellBottomSheet({
                 <FactorLine label="Sun fit" value={scoreDetail && scoreDetail.factors.sunFit} note={crop && crop.sun ? crop.sun + ' sun' : ''}/>
                 <FactorLine label="Position fit" value={scoreDetail && scoreDetail.factors.positionFit} note="height and reach"/>
                 <FactorLine label="Season fit" value={scoreDetail && scoreDetail.factors.seasonFit}/>
+                <FactorLine label="Neighbors" value={scoreDetail && scoreDetail.factors.adjacency} format={neighborPoints}
+                  note={!scoreDetail || !scoreDetail.factors.adjacency ? 'no effect' : scoreDetail.factors.adjacency > 0 ? 'bonus' : 'penalty'}/>
               </div>
             ) : (
               <div style={{ marginTop: 7, display: 'flex', flexDirection: 'column', gap: 7 }}>
