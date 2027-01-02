@@ -442,14 +442,14 @@
   - `done_when:` The gardener walks around the large props in all six outer zones and is never hidden inside a stall; every exit, forage spot, neighbour, quest site, stall, spawn and minimap destination stays reachable; a save standing inside a prop gets out; with regression tests, and the change is live.
   - `notes:` Follow-up from Q-032 in Dave's Jan 2, 2027 sprint (issue 086). Camera behavior stays as it is.
 
-- [ ] **Q-038** — Show the neighbor bonus or penalty in Painting's placement panel
-  - `status:` `claimed`
+- [x] **Q-038** — Show the neighbor bonus or penalty in Painting's placement panel
+  - `status:` `done`
   - `claimed_by:` `claude:cloud`
   - `claimed_at:` `2027-01-02T04:59:08+00:00`
-  - `lease_until:` `2027-01-02T06:59:08+00:00`
-  - `branch_or_pr:` `main` (direct push)
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main` [006a315](https://github.com/DaveHomeAssist/garden-os/commit/006a31540f5d1a929603822d1974366023251656)
   - `done_when:` "Why this placement" in Painting shows the neighbor adjustment the score uses, scores are unchanged, a regression covers bonus, penalty and no effect, and the change is live.
-  - `notes:` Follow-up to Q-034 (issue 082) in Dave's Jan 2, 2027 sprint. Display only.
+  - `notes:` Follow-up to Q-034 (issue 082) in Dave's Jan 2, 2027 sprint. Display only. Done Jan 2, 2027: a Neighbors row shows the points touching crops add or take away. [Tests](https://github.com/DaveHomeAssist/garden-os/actions/runs/53251649094) passed on `006a315`; its Pages run was superseded, and the deploy job for `bb8e34d`, which contains it, [succeeded](https://github.com/DaveHomeAssist/garden-os/actions/runs/53252330889) (the Story Mode smoke in that run was cancelled by the next push). The live page was not opened from the cloud container (host blocked).
 
 ## Conflicts and open decisions
 
