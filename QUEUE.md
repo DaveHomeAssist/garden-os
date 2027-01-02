@@ -433,14 +433,14 @@
   - `done_when:` "Why this placement" in Painting lists only factors `gos-suitability-core.js` returns, each once, scores are unchanged, a regression is on `main`, and the change is live.
   - `notes:` From Dave's Jan 2, 2027 sprint request (issue 082). Display only; found by the Jan 1 daily report. Done Jan 2, 2027: the panel lists Sun, Position and Season fit once each. Deployed in `0fa7adc`, which contains it; [Tests](https://github.com/DaveHomeAssist/garden-os/actions/runs/53248967381) and [Pages](https://github.com/DaveHomeAssist/garden-os/actions/runs/53248967258) passed. The new regression also passed on a local copy of the deploy build. The live page was not opened from the cloud container (host blocked).
 
-- [ ] **Q-037** — Give outer zone props solid footprints
-  - `status:` `claimed`
+- [x] **Q-037** — Give outer zone props solid footprints
+  - `status:` `done`
   - `claimed_by:` `claude:cloud`
   - `claimed_at:` `2027-01-02T04:47:47+00:00`
   - `lease_until:` `2027-01-02T06:47:47+00:00`
-  - `branch_or_pr:` `main` (direct push)
+  - `branch_or_pr:` `main` `bb8e34d`
   - `done_when:` The gardener walks around the large props in all six outer zones and is never hidden inside a stall; every exit, forage spot, neighbour, quest site, stall, spawn and minimap destination stays reachable; a save standing inside a prop gets out; with regression tests, and the change is live.
-  - `notes:` Follow-up from Q-032 in Dave's Jan 2, 2027 sprint (issue 086). Camera behavior stays as it is.
+  - `notes:` Follow-up from Q-032 in Dave's Jan 2, 2027 sprint (issue 086). Camera behavior is unchanged. Done Jan 2, 2027: footprints are in `specs/WORLD_MAP.json` `blockers`, checked against the drawn models by `zone-footprints.test.js`. npm test 1790 tests, build and verify-all passed (GPU screenshot gates skipped, as on hosted CI); 18 of 18 minimap walks and the 12 streamed Meadow checks passed locally. Tests run 53252330919 passed; the live smoke check passed in Pages run 53253215338, on the next commit `565720a`. Unchecked: these zones on the live site, a real phone.
 
 - [x] **Q-038** — Show the neighbor bonus or penalty in Painting's placement panel
   - `status:` `done`
