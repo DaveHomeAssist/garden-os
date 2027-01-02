@@ -4,6 +4,7 @@ import { makeForageSpotMesh } from './zone-interactables.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
 import { createZoneFollowCamera } from './zone-camera.js';
 import { zoneFollowCameraApi } from '../camera-feel.js';
+import { createZonePlayer } from './zone-player.js';
 
 const ZONE_DEF = {
   id: 'riverside', name: 'Riverside', biome: 'river',
@@ -84,15 +85,17 @@ export function createRiverside(store, tracker) {
 
   const hemi = scene.children.find(c => c.isHemisphereLight);
 
+  const player = createZonePlayer(store, tracker, ZONE_DEF.spawnPoint);
+  root.add(player.group);
+
   tracker.track(root);
-  let spawnPoint = { ...ZONE_DEF.spawnPoint }, playerPosition = { ...spawnPoint }, time = 0;
+  let time = 0;
   return {
     scene, camera, interactables, spawnPoints: { ...ZONE_DEF.spawnPoint }, zoneId: ZONE_DEF.id,
-    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; followCamera.snap(playerPosition); } },
+    setSpawnPoint(p) { if (p) { player.spawnAt(p); followCamera.snap(player.getPosition()); } },
     fitCamera(aspect) { followCamera.fit(aspect); },
     ...zoneFollowCameraApi(followCamera),
-    getPlayerPosition() { return { ...playerPosition }; },
-    setPlayerPosition(pos) { if (pos) playerPosition = { ...pos }; },
+    ...player.api,
     setSeason(season) {
       const s = season || 'spring';
       applyBase(this, s, ground, hemi, scene.fog);
@@ -100,7 +103,7 @@ export function createRiverside(store, tracker) {
       bm.color.setHex(SEASON_PALETTE.foliage[s]);
       gm.color.setHex(SEASON_PALETTE.foliage[s]);
     },
-    update(dt) { time += dt; water.position.y = 0.02 + Math.sin(time * 1.5) * 0.04; followCamera.update(dt, playerPosition); },
+    update(dt) { time += dt; water.position.y = 0.02 + Math.sin(time * 1.5) * 0.04; player.update(dt); followCamera.update(dt, player.getPosition()); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
     dispose() { tracker.disposeObject(root); },
   };

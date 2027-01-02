@@ -6,6 +6,7 @@ import { getQuestSitesForZone } from '../../data/quest-sites.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
 import { createZoneFollowCamera } from './zone-camera.js';
 import { zoneFollowCameraApi } from '../camera-feel.js';
+import { createZonePlayer } from './zone-player.js';
 // Greenhouse intentionally ignores external season — always warm and green inside.
 
 const ZONE_DEF = {
@@ -89,20 +90,21 @@ export function createGreenhouse(store, tracker) {
   // Quest sites (greenhouse planter for the warm-house crops)
   getQuestSitesForZone(ZONE_DEF.id).forEach((site) => root.add(makeQuestSiteMesh(site)));
 
+  const player = createZonePlayer(store, tracker, ZONE_DEF.spawnPoint);
+  root.add(player.group);
+
   tracker.track(root);
-  let spawnPoint = { ...ZONE_DEF.spawnPoint }, playerPosition = { ...spawnPoint };
   return {
     scene, camera, interactables, spawnPoints: { ...ZONE_DEF.spawnPoint }, zoneId: ZONE_DEF.id,
-    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; followCamera.snap(playerPosition); } },
+    setSpawnPoint(p) { if (p) { player.spawnAt(p); followCamera.snap(player.getPosition()); } },
     fitCamera(aspect) { followCamera.fit(aspect); },
     ...zoneFollowCameraApi(followCamera),
-    getPlayerPosition() { return { ...playerPosition }; },
-    setPlayerPosition(pos) { if (pos) playerPosition = { ...pos }; },
+    ...player.api,
     setSeason(/* season */) {
       // Greenhouse interior stays warm and green regardless of outdoor season.
       // Only subtle fog change to hint at exterior conditions.
     },
-    update(dt) { followCamera.update(dt, playerPosition); },
+    update(dt) { player.update(dt); followCamera.update(dt, player.getPosition()); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
     dispose() { tracker.disposeObject(root); },
   };

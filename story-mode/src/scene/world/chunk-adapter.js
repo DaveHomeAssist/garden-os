@@ -8,7 +8,8 @@
  * Also hidden, still freed with the chunk:
  *   - the zone's ground plane: the Village ground runs under every chunk, so a
  *     second plane would z-fight and draw a colour edge at the seam;
- *   - exit markers for the zones across a seam (that edge is walked now).
+ *   - exit markers for the zones across a seam (that edge is walked now);
+ *   - the zone's gardener: the Village draws the one that walks the whole world.
  */
 import * as THREE from 'three';
 
@@ -50,6 +51,11 @@ export function adaptZoneAsChunk(instance, {
       o.userData.hiddenByChunk = 'seam-exit';
     }
   });
+  const gardener = root.getObjectByName('player-character');
+  if (gardener) {
+    gardener.visible = false;
+    gardener.userData.hiddenByChunk = 'gardener';
+  }
   root.traverse((o) => { if (o.isMesh) o.castShadow = Boolean(castShadow && o.visible); });
   root.updateMatrixWorld(true);
 

@@ -1288,6 +1288,18 @@
       "resolved": "2026-12-30"
     },
     {
+      "id": "081",
+      "severity": "P2",
+      "status": "done",
+      "area": "Visual",
+      "tool": "story-mode",
+      "title": "The gardener was not drawn in five outer zones",
+      "fix": "The Meadow, Greenhouse, Forest Edge, Market Square and Riverside moved the camera but drew no gardener. All six outer zones now share one gardener (zone-player.js) that walks, turns and keeps the saved look. The streamed Meadow (?seamless=1) hides its own copy so only the Village gardener shows. Camera behavior is unchanged. Covered by zone-player.test.js. Still open: outer zones have no collision, so the gardener can walk through props and is hidden inside a Market Square stall after a minimap walk to it.",
+      "location": "story-mode/src/scene/zones/zone-player.js; story-mode/src/scene/world/chunk-adapter.js",
+      "added": "2027-01-02",
+      "resolved": "2027-01-02"
+    },
+    {
       "id": "082",
       "severity": "P3",
       "status": "done",

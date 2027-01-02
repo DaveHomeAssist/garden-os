@@ -7,6 +7,7 @@ import { createTradePanel } from '../../ui/trade-panel.js';
 import { getZoneExitPoints } from './world-zone-contract.js';
 import { createZoneFollowCamera } from './zone-camera.js';
 import { zoneFollowCameraApi } from '../camera-feel.js';
+import { createZonePlayer } from './zone-player.js';
 
 const ZONE_DEF = {
   id: 'market_square', name: 'Market Square', biome: 'town',
@@ -107,20 +108,21 @@ export function createMarketSquare(store, tracker) {
 
   const hemi = scene.children.find(c => c.isHemisphereLight);
 
+  const player = createZonePlayer(store, tracker, ZONE_DEF.spawnPoint);
+  root.add(player.group);
+
   tracker.track(root);
-  let spawnPoint = { ...ZONE_DEF.spawnPoint }, playerPosition = { ...spawnPoint };
   return {
     scene, camera, interactables, spawnPoints: { ...ZONE_DEF.spawnPoint }, zoneId: ZONE_DEF.id,
-    setSpawnPoint(p) { if (p) { spawnPoint = { ...p }; playerPosition = { ...p }; followCamera.snap(playerPosition); } },
+    setSpawnPoint(p) { if (p) { player.spawnAt(p); followCamera.snap(player.getPosition()); } },
     fitCamera(aspect) { followCamera.fit(aspect); },
     ...zoneFollowCameraApi(followCamera),
-    getPlayerPosition() { return { ...playerPosition }; },
-    setPlayerPosition(pos) { if (pos) playerPosition = { ...pos }; },
+    ...player.api,
     setSeason(season) {
       const s = season || 'spring';
       applyBase(this, s, ground, hemi, scene.fog);
     },
-    update(dt) { followCamera.update(dt, playerPosition); },
+    update(dt) { player.update(dt); followCamera.update(dt, player.getPosition()); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
     dispose() { tradePanel?.dispose(); tracker.disposeObject(root); },
   };

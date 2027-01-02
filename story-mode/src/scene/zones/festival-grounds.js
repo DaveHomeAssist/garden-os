@@ -6,9 +6,7 @@ import { getQuestSitesForZone } from '../../data/quest-sites.js';
 import { createTradePanel } from '../../ui/trade-panel.js';
 import { createZoneFollowCamera } from './zone-camera.js';
 import { zoneFollowCameraApi } from '../camera-feel.js';
-import { createPlayerCharacter } from '../player-character.js';
-
-const PLAYER_SCALE = 1.25;
+import { createZonePlayer } from './zone-player.js';
 
 const ZONE_DEF = {
   id: 'festival_grounds', name: 'Festival Grounds', biome: 'festival',
@@ -98,63 +96,23 @@ export function createFestivalGrounds(store, tracker) {
   });
   const hemi = scene.children.find(c => c.isHemisphereLight);
 
-  const player = createPlayerCharacter(tracker, store?.getState?.()?.campaign?.playerProfile ?? null);
-  player.group.scale.setScalar(PLAYER_SCALE);
+  const player = createZonePlayer(store, tracker, ZONE_DEF.spawnPoint);
   root.add(player.group);
 
   tracker.track(root);
-  let time = 0;
-  let spawnPoint = { ...ZONE_DEF.spawnPoint }, playerPosition = { ...spawnPoint };
-  let playerSnapshot = null;
-  const placePlayer = (snapshot = null, dt = 0) => {
-    const facing = snapshot?.facing ?? Math.PI;
-    player.update({
-      ...(snapshot ?? {}),
-      position: { x: playerPosition.x, y: 0, z: playerPosition.z },
-      facing,
-      moving: Boolean(snapshot?.moving),
-      speed: snapshot?.speed ?? 0,
-      time,
-    }, dt);
-  };
-  placePlayer();
   return {
     scene, camera, interactables, spawnPoints: { ...ZONE_DEF.spawnPoint }, zoneId: ZONE_DEF.id,
-    setSpawnPoint(p) {
-      if (!p) return;
-      spawnPoint = { ...p };
-      playerPosition = { ...p };
-      playerSnapshot = null;
-      followCamera.snap(playerPosition);
-      placePlayer();
-    },
+    setSpawnPoint(p) { if (p) { player.spawnAt(p); followCamera.snap(player.getPosition()); } },
     fitCamera(aspect) { followCamera.fit(aspect); },
     ...zoneFollowCameraApi(followCamera),
-    getPlayerPosition() { return { ...playerPosition }; },
-    setPlayerPosition(pos) {
-      if (!pos) return;
-      playerPosition = { x: pos.x, y: pos.y ?? 0, z: pos.z };
-      if (!playerSnapshot) placePlayer();
-    },
-    setPlayerState(snapshot) {
-      if (!snapshot?.position) return;
-      playerPosition = { x: snapshot.position.x, y: 0, z: snapshot.position.z };
-      playerSnapshot = snapshot;
-      placePlayer(snapshot);
-    },
-    setPlayerProfile(profile) { player.setProfile?.(profile); },
+    ...player.api,
     setSeason(season) {
       const s = season || 'spring';
       applyBase(this, s, ground, hemi, scene.fog);
       const intensity = s === 'winter' ? 1.4 : s === 'fall' ? 0.9 : 0.7;
       bulbs.forEach(b => { b.material.emissiveIntensity = intensity; });
     },
-    update(dt) {
-      time += dt;
-      if (playerSnapshot) placePlayer(playerSnapshot, dt);
-      else placePlayer(null, dt);
-      followCamera.update(dt, playerPosition);
-    },
+    update(dt) { player.update(dt); followCamera.update(dt, player.getPosition()); },
     registerInteractables(r) { if (typeof r === 'function') interactables.forEach((e) => r(e)); },
     dispose() { tradePanel?.dispose(); tracker.disposeObject(root); },
   };
