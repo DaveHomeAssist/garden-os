@@ -10,6 +10,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 
 ## [Unreleased]
 
+- Added soft opening and closing sounds to every Story Mode window, including the pause menu, journal, story log, gardener profile, backpack, map and quest log. They follow the game's mute and sound effects volume.
 - Hid Village house, shop and shed roofs while the camera looks inside, so the cutaway shows the room instead of a flat roof slab, and brought the roof back when the cutaway ends.
 - Added town-kit detail to the Village models: roof overhang and trim, chimneys on some houses, window and door frames, porch steps, varied siding, plank lines on the compost bin, seed box and market stand, chamfered box edges, and lumpier hedges, keeping every footprint, trigger and collision the same.
 - Fixed Story Mode camera controls: dragging or scrolling in another zone no longer turns the garden view, a phone swipe no longer turns the Village view during a conversation, Z and X no longer stick after Cmd+Z or switching windows, rolling from one direction key to the next in an outer zone walks the way the screen shows, and a slightly shaky phone tap no longer nudges the view.

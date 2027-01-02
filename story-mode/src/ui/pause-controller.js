@@ -39,6 +39,7 @@ export function createPauseController({
   slot,
   isInterventionTargeting,
   isCropPaletteOpen,
+  // Buttons only: window-sounds.js plays the open and close sounds.
   playSFX = () => {},
   getArtQuality = () => null,
   setArtQuality = () => null,
@@ -82,7 +83,6 @@ export function createPauseController({
     if (isInterventionTargeting()) return;
     pauseMenuOpen = !pauseMenuOpen;
     if (pauseMenuOpen) {
-      playSFX('ui_click');
       bugPanel?.classList.remove('is-open');
       setElementInteractive(bugPanel, false);
       if (isCropPaletteOpen()) closePalette();
@@ -213,7 +213,6 @@ export function createPauseController({
   }
 
   function showProfileSheet() {
-    playSFX('ui_click');
     closePauseMenu();
     const state = getState();
     const sheet = document.createElement('div');
@@ -232,7 +231,6 @@ export function createPauseController({
     `;
 
     const closeSheet = () => {
-      playSFX('ui_click');
       sheet.classList.remove('is-open');
       setTimeout(() => sheet.remove(), 260);
     };
@@ -282,14 +280,12 @@ export function createPauseController({
   }, listenerOptions);
 
   document.getElementById('pause-journal')?.addEventListener('click', () => {
-    playSFX('ui_click');
     closePauseMenu();
     const state = getState();
     showSeasonJournalSheet(pauseContainer, state.campaign.journalEntries || []);
   }, listenerOptions);
 
   document.getElementById('pause-beds')?.addEventListener('click', () => {
-    playSFX('ui_click');
     closePauseMenu();
     showBedsPanel(pauseContainer, {
       getState,
@@ -303,20 +299,17 @@ export function createPauseController({
   }, listenerOptions);
 
   document.getElementById('pause-packs')?.addEventListener('click', () => {
-    playSFX('ui_click');
     closePauseMenu();
     showPacksPanel(pauseContainer, { persistState });
   }, listenerOptions);
 
   document.getElementById('pause-story-log')?.addEventListener('click', () => {
-    playSFX('ui_click');
     closePauseMenu();
     const state = getState();
     showStoryLogSheet(pauseContainer, state.campaign);
   }, listenerOptions);
 
   document.getElementById('pause-bugs')?.addEventListener('click', () => {
-    playSFX('ui_click');
     closePauseMenu();
     const bugs = loadSavedBugReports();
     showBugReportsSheet(pauseContainer, bugs, {
@@ -329,7 +322,6 @@ export function createPauseController({
   }, listenerOptions);
 
   document.getElementById('pause-cloud-save')?.addEventListener('click', () => {
-    playSFX('ui_click');
     closePauseMenu();
     showCloudSaveSheet(pauseContainer, {
       cloudClient: activeCloudClient,
@@ -592,7 +584,6 @@ export function createPauseController({
     toggleBugPanel,
     openProfileSheet: showProfileSheet,
     openJournalSheet() {
-      playSFX('ui_click');
       closePauseMenu();
       const state = getState();
       showSeasonJournalSheet(pauseContainer, state.campaign.journalEntries || []);

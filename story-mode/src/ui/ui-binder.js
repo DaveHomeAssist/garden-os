@@ -97,6 +97,7 @@ import {
   PHONE_OBJECTIVE_QUERY,
 } from './ui-constants.js';
 import { createPauseController } from './pause-controller.js';
+import { createWindowSounds } from './window-sounds.js';
 import { createKeysHelp } from './keys-help.js';
 import { createKeymap, formatKey } from '../input/keybindings.js';
 import { getRotatedSeasonLabel, buildBackpackData as buildBackpackData_imported, buildWinterReviewData as buildWinterReviewData_imported } from './ui-data-builders.js';
@@ -1730,7 +1731,6 @@ function bindUI({
     const payload = buildInspectPayload('aria', state, ariaContext());
     if (!payload) return false;
     closePanelSheets();
-    if (audioInitialized) audioManager.playSFX('ui_click');
     petAriaNow();
     showInspectSheet(panelContainer, payload, {
       onClose: () => closeInspectSheet(),
@@ -1752,7 +1752,6 @@ function bindUI({
     const payload = buildInspectPayload(itemId, state, { petCount: calvinPetCount });
     if (!payload) return false;
     closePanelSheets();
-    if (audioInitialized) audioManager.playSFX('ui_click');
     if (itemId === 'calvin') {
       const playerPos = playerController.getState()?.position ?? null;
       scene.petCalvin?.(playerPos);
@@ -1788,7 +1787,6 @@ function bindUI({
   function openReadOnlySheet(payload) {
     if (!panelContainer || !payload) return false;
     closePanelSheets();
-    if (audioInitialized) audioManager.playSFX('ui_click');
     showInspectSheet(panelContainer, payload, { onClose: () => closeInspectSheet() });
     inspectOpen = true;
     syncToolHUDVisibility();
@@ -3300,6 +3298,8 @@ function bindUI({
     onOpen: renderPauseWorldMap,
   });
 
+  const windowSounds = createWindowSounds({ playSfx });
+
   // The pause screen opens on a small world map: where you are, what is
   // open, what is locked. Tap it for the full map (same as M).
   function renderPauseWorldMap() {
@@ -3319,7 +3319,6 @@ function bindUI({
   // Touch players have no M key: the pause menu's World Map entry opens the
   // same map. Pause closes first so the map sheet is the only thing up.
   document.getElementById('pause-map')?.addEventListener('click', () => {
-    if (audioInitialized) audioManager.playSFX('ui_click');
     pauseController.close();
     if (cutsceneMachine.isActive() || interventionTargeting.isActive()) return;
     if (!worldMapOpen) showWorldMap();
@@ -3336,13 +3335,11 @@ function bindUI({
   });
   sessionListeners.signal.addEventListener('abort', () => keysHelp.dispose(), { once: true });
   document.getElementById('pause-controls')?.addEventListener('click', () => {
-    if (audioInitialized) audioManager.playSFX('ui_click');
     pauseController.close();
     keysHelp.open();
   }, sessionSignal);
   // One-time zone hints come back from here once they have faded.
   document.getElementById('pause-hint')?.addEventListener('click', () => {
-    if (audioInitialized) audioManager.playSFX('ui_click');
     pauseController.close();
     showObjectiveHintAgain();
   }, sessionSignal);
@@ -3904,6 +3901,7 @@ function bindUI({
     if (cleanedUp) return;
     cleanedUp = true;
     sessionListeners.abort();
+    windowSounds.dispose();
     unbindWorld?.();
     unbindWorld = null;
     boundWorld = null;

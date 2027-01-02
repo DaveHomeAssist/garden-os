@@ -990,15 +990,16 @@
     {
       "id": "057",
       "severity": "P3",
-      "status": "open",
+      "status": "resolved",
       "area": "Audio",
       "tool": "engine",
       "title": "Story Mode windows open and close silently",
       "impact": "Journal, log, and character windows lack the subtle feedback already used for gameplay actions.",
-      "verification": "Confirmed open in GitHub issue #42 on 2026-09-20; pause and panel controllers do not route window actions through audioManager.",
-      "location": "story-mode/src/ui/pause-controller.js; story-mode/src/ui/pause-panels.js",
+      "verification": "Every window now plays one soft tap on opening and one on closing, through audioManager, so mute and volume apply. Regressions in story-mode/src/ui/window-sounds.test.js. 38ae420 had added opening clicks to some pause menu windows only.",
+      "location": "story-mode/src/ui/window-sounds.js; story-mode/src/ui/pause-controller.js; story-mode/src/audio/audio-assets.js",
       "notes": "Backlog: https://github.com/DaveHomeAssist/garden-os/issues/42",
-      "added": "2026-09-20"
+      "added": "2026-09-20",
+      "resolved": "2027-01-02"
     },
     {
       "id": "058",

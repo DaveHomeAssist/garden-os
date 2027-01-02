@@ -86,6 +86,18 @@ function uiTab(ctx, dest, vol) {
   pluck(ctx, dest, vol * 0.34, 440, 0.045, { type: 'triangle', cutoffHz: 1500 });
 }
 
+function windowOpen(ctx, dest, vol) {
+  // Two quick wooden taps, rising
+  pluck(ctx, dest, vol * 0.34, 440, 0.035, { cutoffHz: 1400 });
+  pluck(ctx, dest, vol * 0.34, 587.33, 0.045, { delay: 0.04, cutoffHz: 1600 });
+}
+
+function windowClose(ctx, dest, vol) {
+  // The same taps, falling
+  pluck(ctx, dest, vol * 0.34, 587.33, 0.035, { cutoffHz: 1600 });
+  pluck(ctx, dest, vol * 0.34, 440, 0.045, { delay: 0.04, cutoffHz: 1400 });
+}
+
 function toolSwitch(ctx, dest, vol) {
   pluck(ctx, dest, vol * 0.32, 620, 0.055, { type: 'triangle', cutoffHz: 1800 });
   pluck(ctx, dest, vol * 0.24, 784, 0.07, { type: 'sine', delay: 0.03, cutoffHz: 2000 });
@@ -189,6 +201,7 @@ const SOUNDS = [
   ['plant', plant, 0.3, 0], ['harvest', harvest, 0.35, 0],
   ['water', water, 0.25, 0], ['footstep', footstep, 0.08, 60],
   ['ui_click', uiClick, 0.1, 0], ['ui_tab', uiTab, 0.12, 0],
+  ['window_open', windowOpen, 0.1, 0], ['window_close', windowClose, 0.1, 0],
   ['tool_switch', toolSwitch, 0.15, 0], ['quest_accept', questAccept, 0.3, 0],
   ['quest_complete', questComplete, 0.4, 0], ['event_good', eventGood, 0.3, 0],
   ['event_bad', eventBad, 0.3, 0], ['level_up', levelUp, 0.4, 0],

@@ -9,7 +9,7 @@ describe('SFX coverage', () => {
   it('registers every sound id referenced by the UI', () => {
     const manager = new AudioManager();
     registerProceduralSFX(manager);
-    const files = ['../ui/ui-binder.js', '../ui/pause-controller.js', '../ui/quest-controller.js', '../ui/keys-help.js'];
+    const files = ['../ui/ui-binder.js', '../ui/pause-controller.js', '../ui/quest-controller.js', '../ui/keys-help.js', '../ui/window-sounds.js'];
     const ids = new Set();
     for (const file of files) {
       const src = readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -20,6 +20,7 @@ describe('SFX coverage', () => {
     }
     expect(ids.has('harvest_chime')).toBe(true);
     expect(ids.has('remove_crop')).toBe(true);
+    expect(ids.has('window_close')).toBe(true);
     const missing = [...ids].filter((id) => !manager.sfxRegistry.has(id));
     expect(missing).toEqual([]);
   });
