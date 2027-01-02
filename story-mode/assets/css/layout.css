@@ -4867,3 +4867,17 @@
 .campaign-recap__season.is-review .campaign-recap__grade { color: rgba(74, 50, 30, 0.6); }
 .campaign-recap__notes { margin: 4px auto 10px; }
 .campaign-recap .tap-hint { margin-top: 8px; }
+
+    /* Frost Protect confirmation: applying an intervention shows the toast
+       "Protect · R4 · C3" and opens the Garden Gurl field note in the same
+       moment. The note lives in #cutscene-layer (z-index 100) and sits over
+       the toast's spot (#toast-container, z-index 25, bottom 96px), so only a
+       sliver of the toast showed under the note. While a field note is
+       visible, lift the toast above the note and paint it over the layer. */
+    body:has(#cutscene-layer .dp-panel--visible) #toast-container,
+    body[data-design-language="field-kit"][data-story-screen="play"]:has(#cutscene-layer .dp-panel--visible) #toast-container,
+    body[data-design-language="field-kit"][data-story-screen="play"]:has(#cutscene-layer .dp-panel--visible) #app:has(> .touch-stick) #toast-container {
+      z-index: 110;
+      bottom: auto;
+      top: 34%;
+    }
