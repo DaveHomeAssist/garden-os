@@ -67,3 +67,38 @@ describe('quest tracker header vs Goals chip', () => {
     expect(questCss.indexOf(rule[0])).toBeGreaterThan(narrow);
   });
 });
+
+describe('objective banner vs a docked sheet', () => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../assets/css/hud-declutter.css'), 'utf8');
+  const layout = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../assets/css/layout.css'), 'utf8');
+  const DOCKED = 'body[data-design-language="field-kit"][data-story-screen="play"]:has(#panel-container .panel-sheet.is-open:not(.quest-log, .trade-panel)) #phase-helper';
+  const ruleFor = (media) => {
+    const from = css.indexOf(`@media ${media} {`);
+    expect(from, `docked-sheet block missing for ${media}`).toBeGreaterThan(-1);
+    const at = css.indexOf(`${DOCKED} {`, from);
+    expect(at).toBeGreaterThan(from);
+    return css.slice(at, css.indexOf('}', at));
+  };
+
+  it('docks sheets in a 340px right column from 768px, the width the banner rules subtract', () => {
+    expect(layout).toMatch(/@media \(min-width: 768px\) \{\s*#panel-container \{[^}]*right: 0;\s*width: 340px;/);
+  });
+
+  it('keeps the banner between the season card and the sheet from 1024px to 1399px', () => {
+    const shift = Number(ruleFor('(min-width: 1024px) and (max-width: 1399px) and (min-height: 501px)').match(/left: calc\(50vw - (\d+)px\)/)?.[1]);
+    for (let vw = 1024; vw <= 1399; vw += 1) {
+      const width = Math.min(690, vw - 2 * (270 + 12 + 16)); // hud-quests.css cap while the tracker is mounted
+      const centre = vw / 2 - shift;
+      expect(centre + width / 2, `right end at ${vw}px`).toBeLessThanOrEqual(vw - 340);
+      expect(centre - width / 2, `left end at ${vw}px`).toBeGreaterThanOrEqual(200);
+    }
+  });
+
+  it('runs the banner from the left edge to the sheet from 768px to 1023px', () => {
+    const rule = ruleFor('(min-width: 768px) and (max-width: 1023px) and (min-height: 501px)');
+    expect(rule).toMatch(/top: var\(--hud-objective-bottom/);
+    expect(rule).toMatch(/left: 10px;/);
+    expect(rule).toMatch(/width: calc\(100vw - 340px - 20px\);/);
+    expect(rule).toMatch(/transform: none;/);
+  });
+});

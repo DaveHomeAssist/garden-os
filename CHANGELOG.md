@@ -11,6 +11,7 @@ reports, FEATURES.md, progress.md, and Notion release records. Entries before
 ## [Unreleased]
 
 - Made the large props in Story Mode's outer zones solid: stalls, the fountain, tables, trees, boulders, berry bushes, hay bales and the stage. The gardener walks around them, and choosing a Market Square stall on the minimap stops beside it instead of hiding you inside.
+- Fixed the Story Mode objective banner on tablets and laptops so it stays fully readable beside an open Skills, Backpack or inspect sheet instead of running under it.
 - Drew the gardener in the Meadow, Greenhouse, Forest Edge, Market Square and Riverside in Story Mode, so you can see who you are walking there, as in the Village and Festival Grounds.
 - Fixed the "Why this placement" panel in Painting so it lists only what the score uses: one Position fit row replaces the matching Support fit and Access fit rows, and the made-up Protection fit row is gone. A new Neighbors row shows the points that touching crops add or take away. Scores are unchanged.
 - Added soft opening and closing sounds to every Story Mode window, including the pause menu, journal, story log, gardener profile, backpack, map and quest log. They follow the game's mute and sound effects volume.

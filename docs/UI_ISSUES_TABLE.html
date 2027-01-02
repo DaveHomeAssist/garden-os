@@ -1322,6 +1322,18 @@
       "location": "specs/WORLD_MAP.json; story-mode/src/ui/zone-travel.js; story-mode/src/game/walk-route.js; story-mode/src/scene/world/world-streamer.js; story-mode/src/scene/village/village-scene.js",
       "added": "2027-01-02",
       "resolved": "2027-01-02"
+    },
+    {
+      "id": "084",
+      "severity": "P3",
+      "status": "done",
+      "area": "UI",
+      "tool": "story-mode",
+      "title": "Objective banner ran under the docked Skills panel on tablets",
+      "fix": "The banner stayed centred on the whole screen when a sheet docked on the right, so its right end was hidden (35px at 1180x820, 330px at 820x1180). It now sits between the season card and the sheet from 1024px to 1399px, and runs from the left edge to the sheet from 768px to 1023px. Retested in the same pass: tapping ARIA walks round the bed and pets her, the quest tracker header clears the Goals chip, and yard prompts stay on screen with Skills docked. Covered by unit tests and tests/tablet-yard-e2e.mjs.",
+      "location": "story-mode/assets/css/hud-declutter.css; story-mode/src/ui/quest-tracker-layout.test.js; story-mode/tests/tablet-yard-e2e.mjs",
+      "added": "2027-01-02",
+      "resolved": "2027-01-02"
     }
   ]
 }

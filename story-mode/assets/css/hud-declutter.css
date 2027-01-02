@@ -197,6 +197,31 @@ body[data-story-screen="play"] #phase-helper.is-dismissed {
   }
 }
 
+/* Tablets and laptops with a sheet docked on the right (Skills, Backpack,
+   inspect, ...: the 340px #panel-container column from layout.css): the
+   objective banner was still centred on the whole screen, so its right end
+   ran under the sheet (35px at 1180x820, 330px at 820x1180). Centre it in the
+   space between the season card (ends near 195px) and the sheet, keeping its
+   width. From 1400px up the 690px banner already clears the sheet. The quest
+   log and the trade-style sheets are centred dialogs, not docked. */
+@media (min-width: 1024px) and (max-width: 1399px) and (min-height: 501px) {
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(#panel-container .panel-sheet.is-open:not(.quest-log, .trade-panel)) #phase-helper {
+    left: calc(50vw - 70px);
+  }
+}
+
+/* Narrower than that there is no room beside the season card: take the band
+   under the objective line, from the left edge to the sheet. */
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 501px) {
+  body[data-design-language="field-kit"][data-story-screen="play"]:has(#panel-container .panel-sheet.is-open:not(.quest-log, .trade-panel)) #phase-helper {
+    top: var(--hud-objective-bottom, calc(240px + env(safe-area-inset-top, 0px)));
+    left: 10px;
+    width: calc(100vw - 340px - 20px);
+    max-width: none;
+    transform: none;
+  }
+}
+
 /* Desktop (not phones): the 🦗 sat on the score in the top-right rail, and
    "Back to village" sat on the quest tracker (1280x720 layout check, Dec 6).
    These rules do not apply at the phone HUD breakpoints, so the phone
