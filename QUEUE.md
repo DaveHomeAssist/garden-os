@@ -422,6 +422,15 @@
   - `done_when:` The sprint baseline is recorded, stale queue and backlog rows match commit and test evidence, Dave's open decisions are multiple-choice rows in Notion, the Dec 26 camera branch has a per-change review, and stale repo docs link to commits and runs.
   - `notes:` From Dave's Jan 2, 2027 sprint request. No product code changes.
 
+- [ ] **Q-034** — Show only real scoring factors in Painting's placement panel
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2027-01-02T04:25:38+00:00`
+  - `lease_until:` `2027-01-02T06:25:38+00:00`
+  - `branch_or_pr:` `main` (direct push)
+  - `done_when:` "Why this placement" in Painting lists only factors `gos-suitability-core.js` returns, each once, scores are unchanged, a regression is on `main`, and the change is live.
+  - `notes:` From Dave's Jan 2, 2027 sprint request (issue 082). Display only; found by the Jan 1 daily report.
+
 ## Conflicts and open decisions
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
