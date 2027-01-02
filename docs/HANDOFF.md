@@ -3,7 +3,7 @@ Status: Active
 Document Version: 1.3
 Compatible With: Garden OS v5, Story Mode v1, Schema v3, Season Engine v4 (legacy)
 Owner: Dave Robertson
-Last Updated: 2026-12-06
+Last Updated: 2027-01-02
 Artifact Class: Ref
 ---
 
@@ -84,7 +84,16 @@ The core mission remains the same: make garden decisions explainable, playable, 
 
 **Architecture:** static root tools + canonical specs/docs + localStorage/file persistence + a separate `story-mode` runtime for richer 3D play. GitHub Pages remains the delivery model; Story Mode can use the signed Vercel authority API and falls back to local persistence.
 
-## Current State Snapshot (2026-09-20)
+### Shipped since 2026-12-06
+
+Verified at [`bae8816`](https://github.com/DaveHomeAssist/garden-os/commit/bae8816): [Tests 53111002150](https://github.com/DaveHomeAssist/garden-os/actions/runs/53111002150) and [Pages 53111002174](https://github.com/DaveHomeAssist/garden-os/actions/runs/53111002174) passed. Open work and decisions are in [QUEUE.md](../QUEUE.md).
+
+- Camera: the yard, Village and outer zones share `story-mode/src/scene/camera-feel.js` ([`ff9cdfc`](https://github.com/DaveHomeAssist/garden-os/commit/ff9cdfc), fixes in [`25a00de`](https://github.com/DaveHomeAssist/garden-os/commit/25a00de)). Outer zones follow the gardener's heading. `?camera=fixed` or reduced motion gives a fixed view.
+- Foraging: the save authority rolls the loot from generated tables, so clients can no longer grant items with `ADD_ITEM` ([`486dd0d`](https://github.com/DaveHomeAssist/garden-os/commit/486dd0d)).
+- Season fit: the spec, v4 simulator and Fairness Tester use each crop's own season multiplier, section 5c ([`0ab6a73`](https://github.com/DaveHomeAssist/garden-os/commit/0ab6a73)).
+- Saved beds: the Planner resolves both legacy short crop IDs and spec IDs ([`58f7616`](https://github.com/DaveHomeAssist/garden-os/commit/58f7616)), and Painting no longer overwrites a newer save from a stale tab ([`2327453`](https://github.com/DaveHomeAssist/garden-os/commit/2327453)). Legacy ID cleanup elsewhere is on hold (issue 073).
+
+## Current State Snapshot (2026-09-20, counts not refreshed)
 
 ### Repo Shape
 
@@ -107,8 +116,9 @@ The core mission remains the same: make garden decisions explainable, playable, 
 - Primary public entry: `/`; `index.html` forwards into the current product Home and `index-v5.html` declares `/` as canonical.
 - Current flagship playable build: `/story-mode/`; `/story-mode-live/` is a noindex redirect only.
 - Active root planning is split between v5 Beds (`garden-painting.html`) and v5
-  Planner (`garden-planner-v5.html`). The v4 planner and season simulator remain
-  live only as archived references; they do not prove active-v5 capability.
+  Planner (`garden-planner-v5.html`). The v4 season simulator remains
+  live only as an archived reference. The v4 planner lives in `archive/`, which
+  Pages does not publish. Neither proves active-v5 capability.
 - Dev track tools remain important for inspection and validation, but the current `system-map.html` is planner-centric and no longer reflects the full repo accurately (see `docs/SYSTEM_MAP_PROPOSAL.md` for the redesign plan).
 
 ### Important Reality Checks
@@ -118,7 +128,7 @@ The core mission remains the same: make garden decisions explainable, playable, 
 - `gos-time.js` is the current date, ISO-week, day-of-year, season, and week-range authority for Home, Beds, Planner, Doctor, and Journal. Do not add mock dates or independent season defaults to those surfaces.
 - Fresh storage is intentionally empty. Mom's garden is labelled sample data and loads only after the user explicitly chooses it; product counts and advice must come from the active saved bed.
 - All canonical public routes now share a visible, light-default light/dark toggle and one PWA registration path. Browser coverage verifies saved theme persistence, 44px toggle targets, route-level dark contrast, service-worker activation, and an offline Home reload.
-- Story Mode title choices are native keyboard buttons. Story saves persist in three slots, and Free Play persists as its own Sandbox world under the `freeplay` save target. Story Planner is explicitly session-only. Daily Challenge and Speedrun remain unavailable, with their existing backlog item still open for richer unlock/ETA detail.
+- Story Mode title choices are native keyboard buttons. Story saves persist in three slots, and Free Play persists as its own Sandbox world under the `freeplay` save target. Story Planner is explicitly session-only. At this snapshot Daily Challenge and Speedrun were unavailable; their backlog item, [#38](https://github.com/DaveHomeAssist/garden-os/issues/38), closed 2026-10-18.
 
 ---
 
@@ -140,7 +150,7 @@ The core mission remains the same: make garden decisions explainable, playable, 
 | Build Guide | `garden-cage-build-guide.html` | Interactive cage construction specs |
 | Ops Guide | `garden-cage-ops-guide.html` | Seasonal maintenance checklist |
 | Brand Guide | `brand-guide.html` | Design tokens and reference surface |
-| Planner v4 *(archived)* | `garden-planner-v4.html` | Historical standalone planner; not active-v5 proof |
+| Planner v4 *(archived, not published)* | `archive/WEB garden-planner-v4.html` | Historical standalone planner; not active-v5 proof |
 | Season Engine v4 *(archived)* | `garden-league-simulator-v4.html` | Prior chapter-based season sandbox; still playable, not the active branch |
 
 #### Developer / Analysis Track
@@ -172,7 +182,7 @@ Story Mode currently includes:
 - keepsakes, recipe matches, and carry-forward campaign state
 - mobile-responsive HUD/panel work
 - front-of-bed camera/scenery reorientation
-- 46 passing Vitest files / 517 passing tests as of 2026-09-20
+- 194 passing Vitest files / 1,713 passing tests as of 2027-01-01 ([Tests 53111002150](https://github.com/DaveHomeAssist/garden-os/actions/runs/53111002150))
 
 ### Navigation Structure
 
@@ -542,7 +552,7 @@ See `IMPLEMENTATION_PLAN.md` for full evidence and ship-gate records.
 - A/B experiments: `gos-experiments.js` manages `gos.experiments.v1` records
 - Scoring via `GosSuitability`
 
-### Planner v4 (`garden-planner-v4.html`) -- *archived reference*
+### Planner v4 (`archive/WEB garden-planner-v4.html`) -- *archived reference*
 
 - `scoreCropInCell()`, `deriveCellTraits()`, `renderGrid()`, `exportWorkspace()` / `importWorkspace()`
 - Historical surface; not an active v5 entry point

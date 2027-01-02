@@ -12,7 +12,8 @@
 
 - **Window:** Mon Dec 21, 2026 – Mon Jan 4, 2027 (2-week scope is an estimate; no capacity figure recorded)
 - **Baseline:** `main` at `8bad649` (Oaklyn world plan refresh, Dec 20, 5:43 PM ET; Pages deployed `8bad649`)
-- **Sources:** Notion phased plan 12-14 (one-world plan page), Phase 1 verification 12-14, DB | Garden OS | Issue Backlog (7 open rows), `docs/let-it-grow/40-world-narrative/oaklyn-world-plan.md`, Dec 20 village first-click investigation
+- **Sprint baseline, Jan 2, 2027:** `main` at [`3b53b84`](https://github.com/DaveHomeAssist/garden-os/commit/3b53b84); last product commit [`bae8816`](https://github.com/DaveHomeAssist/garden-os/commit/bae8816), live through [Pages 53111002174](https://github.com/DaveHomeAssist/garden-os/actions/runs/53111002174). [Tests 53111002150](https://github.com/DaveHomeAssist/garden-os/actions/runs/53111002150): Verify PASS, Village e2e SKIPPED. Open PR: [#150](https://github.com/DaveHomeAssist/garden-os/pull/150) (Grow Light).
+- **Sources:** Notion phased plan 12-14 (one-world plan page), Phase 1 verification 12-14, DB | Garden OS | Issue Backlog (7 open rows on Dec 21), `docs/let-it-grow/40-world-narrative/oaklyn-world-plan.md`, Dec 20 village first-click investigation
 - **Lanes:** Grow Light = planner/Story Mode, quests, saves, playtests, docs. Scaler (3D) = three.js/engine, `ui-binder.js`, `zone-travel.js`, models, chunks. Mixmash Multiviewer = mixmash.games wrapper. Dave = D1–D9 follow-ups, Supabase/privacy, subdomain cutover.
 
 ---
@@ -82,7 +83,7 @@
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Reproduced with exact steps, then fixed and verified on live at phone size in portrait and landscape.
-  - `notes:` Blocked: no new `player-bug` issues since smoke test #141; not reproduced locally on Dec 20 (`79e0ade`). Top suspect `isTapAwayFromHighlighted` in `ui-binder.js` (Scaler lane). Waiting on a live bug-report issue, Dave's phone repro details, or a go-ahead to hand Scaler the fix.
+  - `notes:` Blocked: no new `player-bug` issues since smoke test #141; not reproduced locally on Dec 20 (`79e0ade`). Top suspect `isTapAwayFromHighlighted` in `ui-binder.js` (Scaler lane). Waiting on Dave's pick in the Notion row (Jan 2, 2027).
 
 ## Phase C: Phase 4 tutorial island
 
@@ -171,7 +172,7 @@
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Both backup types restore independently across origins with safe test data; source/destination origins, versions and results recorded.
-  - `notes:` needs Dave: waits on the D4/D9 cutover decision.
+  - `notes:` needs Dave: options are in the Notion row (Jan 2, 2027). One is a local restore test that does not need the cutover.
 
 ## Proposed housekeeping
 
@@ -435,5 +436,7 @@
 
 - #134 and Oaklyn vs Philadelphia are settled: #134 merged Dec 15 (`f79bea3`); Dave chose Oaklyn Dec 15. Some Notion pages still list it as pending.
 - The plan's "scrubbed world-map docs" conflicts with Dave's Dec 15 privacy ruling; Q-010 follows the Dec 15 rule.
-- needs Dave: D4/D9 garden.mixmash.games cutover (held); Supabase sign-in and privacy page (off until approved); Oaklyn world plan section 9 questions and its build-order "after Dave's yes"; Q-006 seam default vs sign; Q-007 Scaler handoff.
+- Multiple-choice questions for Dave are in `DB | Agent Work Queue`, each with a recommended option (Jan 2, 2027). Row keys: `Q-006` (Clover Street), `Q-007` (Village first tap), `Q-016` (D4/D9 cutover and restore test), `DECISION-daily-maintenance-pages`, `DECISION-crop-id-cleanup` (issue 073), `DECISION-painting-date-stamp` (issue 077), `DECISION-outer-zone-camera`, `DECISION-access-fit-direction` (issue 083), `DECISION-existing-authority-limits`, and the `DAYBREAK-cloudflare-session-allocation` row.
+- No caps, quotas, rate limits or other restrictions without Dave's written consent (Jan 2, 2027). Analytics are not removed or disabled.
+- Also needs Dave, no row yet: Supabase sign-in and privacy page (off until approved); Oaklyn world plan section 9 questions and its build order "after Dave's yes".
 - Notion writes are allowed. Dave never asked for a hold (Dec 24).

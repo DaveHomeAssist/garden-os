@@ -1,8 +1,18 @@
 # Garden OS — 30 / 60 / 90 Day Implementation Plan
 
-**Last verified:** 2026-10-13
+**Last verified:** 2027-01-02
 
-## Current Verified Baseline — 2026-10-13
+## Current Verified Baseline — 2027-01-02
+
+- Baseline commit: [`bae8816`](https://github.com/DaveHomeAssist/garden-os/commit/bae8816). [Tests run 53111002150](https://github.com/DaveHomeAssist/garden-os/actions/runs/53111002150) passed with Story Mode at 194 files / 1,713 tests. [Pages run 53111002174](https://github.com/DaveHomeAssist/garden-os/actions/runs/53111002174) passed build, deploy and post-deploy smoke.
+- Skipped, so not a pass: Village e2e on the self-hosted runner and the GPU screenshot gates.
+- Season fit uses each crop's own multiplier (scoring spec section 5c) in the v4 simulator and Fairness Tester ([`0ab6a73`](https://github.com/DaveHomeAssist/garden-os/commit/0ab6a73)). Beds, Painting and Planner still rate season by sow and harvest weeks.
+- Story Mode shares one camera feel across the yard, Village and outer zones ([`ff9cdfc`](https://github.com/DaveHomeAssist/garden-os/commit/ff9cdfc), input fixes in [`25a00de`](https://github.com/DaveHomeAssist/garden-os/commit/25a00de)).
+- Foraging loot is rolled by the save authority ([`486dd0d`](https://github.com/DaveHomeAssist/garden-os/commit/486dd0d)). The public build sets no authority address, so normal play stays on the device.
+- GitHub product issues [#38](https://github.com/DaveHomeAssist/garden-os/issues/38), [#40](https://github.com/DaveHomeAssist/garden-os/issues/40) and [#42](https://github.com/DaveHomeAssist/garden-os/issues/42) are closed. Open work lives in [QUEUE.md](QUEUE.md) and `docs/UI_ISSUES_TABLE.html`.
+- Known conflict: `specs/SCORING_RULES.md` gives two directions for access fit, and the tools follow different ones (issue 083). Waiting on Dave.
+
+## Prior Verified Baseline — 2026-10-13
 
 - Story Mode unit gate: 64 files / 614 tests, 0 failed. Authority worker suite green.
 - Game track open world Phases 5 to 8 (`docs/GAME_PHASE_TIMELINE.md`): every exit criterion is observable in the game, with three recorded scope reconciliations (biome crops counted on the 4 biome zones, market limited to seeds, tools, and materials per the Stewardship Exchange Doctrine, packs installed from the pause menu instead of a directory).
@@ -18,7 +28,7 @@
 - Canonical public surface: nine sitemap routes, one shared light-default theme preference, one manifest, and one service-worker registration path.
 - Browser proof: theme persistence, 44px toggle target, route-level dark contrast, service-worker activation, and offline Home reload pass locally.
 - Story Mode persistence contract: three persistent Story save slots; Free Play and Story Planner were explicitly session-only at this baseline. Superseded 2026-10-27 (`6f8de9c`): Free Play now persists as its own Sandbox world, and only Story Planner is session-only.
-- Remaining open GitHub product backlog: #38 locked-mode detail, #40 touch drag-and-drop, and #42 window SFX. This sprint partially addresses #38 but does not close its unlock-condition/ETA requirement.
+- GitHub product backlog open at this baseline: #38 locked-mode detail, #40 touch drag-and-drop, and #42 window SFX. All three have since closed.
 
 ## Immediate Stabilization Plan — 2026-03-31
 
